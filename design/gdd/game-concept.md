@@ -25,6 +25,7 @@
 | **Monetization** | Không — dùng nội bộ CLB (`project.goal: other`) |
 | **Estimated Scope** | Large (18–24 tháng, solo toàn thời gian) |
 | **Comparable Titles** | ChessKid, Chessable, Lichess Learn/Practice, phần bài học Chess.com — không có số liệu (not researched) |
+| **Language** | Tiếng Việt ở MVP; kiến trúc sẵn i18n (chuỗi tách khỏi code), tiếng Anh thêm ở tier sau |
 
 ---
 
@@ -212,7 +213,8 @@ màu chỉ dùng để mang ý nghĩa.
 | Consideration | Assessment |
 | ---- | ---- |
 | **Recommended Engine** | Web — Vite 8.3.4 + TypeScript 7.0.2 (đã chốt qua `/setup-engine`) |
-| **Key Technical Challenges** | Bộ phát hiện chủ đề lỗi; AI theo cấp (Stockfish WASM — GPL, chấp nhận được cho dùng nội bộ, cần ADR); ghép cặp Dutch FIDE; đấu online thời gian thực |
+| **Key Technical Challenges** | Bộ phát hiện chủ đề lỗi; Stockfish WASM ngay từ MVP để làm AI đối thủ (giảm sức) và tìm nước trừng phạt (GPL: chấp nhận được khi dùng nội bộ, cần ADR); ghép cặp Dutch FIDE; đấu online thời gian thực |
+| **Chess Rules** | Thư viện có sẵn (ứng viên: chess.js; kiểm tra giấy phép và phiên bản trước khi cài), không tự viết phần sinh nước đi |
 | **Art Style** | 2D, sơ đồ sạch |
 | **Art Pipeline Complexity** | Low — bàn cờ + bộ quân SVG giấy phép mở (kiểm tra giấy phép) |
 | **Audio Needs** | Minimal — đặt quân, bắt quân, chiếu |
@@ -232,6 +234,8 @@ màu chỉ dùng để mang ý nghĩa.
 - Phát hiện chủ đề lỗi ("vì sao") — engine cho biết nước tốt, không cho biết lý do; phải tự xây.
 - Ghép cặp hệ Thụy Sĩ Dutch FIDE phức tạp — tìm thư viện có sẵn trước (chưa kiểm tra).
 - Giấy phép Stockfish (GPL) — rủi ro thấp khi dùng nội bộ; ghi ADR.
+- Phát hiện lỗi sai (báo nhầm) làm mất niềm tin vào Pillar 2 → định nghĩa chính xác 3 loại lỗi trong GDD hệ phát hiện lỗi, kèm bộ test vị trí.
+- Code mẫu của template (pixel-art 320×180) không hợp với bàn cờ nét, dùng cảm ứng → thay ở bước kiến trúc.
 
 ### Market Risks
 - Dùng nội bộ CLB nên rủi ro thị trường thấp. Đối thủ hiện có chưa được nghiên cứu (not researched).
@@ -239,6 +243,7 @@ màu chỉ dùng để mang ý nghĩa.
 ### Scope Risks
 - Khối lượng nội dung (~150–200 bài) do một người soạn và tự duyệt.
 - Server (đấu online, giải đấu) tăng phạm vi đáng kể từ tầng Alpha.
+- MVP 6–8 tuần là lạc quan: gồm UI bàn cờ, tua lại, tích hợp Stockfish, bộ phát hiện lỗi, 6–8 bài học, phân tích sau ván.
 
 ### Open Questions
 - Ngưỡng thành thạo bao nhiêu là hợp lý? → thử trong MVP.
@@ -252,12 +257,18 @@ màu chỉ dùng để mang ý nghĩa.
 
 **Core hypothesis**: Người mới học hiểu và nhớ lâu hơn khi lỗi được cho thấy bằng hậu quả trên bàn cờ rồi dẫn về đúng bài học.
 
+**Tiêu chí kiểm chứng** *(ngưỡng là tuning knob; số người và số tuần là giả định, chỉnh theo quy mô CLB)*:
+- Chỉ số: số lần mắc lại 3 loại lỗi MVP trong 5 ván **sau** khi học bài tương ứng, so với 5 ván **trước**.
+- Tiếp tục: giảm ≥ 30%, đo trên ≥ 5 học viên trong 4 tuần.
+- Đổi hướng: giảm từ 1% đến dưới 30%. Bỏ hoặc thay đổi lớn: không giảm.
+
 **Required for MVP**:
 1. Bậc 1: ~6–8 bài (cách đi quân, bắt quân, chiếu, chiếu hết cơ bản, giá trị quân, bảo vệ quân).
 2. Cơ chế xem hậu quả & tua lại.
 3. Đánh với AI, chế độ có thầy kèm nhận 3 loại lỗi: quân bị treo, bỏ lỡ bắt quân, bỏ lỡ chiếu hết 1 nước.
 4. Phân tích sau ván dẫn lỗi về bài học.
-5. Lưu trên máy (chưa có tài khoản).
+5. Lưu trên máy (chưa có tài khoản); khi có tài khoản ở tầng Alpha thì chuyển tiến độ lên tài khoản.
+6. Ghi lại lỗi theo từng ván (loại lỗi, nước đi, đã học bài tương ứng chưa) để đo tiêu chí kiểm chứng.
 
 **Explicitly NOT in MVP**:
 - Đánh online, giải đấu, Elo
