@@ -54,7 +54,7 @@
 #   in any other shape is reported as unsupported layout, with its number.
 
 version: 1
-last_updated: ""
+last_updated: "2026-11-30"
 
 # ─── ENTITIES ────────────────────────────────────────────────────────────────
 # Named game-world objects: enemies, NPCs, characters, factions, bosses.
@@ -123,7 +123,21 @@ items: []
 #   output_range[min, max], added
 # Optional: expression (the actual formula), notes
 
-formulas: []
+formulas:
+  - name: material_balance
+    status: active
+    source: design/gdd/curriculum.md
+    referenced_by:
+      - design/gdd/curriculum.md
+    variables:
+      - value_p
+      - count_own_p
+      - count_opp_p
+    output_range: [-39, 39]
+    expression: "sum over p of (count_own(p) - count_opp(p)) * value(p)"
+    notes: "Range without promotion; promotion may exceed it and is not clamped. Expected readers: error-theme detection, post-game analysis."
+    added: 2026-11-30
+    revised: ""
 
 # Example:
 #
@@ -156,7 +170,70 @@ formulas: []
 #
 # Required fields: name, status, source, referenced_by, value, unit, added
 
-constants: []
+constants:
+  - name: piece_value_pawn
+    status: active
+    source: design/gdd/curriculum.md
+    referenced_by:
+      - design/gdd/curriculum.md
+    value: 1
+    unit: points
+    added: 2026-11-30
+    revised: ""
+  - name: piece_value_knight
+    status: active
+    source: design/gdd/curriculum.md
+    referenced_by:
+      - design/gdd/curriculum.md
+    value: 3
+    unit: points
+    added: 2026-11-30
+    revised: ""
+  - name: piece_value_bishop
+    status: active
+    source: design/gdd/curriculum.md
+    referenced_by:
+      - design/gdd/curriculum.md
+    value: 3
+    unit: points
+    added: 2026-11-30
+    revised: ""
+  - name: piece_value_rook
+    status: active
+    source: design/gdd/curriculum.md
+    referenced_by:
+      - design/gdd/curriculum.md
+    value: 5
+    unit: points
+    added: 2026-11-30
+    revised: ""
+  - name: piece_value_queen
+    status: active
+    source: design/gdd/curriculum.md
+    referenced_by:
+      - design/gdd/curriculum.md
+    value: 9
+    unit: points
+    added: 2026-11-30
+    revised: ""
+  - name: check_exercises_min
+    status: active
+    source: design/gdd/curriculum.md
+    referenced_by:
+      - design/gdd/curriculum.md
+    value: 3
+    unit: exercises per lesson
+    added: 2026-11-30
+    revised: ""
+  - name: check_exercises_max
+    status: active
+    source: design/gdd/curriculum.md
+    referenced_by:
+      - design/gdd/curriculum.md
+    value: 5
+    unit: exercises per lesson
+    added: 2026-11-30
+    revised: ""
 
 # Example:
 #

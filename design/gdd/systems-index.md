@@ -22,7 +22,7 @@ và đấu online.
 - **Luật cờ** — bọc thư viện có sẵn (ứng viên chess.js): trạng thái bàn, nước hợp lệ, chiếu/chiếu hết/hòa, FEN/PGN. Mọi hệ khác nói chuyện qua FEN và nước đi chuẩn.
 - **Tích hợp Stockfish** — Stockfish WASM trong worker: đánh giá, nước tốt nhất, giới hạn sức. Dùng cho AI đối thủ và để tìm nước trừng phạt. Giấy phép GPL cần ADR.
 - **Bàn cờ tương tác** — đi quân bằng kéo-thả/chạm, lớp chú thích (mũi tên, tô ô, biểu tượng) với màu ngữ nghĩa và hình dạng cho người mù màu (Visual Anchor).
-- **Giáo trình & dữ liệu bài học** — bậc → chủ đề → bài → bài tập; sở hữu **danh mục chủ đề** (mã như `hanging-piece`) mà Phát hiện lỗi và Phân tích sau ván đọc. Xương sống của Pillar 3.
+- **Giáo trình & dữ liệu bài học** — bậc → chủ đề → bài → bài tập; sở hữu **danh mục chủ đề** (mã như `defend-piece`) mà Phát hiện lỗi và Phân tích sau ván đọc. Xương sống của Pillar 3.
 - **Phát hiện chủ đề lỗi** — MVP nhận 3 loại: quân bị treo, bỏ lỡ bắt quân, bỏ lỡ chiếu hết 1 nước. Báo nhầm làm mất niềm tin, nên định nghĩa phải chính xác và có bộ test vị trí.
 - **Xem hậu quả & tua lại** — diễn ra nước trừng phạt, tua lại, tô sáng nguyên nhân, câu hỏi gợi mở và các thói quen có tên (Pillar 1 và 4).
 - **Trình chạy bài học** — giới thiệu ngắn → 5–8 bài tập → kiểm tra.
@@ -53,9 +53,9 @@ khả năng tiếp cận màu nằm trong Bàn cờ; hai chế độ đấu nằ
 | 1 | Luật cờ | Core | MVP | Not Started | — | — |
 | 2 | Tích hợp Stockfish | Core | MVP | Not Started | — | — |
 | 3 | Bàn cờ tương tác (inferred) | UI | MVP | Not Started | — | Luật cờ |
-| 4 | Giáo trình & dữ liệu bài học | Progression | MVP | Not Started | — | Luật cờ, i18n |
+| 4 | Giáo trình & dữ liệu bài học | Progression | MVP | Designed | design/gdd/curriculum.md | Luật cờ, i18n, Tích hợp Stockfish (mềm) |
 | 5 | Phát hiện chủ đề lỗi | Gameplay | MVP | Not Started | — | Luật cờ, Tích hợp Stockfish, Giáo trình |
-| 6 | Xem hậu quả & tua lại | Gameplay | MVP | Not Started | — | Tích hợp Stockfish, Bàn cờ, Phát hiện lỗi |
+| 6 | Xem hậu quả & tua lại | Gameplay | MVP | Not Started | — | Tích hợp Stockfish, Bàn cờ, Phát hiện lỗi, Giáo trình (mềm — refutations) |
 | 7 | Trình chạy bài học | Gameplay | MVP | Not Started | — | Bàn cờ, Giáo trình, Xem hậu quả |
 | 8 | Kiểm tra thành thạo & mở khóa | Progression | MVP | Not Started | — | Giáo trình, Trình chạy bài học, Lưu trên máy |
 | 9 | Đấu với AI | Gameplay | MVP | Not Started | — | Luật cờ, Tích hợp Stockfish, Bàn cờ, Phát hiện lỗi, Xem hậu quả |
@@ -118,12 +118,12 @@ khả năng tiếp cận màu nằm trong Bàn cờ; hai chế độ đấu nằ
 ### Core Layer (depends on foundation)
 
 1. Bàn cờ tương tác — depends on: Luật cờ
-2. Giáo trình & dữ liệu bài học — depends on: Luật cờ, i18n
+2. Giáo trình & dữ liệu bài học — depends on: Luật cờ, i18n, Tích hợp Stockfish (mềm — tên mức sức mạnh)
 
 ### Feature Layer (depends on core)
 
 1. Phát hiện chủ đề lỗi — depends on: Luật cờ, Tích hợp Stockfish, Giáo trình (danh mục chủ đề)
-2. Xem hậu quả & tua lại — depends on: Tích hợp Stockfish, Bàn cờ, Phát hiện lỗi
+2. Xem hậu quả & tua lại — depends on: Tích hợp Stockfish, Bàn cờ, Phát hiện lỗi, Giáo trình (mềm — refutations)
 3. Trình chạy bài học — depends on: Bàn cờ, Giáo trình, Xem hậu quả
 4. Kiểm tra thành thạo & mở khóa — depends on: Giáo trình, Trình chạy bài học, Lưu trên máy
 5. Đấu với AI — depends on: Luật cờ, Tích hợp Stockfish, Bàn cờ, Phát hiện lỗi, Xem hậu quả
@@ -214,10 +214,10 @@ Effort: S = 1 phiên, M = 2–3 phiên, L = 4+ phiên (ước lượng thô).
 | Metric | Count |
 |--------|-------|
 | Total systems identified | 25 |
-| Design docs started | 0 |
+| Design docs started | 1 |
 | Design docs reviewed | 0 |
 | Design docs approved | 0 |
-| MVP systems designed | 0/15 |
+| MVP systems designed | 1/15 |
 | Vertical Slice systems designed | 0/4 |
 
 ---
