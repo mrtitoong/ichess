@@ -49,6 +49,8 @@ bậc 1, khoảng 6–8 bài. Cấu trúc dữ liệu phải đủ để mở r�
    - `id`: slug ổn định. Đã xuất bản thì không bao giờ đổi, và không dùng lại cho
      bài khác.
    - `level`, `order` (vị trí trong bậc), `version` (số nguyên).
+   - `status`: `draft` / `published` / `retired` (xem States and Transitions).
+     `replacedBy`: id của bài thay thế; bắt buộc khi `status = retired`.
    - `primaryTheme`: đúng 1 mã chủ đề. `secondaryThemes`: 0 hoặc nhiều mã.
    - `intro`: các bước giới thiệu. Mỗi bước gồm khóa chuỗi, có thể kèm vị trí FEN
      và chú thích (mũi tên, tô ô).
@@ -82,6 +84,8 @@ bậc 1, khoảng 6–8 bài. Cấu trúc dữ liệu phải đủ để mở r�
    trỏ tới.
 5. **Dẫn một lỗi về bài học.** Cho mã chủ đề `T` và bậc hiện tại của người học
    `L`:
+   0. Chỉ xét bài có `status = published`. Bài `draft` và `retired` không bao giờ
+      được trả về.
    1. Lấy các bài có `primaryTheme = T`.
    2. Chọn bài có bậc lớn nhất nhưng không vượt quá `L`. Nếu có nhiều bài cùng
       bậc thì lấy bài có `order` nhỏ nhất.
@@ -90,17 +94,27 @@ bậc 1, khoảng 6–8 bài. Cấu trúc dữ liệu phải đủ để mở r�
       `secondaryThemes`.
    5. Vẫn không có thì trả về "không có bài".
 
+   Kết quả trả về gồm bài và cờ `aboveLevel`. Hệ này **không biết** bài đã mở khóa
+   hay chưa (việc của Kiểm tra thành thạo): Phân tích sau ván tự hỏi Kiểm tra
+   thành thạo, và nếu bài còn khóa thì chỉ hiện tên chủ đề, tên bài, vị trí trong
+   lộ trình, không mở bài (xem Edge Cases).
+
 **Bài tập**
 
-6. Mỗi bài tập có: `id`, `type`, `fen` (vị trí bắt đầu; bên đi trước lấy từ FEN),
-   khóa đề bài, và danh sách khóa **gợi ý thói quen** như "Chiếu – Bắt – Đe dọa"
+6. Mỗi bài tập có: `id` (ổn định trong bài; khóa i18n của bài tập dùng `id` này,
+   không dùng số thứ tự), `type`, `fen` (vị trí bắt đầu; bên đi trước lấy từ FEN),
+   `goal` (mục tiêu, xem quy tắc 8; `select-square` không có `goal` vì đáp án là
+   tập ô đúng), khóa đề bài, và danh sách khóa **gợi ý thói quen** như "Chiếu – Bắt – Đe dọa"
    (Pillar 4). Gợi ý **không bao giờ** chứa đáp án.
 7. Có 4 dạng bài tập:
    - **`find-move` (tìm nước):** có `line` là chuỗi nước đi. Ở mỗi lượt của người
      học, có danh sách nước được chấp nhận; nước đáp của đối thủ theo kịch bản.
      Một nước **không có trong danh sách** vẫn được tính đúng nếu nó **hoàn thành
      ngay** mục tiêu của bài (ví dụ chiếu hết). Lý do: nếu nước đó chưa hoàn thành
-     mục tiêu thì kịch bản không có nước đáp cho nó. Có thể thêm `refutations`:
+     mục tiêu thì kịch bản không có nước đáp cho nó. Lối tắt này **chỉ áp dụng cho
+     mục tiêu tức thời** (quy tắc 8). Mục tiêu `material-gain` cần nước đáp của đối
+     thủ mà kịch bản không có cho nước ngoài danh sách, nên nước đó luôn tính sai.
+     Có thể thêm `refutations`:
      nước trừng phạt do tác giả soạn cho các nước sai hay gặp. Nước sai không có
      trong đó thì hệ Xem hậu quả hỏi Stockfish.
    - **`select-square` (chọn ô/quân):** có câu hỏi và tập ô đúng. `selectMode` là
@@ -114,14 +128,30 @@ bậc 1, khoảng 6–8 bài. Cấu trúc dữ liệu phải đủ để mở r�
 8. **Các loại mục tiêu dùng chung:** `checkmate`, `capture-on(ô)`,
    `capture-type(loại quân)`, `reach(ô)`, `promote`, `material-gain(≥ n điểm)`.
    Giá trị quân dùng cho `material-gain` được định nghĩa ở Formulas.
+   - **Mục tiêu tức thời:** `checkmate`, `capture-on`, `capture-type`, `reach`,
+     `promote`. Đạt ngay sau nước của người học, một chiều: đã đạt là đạt.
+   - **Mục tiêu đo sau nước đáp:** `material-gain`. Đo theo Formulas 2, **không chốt
+     sớm**: chỉ tính ở điểm đo cuối của bài tập (xem Formulas 2 và 4).
+   - **Mục tiêu nào dùng được cho dạng nào** (build kiểm tra):
+
+     | Dạng | Mục tiêu cho phép |
+     |---|---|
+     | `find-move` | tất cả; `material-gain` chỉ khi mọi nước chấp nhận đều có nước đáp trong `line` |
+     | `select-square` | không có `goal` (đáp án là tập ô đúng) |
+     | `play-to-goal` | tất cả |
+     | `free-move` | `reach`, `capture-on`, `capture-type`, `promote` (không có đối thủ nên không có `material-gain`) |
 
 **Nội dung và kiểm tra**
 
 9. Mọi chữ người học nhìn thấy đều là **khóa i18n** theo dạng
    `lesson.<lessonId>.<phần>.<n>`. File dữ liệu bài học không chứa chữ hiển thị.
 10. **Kiểm tra lúc build.** Build thất bại nếu có bất kỳ lỗi nào sau đây:
-    - FEN sai, hoặc vị trí không hợp lệ.
+    - FEN sai, hoặc vị trí không hợp lệ. Riêng bài `free-move` được dùng vị trí
+      không có Vua đối thủ; "hợp lệ" cho dạng này do GDD Luật cờ định nghĩa
+      (Open Questions 2).
     - Nước đi không hợp lệ.
+    - `goal` không thuộc danh sách cho phép của dạng bài tập (quy tắc 8), hoặc thiếu
+      `goal` (trừ `select-square`).
     - Mã chủ đề không có trong danh mục.
     - Thiếu khóa i18n.
     - Trùng `id`.
@@ -137,10 +167,16 @@ bậc 1, khoảng 6–8 bài. Cấu trúc dữ liệu phải đủ để mở r�
 11. **Sửa bài đã xuất bản.** Sửa chữ thì không tăng `version`. Sửa đáp án, vị trí
     hay số bài tập thì phải tăng `version`. Với người học đã đạt bài đó, hệ Kiểm
     tra thành thạo quyết định cách xử lý (xem Edge Cases).
-    **Hash đáp án** của một bài được tính trên mọi thứ trừ khóa i18n: FEN, `line`
-    (nước chấp nhận, nước đáp, `refutations`), ô đúng, mục tiêu, `maxMoves`, mức
-    sức mạnh, danh sách và thứ tự bài tập. `published-ids` lưu cặp
-    `id → (version, hash)`; build cập nhật cặp này khi `version` tăng.
+    **Hash đáp án** của một bài chỉ tính trên các trường ảnh hưởng đáp án, theo danh
+    sách đóng: với từng bài tập trong `exercises` và `checkExercises` — `type`, FEN,
+    `line` (nước chấp nhận, nước đáp, `refutations`), ô đúng và `selectMode`,
+    `goal`, `maxMoves`, mức sức mạnh — cùng **danh sách và thứ tự** các bài tập.
+    **Không tính:** khóa i18n, `intro`, chú thích mũi tên/tô ô, khóa gợi ý. Nên sửa
+    phần giới thiệu, chú thích hay gợi ý không bắt tăng `version`. Đầu vào của hash
+    được chuẩn hóa trước khi băm: JSON với khóa sắp xếp theo thứ tự chữ cái, không
+    khoảng trắng thừa, nước đi theo một ký pháp duy nhất, để kết quả giống nhau trên
+    mọi máy. `published-ids` lưu cặp `id → (version, hash)`; build cập nhật cặp này
+    khi `version` tăng.
 
 ### States and Transitions
 
@@ -212,6 +248,12 @@ The `material_gain_met` formula is defined as:
 **Thời điểm đo:** sau **nước đáp của đối thủ**; nếu nước của người học kết thúc ván
 (chiếu hết, hết nước, hòa) thì đo ngay sau nước đó. Lý do: đo ngay sau nước của
 người học sẽ thưởng cho nước bắt quân đang được bảo vệ — đúng lỗi app đang dạy tránh.
+**Không chốt sớm (no latching):** mục tiêu chỉ được tính ở **điểm đo cuối** của bài
+tập: khi ván kết thúc, khi hết `line` (`find-move`), hoặc ngay sau nước đáp cho nước
+thứ `maxMoves` của người học. Được quân rồi để mất lại trước điểm đo cuối thì chưa
+đạt. Lý do: dạy người học giữ được cái đã thắng. Hệ quả cho tác giả: với
+`material-gain`, bài tập luôn đi hết `maxMoves` nước (hoặc hết ván); đặt `maxMoves`
+vừa đủ.
 **Output Range:** true / false.
 **Example:** cân bằng bắt đầu 0, n = 3. Hậu ăn Mã đang được bảo vệ, đối thủ ăn lại
 Hậu → +3 − 9 = −6 → **chưa đạt**. Ăn Mã không được bảo vệ, đối thủ đi nước khác →
@@ -239,7 +281,9 @@ The `lesson_counts_valid` formula is defined as:
 
 The `move_limit_reached` formula is defined as:
 
-`move_limit_reached = learner_moves ≥ maxMoves ∧ ¬goal_met`
+`move_limit_reached = learner_moves ≥ maxMoves ∧ ¬goal_met`, **được đánh giá sau
+nước đáp của đối thủ** cho nước thứ `maxMoves` khi mục tiêu là loại đo sau nước đáp
+(`material-gain`); với mục tiêu tức thời thì đánh giá ngay sau nước của người học.
 
 **Variables:**
 | Variable | Type | Range | Source | Description |
@@ -249,6 +293,9 @@ The `move_limit_reached` formula is defined as:
 | goal_met | bool | true/false | calculated | Mục tiêu bài tập đã đạt chưa |
 
 **Output Range:** true / false; true → bài tập thất bại.
+**Ví dụ `material-gain`:** `maxMoves = 1`, `n = 3`, người học ăn Mã không được bảo
+vệ ở nước 1; đối thủ đáp bằng nước khác; đo sau nước đáp → +3 ≥ 3 → **đạt** (không
+bị tính là hết giới hạn nước).
 **Example:** maxMoves = 10, bài chiếu hết bằng Hậu + Vua; đến nước thứ 10 chưa
 chiếu hết → thất bại.
 **Rationale:** trần 50 chỉ để chặn dữ liệu nhập sai; chiếu hết Xe + Vua từ vị trí
@@ -264,6 +311,13 @@ khó cần ~16 nước.
   mắc lỗi "bị ghim", bài ghim ở bậc 2): trả về bài kèm cờ `aboveLevel = true`;
   Phân tích sau ván hiện tên chủ đề và "Bạn sẽ học ở bậc 2", **không mở khóa**
   bài. Giữ trình tự (Pillar 3) mà lỗi vẫn có đường về bài học (Pillar 2).
+- **If bài tra cứu được còn khóa** (cùng bậc nhưng chưa tới lượt, ví dụ "Bảo vệ
+  quân" là bài 6/6 mà người học mới ở bài 2): Phân tích sau ván hiện tên chủ đề,
+  tên bài và vị trí trong lộ trình, nhưng **không mở bài** (giữ trình tự, Pillar 3).
+  Trạng thái khóa lấy từ Kiểm tra thành thạo, không lưu ở hệ này.
+- **If bài khớp chủ đề là `draft` hoặc `retired`**: bỏ qua, xét bài `published` khác
+  (quy tắc 5, bước 0). Bài `retired` không bao giờ được trả về; người học muốn học
+  nội dung đó thì đi theo `replacedBy`.
 - **If tra cứu trả về "không có bài"**: Phân tích sau ván chỉ hiện tên chủ đề,
   không có đường dẫn. Không thể xảy ra với 3 chủ đề lỗi MVP — kiểm tra lúc build
   bắt buộc mỗi chủ đề có bài ở bậc 1.
@@ -288,6 +342,8 @@ khó cần ~16 nước.
 
 - **If người học đi nước không có trong danh sách nhưng hoàn thành ngay mục tiêu**:
   đúng; bài tập kết thúc ngay, kể cả khi `line` còn nước phía sau.
+- **If người học đi nước không có trong danh sách và mục tiêu là `material-gain`**:
+  sai (kịch bản không có nước đáp cho nước đó); xử lý như dòng dưới.
 - **If người học đi nước không có trong danh sách và chưa hoàn thành mục tiêu**:
   sai; dùng `refutations` của tác giả nếu có cho nước đó, không thì Stockfish. Việc
   chọn nước trừng phạt do Xem hậu quả quyết.
@@ -336,7 +392,7 @@ khó cần ~16 nước.
 | Xem hậu quả & tua lại | Mềm | `refutations`; không có thì hỏi Stockfish | MVP |
 | Trình chạy bài học | Cứng | Bài, intro, bài tập, cách chấm theo 4 dạng | MVP |
 | Kiểm tra thành thạo & mở khóa | Cứng | Thứ tự bài, `checkExercises`, `version` | MVP |
-| Phân tích sau ván | Cứng | Tra cứu chủ đề → bài (quy tắc 5), cờ `aboveLevel` | MVP |
+| Phân tích sau ván | Cứng | Tra cứu chủ đề → bài (quy tắc 5), cờ `aboveLevel`. Trạng thái khóa lấy riêng từ Kiểm tra thành thạo | MVP |
 | Bản đồ thành thạo | Cứng | Danh mục chủ đề, các bậc | VS |
 | Công cụ soạn bài | Cứng | Ghi file đúng định dạng, qua kiểm tra lúc build | VS |
 | Kho bài tập | Cứng | Dùng chung định dạng bài tập và danh mục chủ đề | Alpha |
@@ -368,7 +424,9 @@ Hệ này không sở hữu màn hình. Nó phải cung cấp đủ dữ liệu 
 - Tên bậc, tên bài, vị trí của bài trong bậc ("Bài 3/7") — người học biết mình đang
   ở đâu trong lộ trình (Pillar 3).
 - Tên và mô tả chủ đề, cho Phân tích sau ván và Bản đồ thành thạo.
-- Cờ `aboveLevel` và số bậc của bài, để hiện "Bạn sẽ học ở bậc X".
+- Cờ `aboveLevel` và số bậc của bài, để hiện "Bạn sẽ học ở bậc X". Với bài còn
+  khóa trong cùng bậc, hiện tên và "Bài k/N", không có nút mở (trạng thái khóa
+  do Kiểm tra thành thạo cung cấp).
 
 Không có màn hình riêng nên không cần UX flag; spec UX thuộc Trình chạy bài học,
 Phân tích sau ván và Màn hình chính.
@@ -431,7 +489,18 @@ Loại: **[Unit]** Vitest tự động (Stockfish giả qua dependency injection
 
 **Nội dung**
 
-25. **[Playtest]** **GIVEN** một bài `play-to-goal` sắp chuyển sang `published`, **WHEN** tác giả chơi thử ở đúng mức sức mạnh đã chọn, **THEN** đạt mục tiêu trong `maxMoves` và ghi kết quả vào `production/qa/` trước khi xuất bản.
+25. **[Playtest]** **GIVEN** một bài `play-to-goal` sắp chuyển sang `published`, **WHEN** tác giả chơi thử 3 ván ở đúng mức sức mạnh đã chọn, **THEN** ít nhất 2 ván đạt mục tiêu trong `maxMoves` và kết quả từng ván được ghi vào `production/qa/` trước khi xuất bản.
+
+**Mục tiêu, tra cứu và hash (bổ sung sau review)**
+
+26. **[Unit]** **GIVEN** `material-gain(3)`, `maxMoves = 1`, **WHEN** người học ăn Mã không được bảo vệ và đối thủ đáp nước khác, **THEN** đạt (nước đáp được chơi trước khi xét giới hạn nước); **WHEN** đối thủ ăn lại quân vừa ăn, **THEN** thất bại.
+27. **[Unit]** **GIVEN** `play-to-goal` với `material-gain(3)`, `maxMoves = 3`, **WHEN** người học được +3 ở nước 1 nhưng mất lại ở nước 3 trước điểm đo cuối, **THEN** thất bại (không chốt sớm); **GIVEN** mục tiêu `checkmate`, **THEN** đạt ngay tại nước chiếu hết.
+28. **[Unit]** **GIVEN** bài `find-move` có mục tiêu `material-gain`, **WHEN** người học đi nước ngoài danh sách, **THEN** tính sai và chuyển sang `refutations` hoặc "cần Stockfish" (lối tắt hoàn thành ngay không áp dụng).
+29. **[Build]** **GIVEN** bài `free-move` có `goal = material-gain`, hoặc bài `find-move` thiếu `goal`, **WHEN** chạy build, **THEN** build thất bại và báo bài tập đó.
+30. **[Unit]** **GIVEN** chủ đề `T` có một bài `retired` ở bậc 1 và một bài `published` ở bậc 2, người học bậc 1, **WHEN** tra cứu `T`, **THEN** trả về bài bậc 2 với `aboveLevel = true`, không bao giờ trả bài `retired`.
+31. **[Build]** **GIVEN** bài đã xuất bản, **WHEN** chỉ sửa chú thích mũi tên, `intro` hoặc khóa gợi ý, **THEN** build qua và `version` giữ nguyên; **WHEN** đổi `maxMoves` hoặc thứ tự bài tập mà không tăng `version`, **THEN** build thất bại.
+32. **[Unit]** **GIVEN** hai lần băm cùng dữ liệu bài với thứ tự khóa JSON khác nhau, **WHEN** tính hash đáp án, **THEN** hai hash giống nhau.
+33. **[Unit]** **GIVEN** một khóa i18n bị thiếu lúc chạy, **WHEN** giao diện tra khóa, **THEN** hiện nguyên khóa và ghi đúng một dòng log lỗi.
 
 **Không tự động hóa được:** gợi ý thói quen không lộ đáp án (quy tắc 6) — mục trong
 checklist duyệt bài.
@@ -451,3 +520,6 @@ Concept chưa có lịch cụ thể, nên mốc giải quyết ghi theo sự ki�
 | 5 | Định dạng file và cách tải dữ liệu (bundle hay theo bậc) | ADR (`/architecture-decision`) | Trước khi code hệ này |
 | 6 | Kho puzzle Lichess có thật là CC0 không | GDD Kho bài tập | Trước Alpha |
 | 7 | Có cần người thứ hai duyệt nội dung các bậc cao không | Chủ dự án | Trước khi soạn bậc 3 |
+| 8 | Ai sở hữu bảng ánh xạ loại lỗi → chủ đề: Giáo trình (như Core Rules 4) hay Phát hiện lỗi | GDD Phát hiện lỗi | Khi viết GDD đó (#5) |
+| 9 | Bài tập nhập từ Kho bài tập có tính vào trần 8 bài luyện tập mỗi bài không | GDD Kho bài tập | Trước Alpha |
+| 10 | Bài còn khóa ở màn phân tích: có cần cách xem trước (preview) không | GDD Phân tích sau ván / Kiểm tra thành thạo | Khi viết các GDD đó |
