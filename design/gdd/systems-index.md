@@ -51,7 +51,7 @@ khả năng tiếp cận màu nằm trong Bàn cờ; hai chế độ đấu nằ
 | # | System Name | Category | Priority | Status | Design Doc | Depends On |
 |---|-------------|----------|----------|--------|------------|------------|
 | 1 | Luật cờ | Core | MVP | In Review | design/gdd/chess-rules.md | — |
-| 2 | Tích hợp Stockfish | Core | MVP | Not Started | — | Luật cờ (mềm — kiểm tra nước engine) |
+| 2 | Tích hợp Stockfish | Core | MVP | Designed | design/gdd/stockfish-integration.md | Luật cờ |
 | 3 | Bàn cờ tương tác (inferred) | UI | MVP | Not Started | — | Luật cờ |
 | 4 | Giáo trình & dữ liệu bài học | Progression | MVP | Designed | design/gdd/curriculum.md | Luật cờ, i18n, Tích hợp Stockfish (mềm) |
 | 5 | Phát hiện chủ đề lỗi | Gameplay | MVP | Not Started | — | Luật cờ, Tích hợp Stockfish, Giáo trình |
@@ -111,7 +111,7 @@ khả năng tiếp cận màu nằm trong Bàn cờ; hai chế độ đấu nằ
 ### Foundation Layer (no dependencies)
 
 1. Luật cờ — mọi hệ đọc trạng thái bàn và nước hợp lệ qua đây; phần lớn do thư viện lo.
-2. Tích hợp Stockfish — hợp đồng chỉ là FEN vào, nước đi/đánh giá ra (UCI); phụ thuộc mềm Luật cờ (kiểm tra nước engine).
+2. Tích hợp Stockfish — hợp đồng là FEN (+ `moves` tùy chọn) vào, nước đi/đánh giá ra (UCI); phụ thuộc cứng Luật cờ (kiểm tra FEN, nước engine, PV, vị trí kết thúc).
 3. Lưu dữ liệu trên máy — kho lưu chung cho tiến độ, lịch sử ván, nhật ký lỗi.
 4. i18n — chuỗi giao diện và lời giảng đều đi qua đây.
 
@@ -204,7 +204,7 @@ Effort: S = 1 phiên, M = 2–3 phiên, L = 4+ phiên (ước lượng thô).
 |--------|-----------|-----------------|------------|
 | Phát hiện chủ đề lỗi | Technical | Báo nhầm lỗi → mất niềm tin vào Pillar 2; engine cho nước tốt chứ không cho lý do | Định nghĩa chính xác 3 loại lỗi, bộ test vị trí, prototype sớm |
 | Giáo trình & dữ liệu bài học | Scope | ~150–200 bài một người soạn và tự duyệt; cấu trúc sai kéo theo 9 hệ | Chốt schema sớm, Công cụ soạn bài ở VS |
-| Tích hợp Stockfish | Technical | GPL; giảm sức đủ yếu cho người mới; hiệu năng WASM trên máy tính bảng | ADR giấy phép, đo hiệu năng trên thiết bị CLB |
+| Tích hợp Stockfish | Technical | GPL; giảm sức đủ yếu cho người mới; hiệu năng WASM trên máy tính bảng | ADR giấy phép, đo hiệu năng trên thiết bị CLB. Giảm sức: đã có hướng — lớp MultiPV tự viết, mức `beginner-1…4` (Skill 0 của SF19 vẫn quá mạnh, đo 2026-12-02); còn hiệu chỉnh khi chơi thử |
 | Xem hậu quả & tua lại | Design | Trẻ nhỏ có thể thấy bị phạt | Giọng điệu nhẹ, chơi thử sớm với học viên nhỏ |
 
 ---
@@ -214,10 +214,10 @@ Effort: S = 1 phiên, M = 2–3 phiên, L = 4+ phiên (ước lượng thô).
 | Metric | Count |
 |--------|-------|
 | Total systems identified | 25 |
-| Design docs started | 2 |
+| Design docs started | 3 |
 | Design docs reviewed | 1 |
 | Design docs approved | 0 |
-| MVP systems designed | 2/15 |
+| MVP systems designed | 3/15 |
 | Vertical Slice systems designed | 0/4 |
 
 ---

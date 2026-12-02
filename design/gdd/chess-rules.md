@@ -136,7 +136,7 @@ sai thì phát hiện lỗi, xem hậu quả và ván đấu thật (Pillar 5) �
 | Giáo trình | ra | Kiểm tra FEN và nước đi lúc build; nhận biết chiếu hết, hết nước đi, hòa khi chấm mục tiêu; chế độ `free-move` | Luật cờ (chốt hợp đồng tạm mà Giáo trình đang chờ) |
 | Phát hiện chủ đề lỗi | ra | Quân tấn công một ô, nước hợp lệ, bản sao để thử nước | Luật cờ |
 | Xem hậu quả & tua lại | ra | Lùi nước, FEN ở từng nửa nước, bản sao | Luật cờ |
-| Tích hợp Stockfish | ra và vào | Ra: FEN. Vào: nước UCI từ engine, được Luật cờ kiểm tra lại trước khi áp dụng | Luật cờ (định dạng); Stockfish (nội dung) |
+| Tích hợp Stockfish | ra và vào | Ra: FEN và `moves` tùy chọn (nước UCI từ lần bắt quân/đi tốt gần nhất), đã được kiểm tra. Vào: nước UCI và PV từ engine, được Luật cờ kiểm tra lại trước khi áp dụng | Luật cờ (định dạng); Stockfish (nội dung) |
 | Đấu với AI | vào và ra | Vào: chế độ hòa, sự kiện xin thua, hết giờ, yêu cầu hòa. Ra: kết quả ván, `drawClaimable` | Luật cờ |
 | Nhật ký lỗi & đo kiểm chứng | ra | PGN và FEN để xuất dữ liệu | Luật cờ |
 | *(Alpha)* Kho bài tập | ra | Kiểm tra FEN và nước UCI của puzzle | Luật cờ |
@@ -164,7 +164,8 @@ phải tự kiểm tra; đã thử trực tiếp ngày 2026-12-02)
 - **If nước UCI viết hoa (`E2E4`) hoặc ghi nhập thành theo kiểu Vua ăn Xe
   (`e1h1`)**: từ chối. Chỉ chấp nhận đúng một cách viết (quy tắc 8).
 - **If Stockfish trả về một nước không hợp lệ**: Luật cờ từ chối, trạng thái không
-  đổi. Cách xử lý (thử lại, ghi log) do Tích hợp Stockfish quyết.
+  đổi. Tích hợp Stockfish ghi log; với `analyse` thì yêu cầu thất bại, với `play` thì
+  lấy ứng viên hợp lệ kế tiếp, không tìm lại (`stockfish-integration.md`, Core Rule 9).
 
 **Kết thúc ván và hòa**
 
@@ -249,7 +250,7 @@ code (Open Questions).
 | Giáo trình & dữ liệu bài học | **Cứng** | Kiểm tra FEN và nước đi lúc build; nhận biết chiếu hết, hết nước đi, hòa khi chấm mục tiêu; chế độ `free-move` | MVP |
 | Phát hiện chủ đề lỗi | **Cứng** | Quân tấn công một ô, nước hợp lệ, bản sao để thử nước | MVP |
 | Xem hậu quả & tua lại | **Cứng** | Lùi nước, FEN theo từng nửa nước, bản sao | MVP |
-| Tích hợp Stockfish | **Mềm** | Kiểm tra nước engine trả về; Stockfish chạy được khi chỉ có FEN | MVP |
+| Tích hợp Stockfish | **Cứng** | Kiểm tra FEN và `moves` trước khi gửi, kiểm tra lại nước và PV engine trả về, danh sách nước hợp lệ, loại kết thúc | MVP |
 | Đấu với AI | **Cứng** | Tạo ván với chế độ hòa, kết quả ván, phân xử hết giờ, `drawClaimable` | MVP |
 | Nhật ký lỗi & đo kiểm chứng | **Mềm** | Xuất PGN và FEN | MVP |
 | Kho bài tập | **Cứng** | Kiểm tra FEN và nước UCI của puzzle | Alpha |

@@ -191,6 +191,9 @@ bậc 1, khoảng 6–8 bài. Cấu trúc dữ liệu phải đủ để mở r�
     - Trường không thuộc dạng bài tập (ví dụ `find-move` khai báo `maxMoves`), hoặc
       thiếu trường bắt buộc của dạng đó (bảng "Trường theo dạng", quy tắc 7).
     - Nước đi không hợp lệ.
+    - Bài `play-to-goal` có tên mức sức mạnh không có trong bảng mức của
+      `stockfish-integration.md` (Formulas). Lý do: lúc chạy, tên lạ làm hệ Stockfish
+      trả `unknown-level` và bài không chơi được.
     - Bài `find-move` có một đường đi được chấp nhận (chuỗi nước chấp nhận cùng nước
       đáp trong `line`) mà **không thỏa `goal`** ở điểm cuối. Lý do: nếu không, một
       lỗi gõ trong `line` sẽ cho ra bài có đáp án đúng nhưng không bao giờ đạt mục
@@ -460,7 +463,7 @@ khó cần ~16 nước.
 |---|---|---|---|
 | Luật cờ | **Cứng** | Kiểm tra FEN/nước đi lúc build; nhận ra chiếu hết, hết nước, hòa khi chấm mục tiêu; hỗ trợ vị trí `free-move` (không có Vua đối thủ, người học đi liên tiếp) | `chess-rules.md` |
 | i18n | **Cứng** | Khóa `lesson.<lessonId>.<phần>.<n>`; build kiểm tra khóa tồn tại | Chưa có — hợp đồng tạm |
-| Tích hợp Stockfish | **Mềm** | Chỉ tham chiếu *tên* mức sức mạnh (`beginner-1`…); thiếu thì riêng `play-to-goal` không chạy, 3 dạng còn lại vẫn chạy | Chưa có |
+| Tích hợp Stockfish | **Mềm** | Chỉ tham chiếu *tên* mức sức mạnh (`beginner-1…4`); build kiểm tra tên tồn tại; thiếu engine thì riêng `play-to-goal` không chạy, 3 dạng còn lại vẫn chạy | `stockfish-integration.md` |
 
 **Downstream (phụ thuộc vào hệ này)**
 
@@ -533,7 +536,7 @@ Phân tích sau ván và Màn hình chính.
 | `design/gdd/systems-index.md` | Cắt vòng phụ thuộc: Giáo trình sở hữu danh mục chủ đề | Core Rules 3–5 |
 | `chess-rules.md` | Kiểm tra FEN/nước đi, vị trí `free-move` (Core Rules 10–12); chế độ hòa `auto` (Core Rules 6); ký pháp UCI (Core Rules 8) | Dependencies, Core Rules 10–11, Edge Cases |
 | i18n *(chưa có GDD)* | Định dạng khóa chuỗi | Core Rules 9 — hợp đồng tạm |
-| Tích hợp Stockfish *(chưa có GDD)* | Tên mức sức mạnh | Core Rules 7 |
+| `stockfish-integration.md` | Tên mức sức mạnh `beginner-1…4` (Formulas, bảng mức); `unknown-level` (Core Rule 11) | Core Rules 7, 10; AC 47 |
 
 ## Acceptance Criteria
 
@@ -612,6 +615,7 @@ Loại: **[Unit]** Vitest tự động (Stockfish giả qua dependency injection
 44. **[Unit]** **GIVEN** bài `free-move` với một Tốt bị chặn là quân duy nhất của người học và mục tiêu `promote`, **WHEN** người học không còn nước hợp lệ, **THEN** bài tập thất bại ngay (không đợi `maxMoves`).
 45. **[Build]** **GIVEN** bài `draft` có khóa i18n thiếu, **WHEN** chạy build, **THEN** build qua và in cảnh báo; **GIVEN** cùng lỗi ở bài `published`, **THEN** build thất bại; **WHEN** chạy bước `publish` cho bài `draft` còn cảnh báo, **THEN** `publish` bị từ chối.
 46. **[Build]** **GIVEN** một bài chưa có trong `published-ids`, **WHEN** chạy build hoặc CI, **THEN** `published-ids` không bị ghi; **WHEN** tác giả chạy `publish` cho bài đó, **THEN** cặp `id → (version, hash)` được thêm; **WHEN** bài chuyển `retired`, **THEN** id vẫn còn trong danh sách.
+47. **[Build]** **GIVEN** bài `play-to-goal` `published` khai báo mức `begginer-2` (không có trong bảng mức của Stockfish), **WHEN** chạy build, **THEN** build thất bại và báo tên mức đó; **WHEN** sửa thành `beginner-2`, **THEN** build qua phần kiểm tra này.
 
 **Không tự động hóa được:** gợi ý thói quen không lộ đáp án (quy tắc 6) — mục trong
 checklist duyệt bài.

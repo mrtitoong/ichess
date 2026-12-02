@@ -65,7 +65,59 @@ last_updated: "2026-12-02"
 # Attribute fields: any key stats that could appear in another GDD
 #   (health, damage, drops, faction, etc.)
 
-entities: []
+entities:
+  - name: beginner-1
+    status: active
+    source: design/gdd/stockfish-integration.md
+    referenced_by:
+      - design/gdd/stockfish-integration.md
+      - design/gdd/curriculum.md
+    depth: 4
+    candidates_n: 12
+    max_loss_cp: 200
+    blunder_chance: 0.5
+    notes: "Bot strength level (provisional, calibrate in MVP playtest). Curriculum references the name only."
+    added: 2026-12-02
+    revised: ""
+  - name: beginner-2
+    status: active
+    source: design/gdd/stockfish-integration.md
+    referenced_by:
+      - design/gdd/stockfish-integration.md
+      - design/gdd/curriculum.md
+    depth: 6
+    candidates_n: 8
+    max_loss_cp: 120
+    blunder_chance: 0.3
+    notes: "Bot strength level (provisional)."
+    added: 2026-12-02
+    revised: ""
+  - name: beginner-3
+    status: active
+    source: design/gdd/stockfish-integration.md
+    referenced_by:
+      - design/gdd/stockfish-integration.md
+      - design/gdd/curriculum.md
+    depth: 8
+    candidates_n: 5
+    max_loss_cp: 60
+    blunder_chance: 0.15
+    notes: "Bot strength level (provisional)."
+    added: 2026-12-02
+    revised: ""
+  - name: beginner-4
+    status: active
+    source: design/gdd/stockfish-integration.md
+    referenced_by:
+      - design/gdd/stockfish-integration.md
+      - design/gdd/curriculum.md
+    depth: 10
+    candidates_n: 3
+    max_loss_cp: 30
+    blunder_chance: 0.05
+    notes: "Bot strength level (provisional)."
+    added: 2026-12-02
+    revised: ""
 
 # Example (remove when first real entry is added):
 #
