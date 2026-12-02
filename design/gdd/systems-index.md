@@ -2,7 +2,7 @@
 
 > **Status**: Draft
 > **Created**: 2026-11-30
-> **Last Updated**: 2026-11-30
+> **Last Updated**: 2026-12-02
 > **Source Concept**: design/gdd/game-concept.md
 
 ---
@@ -50,18 +50,18 @@ khả năng tiếp cận màu nằm trong Bàn cờ; hai chế độ đấu nằ
 
 | # | System Name | Category | Priority | Status | Design Doc | Depends On |
 |---|-------------|----------|----------|--------|------------|------------|
-| 1 | Luật cờ | Core | MVP | Not Started | — | — |
-| 2 | Tích hợp Stockfish | Core | MVP | Not Started | — | — |
+| 1 | Luật cờ | Core | MVP | Designed | design/gdd/chess-rules.md | — |
+| 2 | Tích hợp Stockfish | Core | MVP | Not Started | — | Luật cờ (mềm — kiểm tra nước engine) |
 | 3 | Bàn cờ tương tác (inferred) | UI | MVP | Not Started | — | Luật cờ |
 | 4 | Giáo trình & dữ liệu bài học | Progression | MVP | Designed | design/gdd/curriculum.md | Luật cờ, i18n, Tích hợp Stockfish (mềm) |
 | 5 | Phát hiện chủ đề lỗi | Gameplay | MVP | Not Started | — | Luật cờ, Tích hợp Stockfish, Giáo trình |
-| 6 | Xem hậu quả & tua lại | Gameplay | MVP | Not Started | — | Tích hợp Stockfish, Bàn cờ, Phát hiện lỗi, Giáo trình (mềm — refutations) |
+| 6 | Xem hậu quả & tua lại | Gameplay | MVP | Not Started | — | Luật cờ, Tích hợp Stockfish, Bàn cờ, Phát hiện lỗi, Giáo trình (mềm — refutations) |
 | 7 | Trình chạy bài học | Gameplay | MVP | Not Started | — | Bàn cờ, Giáo trình, Xem hậu quả |
 | 8 | Kiểm tra thành thạo & mở khóa | Progression | MVP | Not Started | — | Giáo trình, Trình chạy bài học, Lưu trên máy |
 | 9 | Đấu với AI | Gameplay | MVP | Not Started | — | Luật cờ, Tích hợp Stockfish, Bàn cờ, Phát hiện lỗi, Xem hậu quả |
 | 10 | Phân tích sau ván | Gameplay | MVP | Not Started | — | Giáo trình, Phát hiện lỗi, Đấu với AI |
 | 11 | Lưu dữ liệu trên máy | Persistence | MVP | Not Started | — | — |
-| 12 | Nhật ký lỗi & đo kiểm chứng | Meta | MVP | Not Started | — | Phát hiện lỗi, Kiểm tra thành thạo, Lưu trên máy |
+| 12 | Nhật ký lỗi & đo kiểm chứng | Meta | MVP | Not Started | — | Phát hiện lỗi, Kiểm tra thành thạo, Lưu trên máy, Luật cờ (mềm — xuất PGN) |
 | 13 | i18n (inferred) | Meta | MVP | Not Started | — | — |
 | 14 | Màn hình chính & điều hướng (inferred) | UI | MVP | Not Started | — | Trình chạy bài học, Đấu với AI, i18n |
 | 15 | Bản đồ thành thạo | UI | Vertical Slice | Not Started | — | Giáo trình, Kiểm tra thành thạo |
@@ -111,7 +111,7 @@ khả năng tiếp cận màu nằm trong Bàn cờ; hai chế độ đấu nằ
 ### Foundation Layer (no dependencies)
 
 1. Luật cờ — mọi hệ đọc trạng thái bàn và nước hợp lệ qua đây; phần lớn do thư viện lo.
-2. Tích hợp Stockfish — hợp đồng chỉ là FEN vào, nước đi/đánh giá ra (UCI).
+2. Tích hợp Stockfish — hợp đồng chỉ là FEN vào, nước đi/đánh giá ra (UCI); phụ thuộc mềm Luật cờ (kiểm tra nước engine).
 3. Lưu dữ liệu trên máy — kho lưu chung cho tiến độ, lịch sử ván, nhật ký lỗi.
 4. i18n — chuỗi giao diện và lời giảng đều đi qua đây.
 
@@ -123,12 +123,12 @@ khả năng tiếp cận màu nằm trong Bàn cờ; hai chế độ đấu nằ
 ### Feature Layer (depends on core)
 
 1. Phát hiện chủ đề lỗi — depends on: Luật cờ, Tích hợp Stockfish, Giáo trình (danh mục chủ đề)
-2. Xem hậu quả & tua lại — depends on: Tích hợp Stockfish, Bàn cờ, Phát hiện lỗi, Giáo trình (mềm — refutations)
+2. Xem hậu quả & tua lại — depends on: Luật cờ, Tích hợp Stockfish, Bàn cờ, Phát hiện lỗi, Giáo trình (mềm — refutations)
 3. Trình chạy bài học — depends on: Bàn cờ, Giáo trình, Xem hậu quả
 4. Kiểm tra thành thạo & mở khóa — depends on: Giáo trình, Trình chạy bài học, Lưu trên máy
 5. Đấu với AI — depends on: Luật cờ, Tích hợp Stockfish, Bàn cờ, Phát hiện lỗi, Xem hậu quả
 6. Phân tích sau ván — depends on: Giáo trình, Phát hiện lỗi, Đấu với AI
-7. Nhật ký lỗi & đo kiểm chứng — depends on: Phát hiện lỗi, Kiểm tra thành thạo, Lưu trên máy
+7. Nhật ký lỗi & đo kiểm chứng — depends on: Phát hiện lỗi, Kiểm tra thành thạo, Lưu trên máy, Luật cờ (mềm)
 8. *(VS)* Ôn tập ngắt quãng — depends on: Kiểm tra thành thạo, Lưu trên máy, Nhật ký lỗi
 9. *(VS)* Giải đấu — depends on: Đấu với AI, Elo
 10. *(Alpha)* Kho bài tập — depends on: Luật cờ, Giáo trình
@@ -214,10 +214,10 @@ Effort: S = 1 phiên, M = 2–3 phiên, L = 4+ phiên (ước lượng thô).
 | Metric | Count |
 |--------|-------|
 | Total systems identified | 25 |
-| Design docs started | 1 |
+| Design docs started | 2 |
 | Design docs reviewed | 0 |
 | Design docs approved | 0 |
-| MVP systems designed | 1/15 |
+| MVP systems designed | 2/15 |
 | Vertical Slice systems designed | 0/4 |
 
 ---

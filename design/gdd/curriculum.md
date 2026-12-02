@@ -146,9 +146,9 @@ bậc 1, khoảng 6–8 bài. Cấu trúc dữ liệu phải đủ để mở r�
 9. Mọi chữ người học nhìn thấy đều là **khóa i18n** theo dạng
    `lesson.<lessonId>.<phần>.<n>`. File dữ liệu bài học không chứa chữ hiển thị.
 10. **Kiểm tra lúc build.** Build thất bại nếu có bất kỳ lỗi nào sau đây:
-    - FEN sai, hoặc vị trí không hợp lệ. Riêng bài `free-move` được dùng vị trí
-      không có Vua đối thủ; "hợp lệ" cho dạng này do GDD Luật cờ định nghĩa
-      (Open Questions 2).
+    - FEN sai, hoặc vị trí không hợp lệ. Riêng bài `free-move` **bắt buộc** không
+      có Vua đối thủ; "hợp lệ" cho dạng này do `chess-rules.md` định nghĩa (Core
+      Rules 10).
     - Nước đi không hợp lệ.
     - `goal` không thuộc danh sách cho phép của dạng bài tập (quy tắc 8), hoặc thiếu
       `goal` (trừ `select-square`).
@@ -193,7 +193,7 @@ thành thạo. Bản thân bài chỉ có trạng thái nội dung:
 
 | Hệ | Hướng | Dữ liệu | Ai sở hữu hợp đồng |
 |---|---|---|---|
-| Luật cờ | vào | Kiểm tra FEN, nước hợp lệ, nhận ra chiếu hết khi build và khi chấm mục tiêu | Luật cờ *(tạm)* |
+| Luật cờ | vào | Kiểm tra FEN, nước hợp lệ, nhận ra chiếu hết khi build và khi chấm mục tiêu | Luật cờ (`chess-rules.md`) |
 | i18n | vào | Tra khóa → chữ | i18n *(tạm)* |
 | Tích hợp Stockfish | tham chiếu | Tên mức sức mạnh cho `play-to-goal` | Stockfish |
 | Phát hiện lỗi | ra | Danh mục chủ đề, bảng ánh xạ lỗi → chủ đề | Giáo trình |
@@ -335,8 +335,8 @@ khó cần ~16 nước.
   mỗi nước được chấp nhận phải có nước đáp riêng do tác giả ghi; thiếu thì build
   thất bại. Build kiểm tra nước đáp hợp lệ sau từng nước được chấp nhận.
 - **If bài `free-move` không có Vua đối thủ, hoặc người học đi liên tiếp không có
-  nước đối thủ**: hệ Luật cờ phải hỗ trợ vị trí kiểu này — **hợp đồng tạm**, xác
-  nhận khi viết GDD Luật cờ (thư viện có làm được không).
+  nước đối thủ**: hệ Luật cờ hỗ trợ vị trí kiểu này — **đã xác nhận** ở
+  `chess-rules.md` (Core Rules 10–12; thư viện chess.js 1.4.0 làm được).
 
 **Trong lúc làm bài tập**
 
@@ -380,7 +380,7 @@ khó cần ~16 nước.
 
 | Hệ | Loại | Giao diện | GDD |
 |---|---|---|---|
-| Luật cờ | **Cứng** | Kiểm tra FEN/nước đi lúc build; nhận ra chiếu hết, hết nước, hòa khi chấm mục tiêu; hỗ trợ vị trí `free-move` (không có Vua đối thủ, người học đi liên tiếp) | Chưa có — hợp đồng tạm |
+| Luật cờ | **Cứng** | Kiểm tra FEN/nước đi lúc build; nhận ra chiếu hết, hết nước, hòa khi chấm mục tiêu; hỗ trợ vị trí `free-move` (không có Vua đối thủ, người học đi liên tiếp) | `chess-rules.md` |
 | i18n | **Cứng** | Khóa `lesson.<lessonId>.<phần>.<n>`; build kiểm tra khóa tồn tại | Chưa có — hợp đồng tạm |
 | Tích hợp Stockfish | **Mềm** | Chỉ tham chiếu *tên* mức sức mạnh (`beginner-1`…); thiếu thì riêng `play-to-goal` không chạy, 3 dạng còn lại vẫn chạy | Chưa có |
 
@@ -439,7 +439,7 @@ Phân tích sau ván và Màn hình chính.
 | `design/gdd/game-concept.md` | Pillars 2, 3, 4; Anti-pillar "không chép nội dung sách" | Overview, Core Rules 5, 6 |
 | `design/gdd/game-concept.md` | Visual Identity Anchor | Visual/Audio Requirements |
 | `design/gdd/systems-index.md` | Cắt vòng phụ thuộc: Giáo trình sở hữu danh mục chủ đề | Core Rules 3–5 |
-| Luật cờ *(chưa có GDD)* | Kiểm tra FEN/nước đi, vị trí `free-move` | Dependencies — hợp đồng tạm |
+| `chess-rules.md` | Kiểm tra FEN/nước đi, vị trí `free-move` | Dependencies |
 | i18n *(chưa có GDD)* | Định dạng khóa chuỗi | Core Rules 9 — hợp đồng tạm |
 | Tích hợp Stockfish *(chưa có GDD)* | Tên mức sức mạnh | Core Rules 7 |
 
@@ -514,7 +514,7 @@ Concept chưa có lịch cụ thể, nên mốc giải quyết ghi theo sự ki�
 | # | Câu hỏi | Ai trả lời | Khi nào |
 |---|---|---|---|
 | 1 | Khi `version` của bài tăng, người học đã đạt có giữ trạng thái đạt không? | GDD Kiểm tra thành thạo | Khi viết GDD đó (thứ tự #8) |
-| 2 | Thư viện luật cờ có hỗ trợ vị trí không có Vua đối thủ và người học đi liên tiếp không? | GDD Luật cờ | Khi viết GDD đó (#2) |
+| 2 | ~~Thư viện luật cờ có hỗ trợ vị trí không có Vua đối thủ và người học đi liên tiếp không?~~ **Đã giải quyết 2026-12-02:** có, xem `chess-rules.md` Core Rules 10–12 | GDD Luật cờ | Xong |
 | 3 | Danh sách chính xác 6–8 bài của bậc 1 (danh mục mới có 6 chủ đề) | Tác giả giáo trình | Trước khi soạn nội dung MVP |
 | 4 | Mỗi bậc ứng với mốc Elo nào (từ concept); có cần trường cho bậc không | Giáo trình | Vertical Slice |
 | 5 | Định dạng file và cách tải dữ liệu (bundle hay theo bậc) | ADR (`/architecture-decision`) | Trước khi code hệ này |
