@@ -1,6 +1,6 @@
 # Luật cờ
 
-> **Status**: Designed (pending /design-review)
+> **Status**: In Review (revised after /design-review 2026-12-02; awaiting re-review)
 > **Creative Director Review (CD-GDD-ALIGN)**: skipped — Lean mode
 > **Author**: mrtitoong + Claude
 > **Last Updated**: 2026-12-02
@@ -79,8 +79,13 @@ sai thì phát hiện lỗi, xem hậu quả và ván đấu thật (Pillar 5) �
    - **Thắng/thua:** `checkmate`, `resign`, `timeout`.
    - **Hòa:** `stalemate`, `insufficient-material`, `threefold`, `fifty-move`,
      `fivefold`, `seventy-five-move`, `agreement`, `timeout-vs-insufficient`.
-   - Xin thua, thỏa thuận hòa và hết giờ là **sự kiện do bên ngoài gửi vào**: đồng
-     hồ và các nút thuộc về chế độ chơi. Luật cờ phân xử và ghi kết quả.
+   - Xin thua, thỏa thuận hòa, hết giờ và **yêu cầu hòa** (`fide`, quy tắc 6) là
+     **sự kiện do bên ngoài gửi vào**: đồng hồ và các nút thuộc về chế độ chơi. Luật
+     cờ phân xử và ghi kết quả. Ván kết thúc vì một trong các sự kiện này **không
+     lùi nước được**. Chỉ kết quả do bàn cờ (quy tắc 5, gồm hòa tự động
+     `fivefold`, `seventy-five-move`) mới lùi được.
+   - Sự kiện bên ngoài gửi vào ván không ở `playing` (đã kết thúc, hoặc đang ở
+     `exercise`) thì bị từ chối.
    - **Phân xử hết giờ:** bên hết giờ thua, **trừ khi** bên còn giờ không thể chiếu
      hết bằng bất kỳ chuỗi nước hợp lệ nào, khi đó là hòa
      (`timeout-vs-insufficient`). Hệ kiểm tra theo tập rút gọn: (a) bên còn giờ chỉ
@@ -88,18 +93,22 @@ sai thì phát hiện lỗi, xem hậu quả và ván đấu thật (Pillar 5) �
      giờ chỉ còn Vua. Các trường hợp khác tính là thua (xem Edge Cases).
    - Ván đã kết thúc thì không nhận thêm nước đi.
 8. **Ký pháp.** **UCI là chuẩn trao đổi giữa các hệ**: viết thường, gồm ô đi, ô đến
-   và quân phong nếu có (`e2e4`, `e7e8q`). Nhập thành được ghi bằng nước của Vua
-   (`e1g1`). SAN chỉ dùng để hiển thị và ghi PGN. Luật cờ chuyển đổi hai chiều giữa
+   và quân phong nếu có (`e2e4`, `e7e8q`). Chuỗi hợp lệ về mặt cú pháp phải khớp
+   `^[a-h][1-8][a-h][1-8][qrbn]?$`. Mọi chuỗi khác (sai độ dài, ô không tồn tại,
+   quân phong `k` hoặc `p`, nước rỗng `0000`) bị từ chối trước khi hỏi thư viện.
+   Nhập thành được ghi bằng nước của Vua (`e1g1`). SAN chỉ dùng để hiển thị và ghi PGN. Luật cờ chuyển đổi hai chiều giữa
    UCI và SAN. Dữ liệu bài học, hash đáp án (Giáo trình) và giao tiếp với Stockfish
    đều dùng UCI.
 9. **FEN và PGN.** Xuất được FEN bất cứ lúc nào. Xuất PGN gồm header (Event, Date,
    White, Black, Result) và các nước ở dạng SAN, dùng cho Nhật ký lỗi khi xuất dữ
-   liệu. Đọc PGN được hỗ trợ cho các hệ sau này; ở MVP chưa hệ nào dùng.
+   liệu. Ván bắt đầu từ FEN khác vị trí chuẩn thì PGN phải có thêm header
+   `[SetUp "1"]` và `[FEN "..."]`, để đọc lại ra đúng vị trí đầu. Đọc PGN được hỗ trợ cho các hệ sau này; ở MVP chưa hệ nào dùng.
 
 **Chế độ bài tập `free-move`** (chỉ Giáo trình dùng)
 
 10. **Vị trí.** Không có Vua đối thủ. Vua người học có thể có hoặc không. Quyền nhập
-    thành và ô bắt tốt qua đường phải trống (`-`). Lượt đi luôn thuộc người học. Vì
+    thành và ô bắt tốt qua đường phải trống (`-`). **Người học là bên có lượt trong
+    FEN** (`w` hoặc `b`), "đối thủ" là bên còn lại, và lượt đi luôn thuộc người học. Vì
     chế độ này bỏ qua kiểm tra FEN chuẩn, hệ tự kiểm tra các điều sau thay thế: tối
     đa 1 Vua (của người học); không có Tốt ở hàng 1 hoặc 8; nếu có Vua người học thì
     Vua đó **không bị quân đối thủ tấn công** ở vị trí đầu.
@@ -116,7 +125,7 @@ sai thì phát hiện lỗi, xem hậu quả và ván đấu thật (Pillar 5) �
 | Trạng thái | Ý nghĩa | Chuyển sang |
 |---|---|---|
 | `playing` | Ván đang diễn ra, có bên đến lượt | `ended` khi gặp kết thúc ván do bàn cờ (quy tắc 5) hoặc sự kiện bên ngoài (quy tắc 7) |
-| `ended` | Có kết quả và lý do; không nhận nước đi | `playing` khi lùi nước, **chỉ** áp dụng nếu ván kết thúc do bàn cờ. Ván kết thúc vì xin thua, hết giờ hay thỏa thuận hòa thì không lùi được |
+| `ended` | Có kết quả và lý do; không nhận nước đi | `playing` khi lùi nước, **chỉ** áp dụng nếu ván kết thúc do bàn cờ. Ván kết thúc vì xin thua, hết giờ, thỏa thuận hòa hay yêu cầu hòa thì không lùi được |
 | `exercise` | Chế độ `free-move`: chỉ người học đi, không có kết thúc ván | Không chuyển sang trạng thái nào. Giáo trình đóng bài tập |
 
 ### Interactions with Other Systems
@@ -144,6 +153,11 @@ phải tự kiểm tra; đã thử trực tiếp ngày 2026-12-02)
   không thể xảy ra trong một ván thật.
 - **If nước UCI là nước phong cấp nhưng không có quân phong** †: từ chối nước đi.
   Không bao giờ để thư viện tự chọn quân phong.
+- **If FEN ghi ô bắt tốt qua đường không khớp vị trí** † (ô đó không trống, không có
+  Tốt vừa đi 2 ô phía trước, hoặc không có Tốt của bên đến lượt đứng cạnh): từ chối
+  FEN. Đã thử 2026-12-02: thư viện chỉ từ chối ô sai hàng (`e3` khi Trắng đi); nó
+  **nhận** ô `e6` dù không có Tốt đen nào vừa đi tới e5, nên lớp bọc phải tự kiểm
+  tra phần còn lại.
 - **If FEN thiếu trường đếm nửa nước và số nước (chỉ có 4 trường)**: từ chối. Dữ
   liệu bài học và puzzle phải có đủ 6 trường, để FEN đưa vào hash đáp án của Giáo
   trình luôn ở một dạng duy nhất.
@@ -182,8 +196,12 @@ phải tự kiểm tra; đã thử trực tiếp ngày 2026-12-02)
   có nước để lùi.
 - **If lùi sau khi ván kết thúc vì chiếu hết, hết nước đi hoặc hòa do bàn cờ**: ván
   quay về `playing`, kết quả bị xóa.
-- **If lùi sau khi ván kết thúc vì xin thua, hết giờ hoặc thỏa thuận hòa**: từ chối.
-  Những kết quả này không nằm trên bàn cờ nên lùi nước không xóa được chúng.
+- **If lùi sau khi ván kết thúc vì xin thua, hết giờ, thỏa thuận hòa hoặc yêu cầu
+  hòa** (`threefold`, `fifty-move` ở `fide`): từ chối. Những kết quả này là sự
+  kiện bên ngoài, không nằm trên bàn cờ nên lùi nước không xóa được chúng (khớp
+  Pillar 5: ván thật không rút lại được).
+- **If lùi sau khi ván kết thúc vì hòa tự động `fivefold` hoặc `seventy-five-move`**:
+  được, vì kết quả do bàn cờ (quy tắc 5). Ván về `playing`.
 
 **Chế độ `free-move`**
 
@@ -200,6 +218,19 @@ phải tự kiểm tra; đã thử trực tiếp ngày 2026-12-02)
   cờ chuẩn. Chỉ xuất được FEN.
 - **If lùi nước trong `free-move`**: gỡ nước cuối của người học. Lịch sử vẫn chỉ gồm
   nước của người học.
+
+## Constants
+
+Hệ này không có công thức. Chỉ có các hằng số luật FIDE dưới đây. Chúng **không
+phải tuning knob**: đổi chúng là đổi luật cờ, nên đặt trong code như hằng số có tên
+chứ không đưa vào file cân bằng.
+
+| Hằng số | Giá trị | Dùng ở | Nguồn |
+|---|---|---|---|
+| Lặp vị trí, tự động hòa (`auto`) hoặc được yêu cầu hòa (`fide`) | 3 lần | Quy tắc 6 | FIDE 9.2 |
+| Luật 50 nước, tự động hòa (`auto`) hoặc được yêu cầu hòa (`fide`) | 100 nửa nước không bắt quân, không nước Tốt | Quy tắc 6 | FIDE 9.3 |
+| Lặp vị trí, tự động hòa ở `fide` | 5 lần | Quy tắc 6 | FIDE 9.6.1 |
+| Luật 75 nước, tự động hòa ở `fide` | 150 nửa nước | Quy tắc 6 | FIDE 9.6.2 |
 
 ## Dependencies
 
@@ -275,14 +306,16 @@ Không cần UX flag, vì spec UX thuộc Bàn cờ và các chế độ chơi.
 Loại: **[Unit]** Vitest tự động · **[Build]** test cho bước kiểm tra lúc build của
 Giáo trình. † = thư viện 1.4.0 không tự làm, lớp bọc phải làm (đã thử ngày
 2026-12-02). Không có section Formulas nên các tiêu chí lấy từ Core Rules và Edge
-Cases. Mọi vị trí dưới đây đã được chạy thử trên chess.js 1.4.0.
+Cases. Mọi vị trí dưới đây đã được chạy thử trên chess.js 1.4.0, **trừ** những tiêu
+chí đánh dấu *(chưa chạy)*: thêm sau lần review 2026-12-02, phần logic của lớp bọc
+(kiểm tra cú pháp UCI, kiểm tra FEN tự viết) chưa có code để chạy.
 
 **Tạo ván và FEN**
 
 1. **[Unit]** **GIVEN** không truyền FEN, **WHEN** tạo ván, **THEN** ra vị trí chuẩn, Trắng đi trước, có đúng 20 nước hợp lệ, trạng thái `playing`.
 2. **[Unit]** † **GIVEN** FEN `4k3/8/8/8/8/8/8/R3K1R1 w KQ - 0 1` (ghi quyền nhập thành cánh Vua nhưng h1 trống), **WHEN** tạo ván, **THEN** bị từ chối kèm lý do về quyền nhập thành, và không có ván nào được tạo.
 3. **[Unit]** † **GIVEN** FEN `4k3/8/8/8/8/8/8/4R1K1 w - - 0 1` (Đen đang bị chiếu nhưng tới lượt Trắng), **WHEN** tạo ván, **THEN** bị từ chối.
-4. **[Unit]** **GIVEN** lần lượt các FEN: thiếu Vua Trắng; có 2 Vua Trắng; `P3k3/8/8/8/8/8/8/4K3 w - - 0 1` (Tốt ở hàng 8); `4k3/8/8/8/8/8/8/4K3 w - -` (chỉ có 4 trường), **WHEN** tạo ván với từng FEN, **THEN** cả 4 đều bị từ chối, mỗi cái kèm lý do riêng.
+4. **[Unit]** **GIVEN** lần lượt các FEN: `4k3/8/8/8/8/8/8/8 w - - 0 1` (thiếu Vua Trắng); `4k3/8/8/8/8/8/8/3KK3 w - - 0 1` (2 Vua Trắng); `P3k3/8/8/8/8/8/8/4K3 w - - 0 1` (Tốt ở hàng 8); `4k3/8/8/8/8/8/8/4K3 w - -` (chỉ có 4 trường), **WHEN** tạo ván với từng FEN, **THEN** cả 4 đều bị từ chối, mỗi cái kèm lý do riêng.
 
 **Đi nước**
 
@@ -318,7 +351,7 @@ Cases. Mọi vị trí dưới đây đã được chạy thử trên chess.js 1
 
 **Chế độ `free-move`**
 
-22. **[Unit]** (khớp AC 15 của Giáo trình) **GIVEN** `free-move` với `8/8/8/p7/8/2p5/8/R6p w - - 0 1`, **WHEN** đi lần lượt `a1a5`, `a5h5`, `h5h1`, **THEN** cả 3 nước đều được nhận, lượt luôn thuộc Trắng, lịch sử đúng bằng [`a1a5`, `a5h5`, `h5h1`], trạng thái vẫn `exercise`, và không có kết thúc ván nào được báo, dù bàn chỉ còn Xe.
+22. **[Unit]** (khớp AC 15 của Giáo trình) **GIVEN** `free-move` với `8/8/8/p7/8/2p5/7p/R7 w - - 0 1`, **WHEN** đi lần lượt `a1a5`, `a5h5`, `h5h2`, **THEN** cả 3 nước đều được nhận, lượt luôn thuộc Trắng, lịch sử đúng bằng [`a1a5`, `a5h5`, `h5h2`], trạng thái vẫn `exercise`, và không có kết thúc ván nào được báo, dù bên đối thủ chỉ còn một Tốt và bên người học không có Vua.
 23. **[Unit]** **GIVEN** `free-move`, **WHEN** tạo bài với lần lượt các FEN: `4k3/8/8/8/8/8/8/R7 w - - 0 1` (có Vua đối thủ); `8/8/8/8/8/8/8/R3K3 w Q - 0 1` (quyền nhập thành khác `-`); `8/8/8/8/8/8/r7/K7 w - - 0 1` (Vua người học bị tấn công), **THEN** cả 3 đều bị từ chối.
 24. **[Unit]** **GIVEN** `free-move` với `8/8/8/8/8/8/1r6/K7 w - - 0 1`, **WHEN** đi `a1a2`, **THEN** bị từ chối vì Vua đi vào ô bị tấn công. **WHEN** đi `a1b2`, **THEN** được nhận.
 25. **[Unit]** **GIVEN** `free-move` với `8/8/8/8/8/p7/P7/8 w - - 0 1`, **WHEN** hỏi nước hợp lệ, **THEN** báo 0 nước và trạng thái vẫn `exercise`. **[Build]** Một bài `free-move` có vị trí bắt đầu không có nước hợp lệ nào thì build thất bại.
@@ -328,6 +361,15 @@ Cases. Mọi vị trí dưới đây đã được chạy thử trên chess.js 1
 
 27. **[Unit]** **GIVEN** một ván ở vị trí chuẩn và một engine giả (dependency injection) trả về `e2e5`, **WHEN** Đấu với AI áp dụng nước của engine, **THEN** nước bị từ chối và trạng thái không đổi.
 28. **[Build]** **GIVEN** một file bài học có bài tập dùng FEN `4k3/8/8/8/8/8/8/4R1K1 w - - 0 1`, **WHEN** chạy build, **THEN** build thất bại và báo `id` của bài tập đó.
+
+**Bổ sung sau review 2026-12-02**
+
+29. **[Unit]** *(chưa chạy)* **GIVEN** chế độ `fide` và ván ở tiêu chí 13 khi `drawClaimable` đang bật cho Trắng, **WHEN** Trắng yêu cầu hòa, **THEN** ván `ended` với lý do `threefold`. **WHEN** lùi nước, **THEN** bị từ chối và kết quả giữ nguyên. **GIVEN** ván `fide` ở tiêu chí 14 đã tự hòa `fivefold`, **WHEN** lùi nước, **THEN** ván trở lại `playing`.
+30. **[Unit]** *(chưa chạy)* **GIVEN** các chuỗi nước `e2e4x`, `e2`, `e9e4`, `e7e8k`, `e7e8p`, `0000`, `E2E4`, **WHEN** gửi từng chuỗi, **THEN** cả 7 đều bị từ chối vì sai cú pháp UCI, trước khi hỏi thư viện, và trạng thái không đổi.
+31. **[Unit]** † **GIVEN** FEN `4k3/8/8/3pP3/8/8/8/4K3 w - e6 0 2` (ô bắt tốt qua đường e6 nhưng không có Tốt đen nào ở e5), **WHEN** tạo ván, **THEN** bị từ chối kèm lý do về ô bắt tốt qua đường. (Thư viện 1.4.0 nhận FEN này, đã thử 2026-12-02.)
+32. **[Unit]** **GIVEN** `free-move` với `8/8/8/8/8/8/p7/8 b - - 0 1` (người học là Đen), **WHEN** hỏi nước hợp lệ, **THEN** có đúng 4 nước phong cấp (`a2a1q`, `a2a1r`, `a2a1b`, `a2a1n`) và lượt vẫn thuộc Đen sau mỗi nước. **GIVEN** `free-move` với `8/8/8/8/8/8/8/R3K3 b - - 0 1` (người học là Đen nhưng Vua Trắng là Vua "đối thủ"), **WHEN** tạo bài, **THEN** bị từ chối.
+33. **[Unit]** **GIVEN** `4k3/P7/8/8/8/8/8/4K3 w - - 0 1`, **WHEN** đi `a7a8q` rồi xuất PGN, **THEN** có header `[SetUp "1"]` và `[FEN "4k3/P7/8/8/8/8/8/4K3 w - - 0 1"]`; đọc lại PGN ra FEN `Q3k3/8/8/8/8/8/8/4K3 b - - 0 1`. (Đã chạy trên 1.4.0 ngày 2026-12-02.)
+34. **[Unit]** *(chưa chạy)* **GIVEN** một ván đã `ended` do `checkmate`, và một bài `free-move`, **WHEN** gửi sự kiện xin thua hoặc hết giờ vào từng cái, **THEN** cả hai bị từ chối.
 
 **Không test ở hệ này:** chế độ hòa nào dùng cho chế độ chơi nào (quy tắc 6) thuộc
 tiêu chí của GDD Đấu với AI. Ngân sách hiệu năng chưa có số (Open Questions).

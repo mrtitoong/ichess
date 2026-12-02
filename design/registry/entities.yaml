@@ -54,7 +54,7 @@
 #   in any other shape is reported as unsupported layout, with its number.
 
 version: 1
-last_updated: "2026-11-30"
+last_updated: "2026-12-02"
 
 # ─── ENTITIES ────────────────────────────────────────────────────────────────
 # Named game-world objects: enemies, NPCs, characters, factions, bosses.
@@ -215,6 +215,15 @@ constants:
     value: 9
     unit: points
     added: 2026-11-30
+    revised: ""
+  - name: piece_value_king
+    status: active
+    source: design/gdd/curriculum.md
+    referenced_by:
+      - design/gdd/curriculum.md
+    value: 0
+    unit: points
+    added: 2026-12-02
     revised: ""
   - name: check_exercises_min
     status: active

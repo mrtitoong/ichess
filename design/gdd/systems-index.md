@@ -50,7 +50,7 @@ khả năng tiếp cận màu nằm trong Bàn cờ; hai chế độ đấu nằ
 
 | # | System Name | Category | Priority | Status | Design Doc | Depends On |
 |---|-------------|----------|----------|--------|------------|------------|
-| 1 | Luật cờ | Core | MVP | Designed | design/gdd/chess-rules.md | — |
+| 1 | Luật cờ | Core | MVP | In Review | design/gdd/chess-rules.md | — |
 | 2 | Tích hợp Stockfish | Core | MVP | Not Started | — | Luật cờ (mềm — kiểm tra nước engine) |
 | 3 | Bàn cờ tương tác (inferred) | UI | MVP | Not Started | — | Luật cờ |
 | 4 | Giáo trình & dữ liệu bài học | Progression | MVP | Designed | design/gdd/curriculum.md | Luật cờ, i18n, Tích hợp Stockfish (mềm) |
@@ -215,7 +215,7 @@ Effort: S = 1 phiên, M = 2–3 phiên, L = 4+ phiên (ước lượng thô).
 |--------|-------|
 | Total systems identified | 25 |
 | Design docs started | 2 |
-| Design docs reviewed | 0 |
+| Design docs reviewed | 1 |
 | Design docs approved | 0 |
 | MVP systems designed | 2/15 |
 | Vertical Slice systems designed | 0/4 |
