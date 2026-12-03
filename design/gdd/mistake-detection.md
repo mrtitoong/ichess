@@ -51,10 +51,17 @@ làm đúng, người học có cảm giác có một người thầy nhìn th�
    - Trên `P_before`, để lấy **nước tốt nhất** `b`, điểm `S_before` và PV của nó.
    - Trên `P_after`, để lấy **nước trừng phạt** `r` (nước tốt nhất của đối thủ),
      điểm `S_after` và PV của nó.
-   - Mọi yêu cầu dùng owner `mistake-detection` và kèm `moves`.
-   - Hệ gửi **tuần tự**: không gửi yêu cầu mới khi yêu cầu trước của chính nó chưa
-     xong. Lý do: Stockfish hủy yêu cầu cũ khi cùng owner gửi yêu cầu mới (Stockfish
-     Core Rule 8).
+   - Mọi yêu cầu kèm `moves` và dùng **một trong hai owner**: `mistake-detection:live`
+     cho kiểm tra trong ván có thầy kèm (Core Rule 10), `mistake-detection:scan` cho
+     quét sau ván (Core Rule 12). Hai owner tách riêng vì Stockfish hủy yêu cầu cũ khi
+     cùng owner gửi yêu cầu mới (Stockfish Core Rule 8): nếu dùng chung, một ván mới
+     bắt đầu kiểm tra sẽ hủy yêu cầu của lần quét đang chạy và làm mất kết quả.
+   - Trong mỗi owner, hệ gửi **tuần tự**: không gửi yêu cầu mới khi yêu cầu trước của
+     cùng owner chưa xong.
+   - Hai owner chia sẻ chung một hàng đợi FIFO của Stockfish, nên một yêu cầu `live`
+     có thể phải chờ sau một yêu cầu `scan` đang chạy (tối đa `analysis_time_cap_ms`).
+     Hệ gọi nên không bắt đầu quét trong lúc có ván có thầy kèm đang chạy.
+   - Màu của người học (`learner`) được suy ra từ bên đi ở `P_before`.
    - Câu hỏi mở số 5 của Stockfish được chốt như sau: k = 1, không cần độ sâu riêng.
 3. **Cổng engine.** Độ mất `loss` là số điểm người học mất do đi `m` thay vì `b`,
    tính theo góc nhìn người học (công thức ở Formulas). Hai loại lỗi dựa vào engine
@@ -117,6 +124,12 @@ làm đúng, người học có cảm giác có một người thầy nhìn th�
    - Danh sách nước chiếu hết bị bỏ lỡ, nếu có.
    - Cờ `truncated`.
    - `unclassified` có `verdict = mistake` nhưng có cờ `hidden = true`.
+   - **Trường có thể là `null`** (người dùng kết quả phải xử lý, không đoán):
+     - `S_before`, `b`, `loss`: `null` khi không gửi phân tích `P_before` (chỉ một nước
+       hợp lệ) hoặc engine không dùng được.
+     - `S_after`, `r`, `loss`: `null` khi không gửi phân tích `P_after` (`m` trùng `b`,
+       `m` chiếu hết, hoặc engine không dùng được). Khi `m` làm hòa, `S_after = cp 0`
+       (đặt cố định) và `r = null`.
 9. **Khi kết quả engine không dùng được.** Gồm các trường hợp: engine không chạy,
    lỗi, hoặc kết quả `truncated` với `score = null`. Khi đó:
    - Hệ chỉ xét `missed-mate-in-1`, loại không cần engine.
@@ -125,8 +138,10 @@ làm đúng, người học có cảm giác có một người thầy nhìn th�
    - Nước `unassessed` không được tính vào chỉ số kiểm chứng như một nước "không
      lỗi".
 10. **Chế độ có thầy kèm (kiểm tra ngay trong ván):**
-    1. Ngay khi đến lượt người học, hệ gửi phân tích `P_before` trước, chạy trong
-       lúc người học suy nghĩ.
+    1. Ngay khi đến lượt người học, nếu `P_before` có **hơn một** nước hợp lệ (Luật cờ
+       cho biết), hệ gửi phân tích `P_before` trước, chạy trong lúc người học suy nghĩ,
+       với owner `mistake-detection:live`. Nếu chỉ có một nước hợp lệ, hệ không gửi gì
+       và chuyển thẳng sang `awaiting-move` (nước bắt buộc, xem Edge Cases).
     2. Khi người học đi, hệ xét `missed-mate-in-1` ngay.
     3. Hệ chờ phân tích `P_before` xong (không hủy nó), rồi gửi phân tích `P_after`.
     4. Đủ dữ liệu thì hệ trả kết quả cho Đấu với AI và Xem hậu quả.
@@ -160,15 +175,20 @@ Kiểm tra trong ván có thầy kèm, với mỗi nước:
 | `checking` | Xét chiếu hết, chờ `P_before` xong nếu cần, phân tích `P_after` | `reported` khi có kết quả |
 | `reported` | Đã trả kết quả | `pre-analysing` khi đến lượt người học lần sau |
 
+Từ mọi trạng thái trên: ván kết thúc (xin thua, hết giờ, hoặc kết thúc bởi nước của bot)
+→ hủy yêu cầu đang chờ của owner `live`, không tạo kết quả cho nước chưa kiểm tra, rồi
+chuyển sang quét sau ván; lùi nước → hủy yêu cầu đang chờ, bỏ kết quả của nước bị lùi,
+quay về `pre-analysing` cho vị trí mới (xem Edge Cases, Vòng đời).
+
 ### Interactions with Other Systems
 
 | Hệ | Hướng | Dữ liệu | Ai sở hữu giao diện |
 |---|---|---|---|
 | Luật cờ | ra và vào | Bản sao ván; danh sách nước hợp lệ; áp nước trên bản sao; có chiếu hết không; quân trên bàn (để đếm quân); cờ bắt quân của nước | Luật cờ |
-| Tích hợp Stockfish | ra và vào | Ra: `analyse` k = 1, owner `mistake-detection`, kèm `moves`. Vào: nước tốt nhất, điểm, PV, `truncated` | Stockfish |
+| Tích hợp Stockfish | ra và vào | Ra: `analyse` k = 1, owner `mistake-detection:live` hoặc `mistake-detection:scan`, kèm `moves`. Vào: nước tốt nhất, điểm, PV, `truncated`, độ sâu đạt | Stockfish |
 | Giáo trình | vào và ra | Vào: danh mục mã chủ đề, giá trị quân, công thức `material_balance`. Ra: bảng loại lỗi → chủ đề, cho kiểm tra lúc build | Giáo trình (danh mục, giá trị quân); hệ này (bảng ánh xạ) |
 | Đấu với AI *(chưa có GDD)* | vào và ra | Vào: chế độ ván (có thầy kèm hay đấu thật), nước của người học, ván kết thúc. Ra: kết quả từng nước khi có thầy kèm | Hệ này |
-| Xem hậu quả & tua lại *(chưa có GDD)* | ra | Kết quả của nước: loại chính, `r` kèm PV, `b`, các nước chiếu hết bị bỏ lỡ | Hệ này |
+| Xem hậu quả & tua lại | ra | Kết quả của nước: loại chính, `r` kèm PV, `b`, các nước chiếu hết bị bỏ lỡ (nguồn `coached-move` và `post-game`) | Hệ này |
 | Phân tích sau ván *(chưa có GDD)* | ra | Kết quả cả ván (chỉ các lỗi không bị ẩn) kèm chủ đề | Hệ này |
 | Nhật ký lỗi & đo kiểm chứng *(chưa có GDD)* | ra | Kết quả cả ván, gồm cả `unclassified` và số nước `unassessed` | Hệ này |
 
@@ -185,14 +205,14 @@ Xem lại thủ công trước khi vào production.*
 The cmp_L formula is defined as:
 
 `cmp_L(S) = (learner = w) ? cmp(S) : −cmp(S)`, với `cmp(S) = cp` nếu S là dạng `cp`,
-và `cmp(S) = sign(m) × (MATE_CP − |m|)` nếu S là dạng `mate m`
+và `cmp(S) = sign(n_mate) × (MATE_CP − |n_mate|)` nếu S là dạng `mate n_mate`
 
 **Variables:**
 | Variable | Type | Range | Source | Description |
 |----------|------|-------|--------|-------------|
 | `S` | score | `cp` hoặc `mate` | calculated (Stockfish) | Điểm theo góc nhìn Trắng (Stockfish Core Rule 6) |
 | `learner` | enum | `w` / `b` | calculated | Màu quân của người học |
-| `m` | int | ±1…±250 | calculated | Số nước đến chiếu hết |
+| `n_mate` | int | ±1…±250 | calculated | Số nước đến chiếu hết (đặt tên khác `m`, là nước của người học) |
 | `MATE_CP` | int | 100000 | constant (Stockfish F2) | Dùng lại hằng số của Stockfish, không định nghĩa lại |
 
 **Output Range:** khoảng −100000 đến +100000.
@@ -225,6 +245,11 @@ The loss formula is defined as:
 luôn qua cổng, và lớn hơn một Tốt (100 cp) nên đổi quân có bù đắp không bị gọi là
 lỗi. Dùng thẳng centipawn, không đổi sang xác suất thắng: với người mới, treo quân là
 bài học kể cả khi đang thắng đậm.
+- **Ngoại lệ có chủ ý — đang có chiếu hết cưỡng bức:** điểm dạng `mate` đổi thành
+  ±(`MATE_CP` − |n_mate|), nên khi người học đang có chiếu hết cưỡng bức và vẫn còn chiếu
+  hết sau nước đi (ví dụ `mate +5` → `mate +7`), `loss` rất nhỏ và nước đi **không**
+  bị gọi là lỗi, kể cả khi treo quân. Lý do: người học vẫn thắng cưỡng bức, báo lỗi ở
+  đây dễ thành báo nhầm. Chiếu hết bị bỏ lỡ vẫn được bắt riêng bởi `missed-mate-in-1`.
 
 ### F3. Thay đổi quân sau một chuỗi nước (`Δmat`)
 
@@ -356,9 +381,10 @@ Không có vòng phản hồi dương (positive feedback loop).
 
 - **If kết quả `truncated` có điểm, độ sâu đạt ≥ `verdict_min_depth` (8)**: dùng bình
   thường, giữ cờ `truncated = true` trong kết quả.
-- **If độ sâu đạt < 8, hoặc `score = null`, hoặc engine báo `engine-unavailable` hay
-  `illegal-engine-move`**: xử lý như "engine không dùng được" (Core Rule 9). Chỉ xét
-  chiếu hết; còn lại là `unassessed`.
+- **If độ sâu đạt < 8 ở một trong hai phân tích (`P_before` hoặc `P_after`), hoặc
+  `score = null`, hoặc engine báo `engine-unavailable` hay `illegal-engine-move`**:
+  xử lý như "engine không dùng được" (Core Rule 9). Chỉ xét chiếu hết; còn lại là
+  `unassessed`. Ngưỡng `verdict_min_depth` áp cho **cả hai** phân tích.
 - **If PV của `P_after` chỉ có `r`** (vì `r` kết thúc ván, hoặc Luật cờ cắt PV tại
   nước sai): Δmat đo ở nửa nước cuối cùng có được (F3).
 - **If Stockfish trả `invalid-fen`**: không xảy ra với ván thật, vì mọi vị trí đều do
@@ -376,6 +402,10 @@ Không có vòng phản hồi dương (positive feedback loop).
   kết quả đã có được giữ, quét lại thì bỏ qua các nước đã có (bảng trạng thái).
 - **If ván kết thúc vì xin thua hoặc hết giờ khi đang đến lượt người học**: không có
   nước mới nào để kiểm tra. Phân tích `P_before` đang chờ (nếu có) bị hủy.
+- **If một ván có thầy kèm mới bắt đầu trong lúc một lần quét đang chạy**: hai việc dùng
+  hai owner khác nhau (Core Rule 2) nên không hủy nhau. Yêu cầu `live` xếp sau yêu cầu
+  `scan` đang chạy trong hàng đợi Stockfish và có thể chờ tới `analysis_time_cap_ms`.
+  Hệ gọi nên hoãn quét cho tới khi ván có thầy kèm kết thúc.
 - **If đấu thật**: không có yêu cầu nào trong ván, kể cả phân tích trước (Core Rule
   11). Hệ gọi lỡ gửi nước của người học trong lúc đấu thật thì hệ từ chối, trả lỗi
   `not-allowed-in-real-play`.
@@ -387,7 +417,7 @@ Không có vòng phản hồi dương (positive feedback loop).
 | Hệ | Loại | Cần gì | Tier |
 |---|---|---|---|
 | Luật cờ | **Cứng** | Bản sao ván; danh sách nước hợp lệ; áp nước trên bản sao; có chiếu hết không và loại kết thúc; quân trên bàn (để đếm quân); cờ bắt quân của nước; kiểm tra và cắt PV (qua Stockfish) | MVP |
-| Tích hợp Stockfish | **Cứng** cho 2 loại lỗi dựa vào engine; **mềm** cho cả hệ | `analyse` k = 1, kèm `moves`, owner `mistake-detection`; điểm, PV, `truncated`, độ sâu đạt. Không có engine thì hệ vẫn chạy nhưng chỉ nhận `missed-mate-in-1` (Core Rule 9) | MVP |
+| Tích hợp Stockfish | **Cứng** cho 2 loại lỗi dựa vào engine; **mềm** cho cả hệ | `analyse` k = 1, kèm `moves`, owner `mistake-detection:live` / `mistake-detection:scan`; điểm, PV, `truncated`, độ sâu đạt. Không có engine thì hệ vẫn chạy nhưng chỉ nhận `missed-mate-in-1` (Core Rule 9) | MVP |
 | Giáo trình & dữ liệu bài học | **Cứng** | Danh mục mã chủ đề (bảng ánh xạ chỉ được trỏ tới mã có trong danh mục); công thức `material_balance` và bảng giá trị quân | MVP |
 
 **Các hệ phụ thuộc vào hệ này:**
@@ -395,7 +425,7 @@ Không có vòng phản hồi dương (positive feedback loop).
 | Hệ | Loại | Cần gì | Tier |
 |---|---|---|---|
 | Giáo trình & dữ liệu bài học | **Cứng (lúc build)** | Bảng loại lỗi → chủ đề, để kiểm tra mỗi chủ đề trong bảng có bài `published` ở bậc 1 | MVP |
-| Xem hậu quả & tua lại | **Cứng** (ván có thầy kèm) | Kết quả từng nước: loại chính, `r` kèm PV, `b`, các nước chiếu hết bị bỏ lỡ | MVP |
+| Xem hậu quả & tua lại | **Cứng** (ván có thầy kèm; `post-game` qua Phân tích sau ván) | Kết quả từng nước: loại chính, `r` kèm PV, `b`, các nước chiếu hết bị bỏ lỡ | MVP |
 | Đấu với AI | **Cứng** (chế độ có thầy kèm) | Kết quả từng nước ngay trong ván; quét sau ván khi ván kết thúc | MVP |
 | Phân tích sau ván | **Cứng** | Kết quả cả ván, chỉ các lỗi không bị ẩn, kèm chủ đề | MVP |
 | Nhật ký lỗi & đo kiểm chứng | **Cứng** | Kết quả cả ván, gồm `unclassified` và số nước `unassessed` | MVP |
@@ -439,6 +469,9 @@ trước khi vào production.*
   - Mục tiêu: ≤ 500 ms trên PC. Đây là **ước lượng**: độ sâu 14 trên PC mất khoảng
     100–200 ms theo GDD Stockfish.
   - Trường hợp xấu nhất: 1500 ms (giới hạn của engine) cộng 50 ms.
+  - Hàng đợi Stockfish là FIFO dùng chung: nếu bot cũng đang tìm nước trên `P_after`,
+    độ trễ cộng thêm thời gian tìm của bot. Thứ tự giữa kết quả kiểm tra và nước của
+    bot do Đấu với AI quyết (Open Questions 6).
   - Bot có chờ kết quả rồi mới đi hay không là việc của Đấu với AI quyết.
 - **Lòng tin quan trọng hơn tốc độ:** người học phải cảm thấy "thầy chỉ nói khi chắc
   chắn". Vì vậy hệ thà im lặng (`unassessed`, hoặc không báo) còn hơn đưa ra một lỗi
@@ -477,7 +510,7 @@ vị trí cụ thể nằm trong bộ test vị trí (AC 28), do tác giả so�
 **Đầu vào và yêu cầu engine**
 
 1. **[Unit]** **GIVEN** một ván có thầy kèm, **WHEN** bot đi một nước, **THEN** hệ không tạo kết quả nào cho nửa nước đó; chỉ nửa nước của người học có kết quả.
-2. **[Unit]** **GIVEN** engine giả ghi lại mọi yêu cầu, **WHEN** kiểm tra một nước thường của người học, **THEN** có đúng 2 yêu cầu `analyse`, cả hai có k = 1, owner `mistake-detection`, kèm `moves`; yêu cầu thứ hai chỉ được gửi sau khi yêu cầu thứ nhất đã trả kết quả.
+2. **[Unit]** **GIVEN** engine giả ghi lại mọi yêu cầu, **WHEN** kiểm tra một nước thường của người học, **THEN** có đúng 2 yêu cầu `analyse`, cả hai có k = 1, owner `mistake-detection:live`, kèm `moves`; yêu cầu thứ hai chỉ được gửi sau khi yêu cầu thứ nhất đã trả kết quả.
 3. **[Unit]** **GIVEN** chế độ có thầy kèm, **WHEN** đến lượt người học, **THEN** yêu cầu phân tích `P_before` được gửi trước khi người học đi; **WHEN** người học đi trước khi yêu cầu đó xong, **THEN** yêu cầu không bị hủy và không có yêu cầu `P_after` nào được gửi trước khi nó xong.
 
 **Cổng engine và các mẫu lỗi**
@@ -508,11 +541,11 @@ vị trí cụ thể nằm trong bộ test vị trí (AC 28), do tác giả so�
 **Engine không dùng được**
 
 20. **[Unit]** **GIVEN** engine báo `engine-unavailable`, **WHEN** kiểm tra một nước không bỏ lỡ chiếu hết, **THEN** `verdict = unassessed`, không bao giờ `ok`; **WHEN** nước đó bỏ lỡ chiếu hết 1 nước, **THEN** `verdict = mistake`, `types = [missed-mate-in-1]`.
-21. **[Unit]** **GIVEN** kết quả `truncated` có điểm, **WHEN** độ sâu đạt = 8, **THEN** kết quả được dùng và `truncated = true`; **WHEN** độ sâu đạt = 7, **THEN** xử lý như AC 20.
+21. **[Unit]** **GIVEN** kết quả `truncated` có điểm, **WHEN** độ sâu đạt = 8, **THEN** kết quả được dùng và `truncated = true`; **WHEN** độ sâu đạt = 7, **THEN** xử lý như AC 20. **GIVEN** phân tích `P_before` đạt độ sâu 14 và phân tích `P_after` `truncated` ở độ sâu 7, **THEN** cũng xử lý như AC 20 (ngưỡng áp cho cả hai phân tích).
 
 **Edge cases**
 
-22. **[Unit]** **GIVEN** `P_before` chỉ có một nước hợp lệ, **WHEN** người học đi nước đó, **THEN** `verdict = ok` và không có yêu cầu engine nào.
+22. **[Unit]** **GIVEN** chế độ có thầy kèm và `P_before` chỉ có một nước hợp lệ, **WHEN** đến lượt người học và sau khi họ đi nước đó, **THEN** không có yêu cầu engine nào được gửi ở cả hai thời điểm, `verdict = ok`, và các trường `S_before`, `b`, `S_after`, `r`, `loss` là `null`.
 23. **[Unit]** **GIVEN** `m` trùng `b`, **WHEN** kiểm tra, **THEN** `verdict = ok` và không có yêu cầu `P_after`.
 24. **[Unit]** **GIVEN** `cmp_L(S_before)` = +500 và `m` làm hết nước đi (hòa), không có chiếu hết 1 nước, **WHEN** kiểm tra, **THEN** không gửi yêu cầu `P_after`, `S_after = cp 0`, `types = [unclassified]`.
 25. **[Unit]** **GIVEN** `r` bắt quân và chiếu hết người học (`S_after = mate −1`), Δmat = −3, **WHEN** kiểm tra, **THEN** không có `hanging-piece`; `types = [unclassified]`.
@@ -522,10 +555,16 @@ vị trí cụ thể nằm trong bộ test vị trí (AC 28), do tác giả so�
 26. **[Unit]** **GIVEN** ván đấu thật đang diễn ra, **WHEN** đấu hết ván, **THEN** engine giả nhận 0 yêu cầu từ `mistake-detection` cho tới khi ván kết thúc; **WHEN** hệ gọi gửi một nước của người học trong lúc ván đang diễn ra, **THEN** trả lỗi `not-allowed-in-real-play`.
 27. **[Unit]** **GIVEN** ván có thầy kèm đã kiểm tra đủ mọi nước, **WHEN** ván kết thúc và quét sau ván chạy, **THEN** không có yêu cầu engine mới nào, và kết quả quét trùng kết quả từng nước. **GIVEN** quét bị hủy ở nước 5/20, **WHEN** quét lại, **THEN** bỏ qua 4 nước đã có kết quả và tiến độ báo đúng i/20.
 
+**Owner, ngưỡng cưỡng bức và độ trễ**
+
+32. **[Unit]** **GIVEN** một lần quét đang chờ yêu cầu `mistake-detection:scan`, **WHEN** một ván có thầy kèm bắt đầu và gửi yêu cầu `mistake-detection:live`, **THEN** yêu cầu `scan` không bị hủy và vẫn trả kết quả; ngược lại, hai yêu cầu `scan` liên tiếp của cùng một lần quét vẫn gửi tuần tự (không có yêu cầu mới khi yêu cầu trước chưa xong).
+33. **[Unit]** **GIVEN** `S_before = mate +5` và `S_after = mate +7` (cùng góc nhìn người học), `r` bắt một Mã, **WHEN** kiểm tra, **THEN** `loss` = 2, không có `hanging-piece`, `verdict = ok` (ngoại lệ có chủ ý ở F2).
+34. **[Perf]** **GIVEN** chế độ có thầy kèm, `P_before` đã được phân tích xong từ trước, **WHEN** đo từ lúc người học đi đến lúc có kết quả, trên PC và với bot không tìm nước song song, **THEN** trung vị ≤ 500 ms và lớn nhất ≤ 1550 ms *(500 ms là ước lượng, hiệu chỉnh sau khi đo)*.
+
 **Tích hợp và chất lượng nhận diện**
 
-28. **[Int]** **GIVEN** bộ test vị trí do tác giả soạn: mỗi loại lỗi ≥ 10 vị trí có lỗi đúng loại, và ≥ 15 vị trí "sạch" (nước tốt, thí quân có bù đắp, đổi quân ngang giá, bị bắt đôi rồi cứu một quân), **WHEN** chạy với Stockfish 19.0.1 thật, **THEN** **0 vị trí sạch bị báo lỗi không ẩn** (không báo nhầm), và ≥ 80% vị trí có lỗi được nhận đúng loại *(80% là ước lượng, hiệu chỉnh sau khi chạy bộ test)*.
-29. **[Int]** **GIVEN** cùng một ván, **WHEN** quét sau ván hai lần trên cùng máy, **THEN** hai kết quả giống hệt nhau.
+28. **[Int]** **GIVEN** bộ test vị trí do tác giả soạn: mỗi loại lỗi ≥ 10 vị trí có lỗi đúng loại, và ≥ 15 vị trí "sạch" (nước tốt, thí quân có bù đắp, đổi quân ngang giá, bị bắt đôi rồi cứu một quân), **WHEN** chạy với Stockfish 19.0.1 thật, **THEN** **0 vị trí sạch bị báo lỗi không ẩn** (không báo nhầm), và ≥ 80% vị trí có lỗi được nhận đúng loại *(80% là ước lượng, hiệu chỉnh sau khi chạy bộ test)*. **Lưu ý:** với ≥ 15 vị trí sạch, "0 báo nhầm" là bộ chống hồi quy (regression guard), không phải bằng chứng thống kê về tỉ lệ báo nhầm; mỗi lần thêm hoặc sửa mẫu lỗi phải thêm vị trí sạch tương ứng vào bộ test.
+29. **[Int]** **GIVEN** cùng một ván, **WHEN** quét sau ván hai lần trên cùng máy, **THEN** mọi nước có kết quả không `truncated` giống hệt nhau giữa hai lần. Kết quả `truncated` bị loại khỏi phép so sánh, vì giới hạn thời gian làm độ sâu đạt phụ thuộc tải máy. **[Unit]** Với engine giả trả kết quả cố định, hai lần quét cho kết quả giống hệt nhau cho mọi nước.
 30. **[Int]** **GIVEN** một nước có kết quả `hanging-piece` ở bậc 1, **WHEN** Phân tích sau ván tra chủ đề `defend-piece` qua Giáo trình (Core Rule 5 của Giáo trình), **THEN** nhận được bài `published` ở bậc 1.
 31. **[Perf]** **GIVEN** bộ test vị trí của AC 28, **WHEN** đo riêng phần luật (không tính thời gian engine) trên PC, **THEN** mỗi nước ≤ 50 ms.
 

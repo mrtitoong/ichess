@@ -54,12 +54,12 @@ khả năng tiếp cận màu nằm trong Bàn cờ; hai chế độ đấu nằ
 | 2 | Tích hợp Stockfish | Core | MVP | Designed | design/gdd/stockfish-integration.md | Luật cờ |
 | 3 | Bàn cờ tương tác (inferred) | UI | MVP | Not Started | — | Luật cờ |
 | 4 | Giáo trình & dữ liệu bài học | Progression | MVP | Designed | design/gdd/curriculum.md | Luật cờ, i18n, Tích hợp Stockfish (mềm) |
-| 5 | Phát hiện chủ đề lỗi | Gameplay | MVP | Designed | design/gdd/mistake-detection.md | Luật cờ, Tích hợp Stockfish, Giáo trình |
-| 6 | Xem hậu quả & tua lại | Gameplay | MVP | Not Started | — | Luật cờ, Tích hợp Stockfish, Bàn cờ, Phát hiện lỗi, Giáo trình (mềm — refutations) |
+| 5 | Phát hiện chủ đề lỗi | Gameplay | MVP | In Review | design/gdd/mistake-detection.md | Luật cờ, Tích hợp Stockfish, Giáo trình |
+| 6 | Xem hậu quả & tua lại | Gameplay | MVP | In Review | design/gdd/consequence-replay.md | Luật cờ, Tích hợp Stockfish (mềm), Bàn cờ, Phát hiện lỗi, Giáo trình (mềm — refutations) |
 | 7 | Trình chạy bài học | Gameplay | MVP | Not Started | — | Bàn cờ, Giáo trình, Xem hậu quả |
 | 8 | Kiểm tra thành thạo & mở khóa | Progression | MVP | Not Started | — | Giáo trình, Trình chạy bài học, Lưu trên máy |
 | 9 | Đấu với AI | Gameplay | MVP | Not Started | — | Luật cờ, Tích hợp Stockfish, Bàn cờ, Phát hiện lỗi, Xem hậu quả |
-| 10 | Phân tích sau ván | Gameplay | MVP | Not Started | — | Giáo trình, Phát hiện lỗi, Đấu với AI |
+| 10 | Phân tích sau ván | Gameplay | MVP | Not Started | — | Giáo trình, Phát hiện lỗi, Đấu với AI, Xem hậu quả (mềm) |
 | 11 | Lưu dữ liệu trên máy | Persistence | MVP | Not Started | — | — |
 | 12 | Nhật ký lỗi & đo kiểm chứng | Meta | MVP | Not Started | — | Phát hiện lỗi, Kiểm tra thành thạo, Lưu trên máy, Luật cờ (mềm — xuất PGN) |
 | 13 | i18n (inferred) | Meta | MVP | Not Started | — | — |
@@ -123,11 +123,11 @@ khả năng tiếp cận màu nằm trong Bàn cờ; hai chế độ đấu nằ
 ### Feature Layer (depends on core)
 
 1. Phát hiện chủ đề lỗi — depends on: Luật cờ, Tích hợp Stockfish, Giáo trình (danh mục chủ đề)
-2. Xem hậu quả & tua lại — depends on: Luật cờ, Tích hợp Stockfish, Bàn cờ, Phát hiện lỗi, Giáo trình (mềm — refutations)
+2. Xem hậu quả & tua lại — depends on: Luật cờ, Tích hợp Stockfish (mềm), Bàn cờ, Phát hiện lỗi, Giáo trình (mềm — refutations)
 3. Trình chạy bài học — depends on: Bàn cờ, Giáo trình, Xem hậu quả
 4. Kiểm tra thành thạo & mở khóa — depends on: Giáo trình, Trình chạy bài học, Lưu trên máy
 5. Đấu với AI — depends on: Luật cờ, Tích hợp Stockfish, Bàn cờ, Phát hiện lỗi, Xem hậu quả
-6. Phân tích sau ván — depends on: Giáo trình, Phát hiện lỗi, Đấu với AI
+6. Phân tích sau ván — depends on: Giáo trình, Phát hiện lỗi, Đấu với AI, Xem hậu quả (mềm)
 7. Nhật ký lỗi & đo kiểm chứng — depends on: Phát hiện lỗi, Kiểm tra thành thạo, Lưu trên máy, Luật cờ (mềm)
 8. *(VS)* Ôn tập ngắt quãng — depends on: Kiểm tra thành thạo, Lưu trên máy, Nhật ký lỗi
 9. *(VS)* Giải đấu — depends on: Đấu với AI, Elo
@@ -214,10 +214,10 @@ Effort: S = 1 phiên, M = 2–3 phiên, L = 4+ phiên (ước lượng thô).
 | Metric | Count |
 |--------|-------|
 | Total systems identified | 25 |
-| Design docs started | 4 |
+| Design docs started | 5 |
 | Design docs reviewed | 1 |
 | Design docs approved | 0 |
-| MVP systems designed | 4/15 |
+| MVP systems designed | 5/15 |
 | Vertical Slice systems designed | 0/4 |
 
 ---
@@ -229,3 +229,5 @@ Effort: S = 1 phiên, M = 2–3 phiên, L = 4+ phiên (ước lượng thô).
 - [ ] Run `/design-review` on each completed GDD
 - [ ] Run `/gate-check technical-setup` when MVP systems are designed
 - [ ] Validate the highest-risk systems with `/vertical-slice` before committing to Production
+
+> **UX Flag — Xem hậu quả & tua lại (#6):** hệ có giao diện riêng (thanh điều khiển, hộp câu hỏi, trạng thái chờ). Ở Pre-Production chạy `/ux-design` cho thành phần này trước khi viết epic.

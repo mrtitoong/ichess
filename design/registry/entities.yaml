@@ -182,6 +182,7 @@ formulas:
     referenced_by:
       - design/gdd/curriculum.md
       - design/gdd/mistake-detection.md
+      - design/gdd/consequence-replay.md
     variables:
       - value_p
       - count_own_p
@@ -329,8 +330,54 @@ constants:
     referenced_by:
       - design/gdd/mistake-detection.md
       - design/gdd/stockfish-integration.md
+      - design/gdd/consequence-replay.md
     value: 8
     unit: plies
+    added: 2026-12-03
+    revised: ""
+  - name: replay_max_plies
+    status: active
+    source: design/gdd/consequence-replay.md
+    referenced_by:
+      - design/gdd/consequence-replay.md
+    value: 4
+    unit: plies
+    added: 2026-12-03
+    revised: ""
+  - name: consequence_material_min
+    status: active
+    source: design/gdd/consequence-replay.md
+    referenced_by:
+      - design/gdd/consequence-replay.md
+    value: 1
+    unit: points
+    added: 2026-12-03
+    revised: ""
+  - name: start_pause_ms
+    status: active
+    source: design/gdd/consequence-replay.md
+    referenced_by:
+      - design/gdd/consequence-replay.md
+    value: 600
+    unit: ms
+    added: 2026-12-03
+    revised: ""
+  - name: ply_delay_ms
+    status: active
+    source: design/gdd/consequence-replay.md
+    referenced_by:
+      - design/gdd/consequence-replay.md
+    value: 1000
+    unit: ms
+    added: 2026-12-03
+    revised: ""
+  - name: auto_play_max_ms
+    status: active
+    source: design/gdd/consequence-replay.md
+    referenced_by:
+      - design/gdd/consequence-replay.md
+    value: 6000
+    unit: ms
     added: 2026-12-03
     revised: ""
 

@@ -123,8 +123,8 @@ chờ thất bại với lỗi `engine-unavailable`.
 |---|---|---|---|
 | Luật cờ | ra và vào | Ra: FEN để kiểm tra trước khi gửi; nước UCI để kiểm tra lại. Vào: hợp lệ hay không, danh sách nước hợp lệ (để phát hiện `no-move`) | Luật cờ (định dạng FEN/UCI) |
 | Giáo trình | vào (tham chiếu) | Tên mức sức mạnh trong bài `play-to-goal` | Stockfish (danh sách tên) |
-| Xem hậu quả & tua lại *(chưa có GDD)* | ra | `analyse`: nước trừng phạt + PV | Stockfish |
-| Phát hiện chủ đề lỗi | ra | `analyse` k = 1 trước và sau nước của người học, owner `mistake-detection`, kèm `moves`; gửi tuần tự; không dùng `evaluate` | Stockfish |
+| Xem hậu quả & tua lại | ra | `analyse` k = 1, owner `consequence-replay`, kèm `moves`; chỉ cho bài tập không có `refutation` | Stockfish |
+| Phát hiện chủ đề lỗi | ra | `analyse` k = 1 trước và sau nước của người học, owner `mistake-detection:live` (kiểm tra trong ván) hoặc `mistake-detection:scan` (quét sau ván), kèm `moves`; gửi tuần tự trong từng owner; không dùng `evaluate` | Stockfish |
 | Đấu với AI *(chưa có GDD)* | ra | `play` theo tên mức, kèm `moves`. Thời gian "giả vờ nghĩ" của bot do Đấu với AI quyết, không phải hệ này | Stockfish |
 
 **Pillar 5:** hệ này không có API "gợi ý" cho người học. Ở chế độ đấu thật, việc
@@ -309,7 +309,7 @@ với Vite 8, không dùng được với `build:single`) sẽ thành ADR trư�
 |---|---|---|---|
 | Giáo trình & dữ liệu bài học | Mềm | Danh sách tên mức sức mạnh; thiếu thì chỉ `play-to-goal` không chạy | MVP |
 | Phát hiện chủ đề lỗi | **Cứng** cho 2 loại lỗi dựa vào engine (thiếu engine thì chỉ còn `missed-mate-in-1`) | `analyse` k = 1, kèm `moves`; điểm, PV, `truncated`, độ sâu đạt (`mistake-detection.md`) | MVP |
-| Xem hậu quả & tua lại | **Cứng** (chỉ với lỗi chưa được soạn sẵn) | `analyse`: nước trừng phạt + PV; có `refutations` thì không cần | MVP |
+| Xem hậu quả & tua lại | **Mềm** (chỉ `exercise` không có `refutation`) | `analyse` k = 1, owner `consequence-replay`, kèm `moves`; `coached-move` và `post-game` dùng lại PV của Phát hiện lỗi, không gọi engine | MVP |
 | Đấu với AI | **Cứng** | `play` theo tên mức, kèm `moves` | MVP |
 
 Phân tích sau ván không gọi engine trực tiếp; nó dùng kết quả của Phát hiện lỗi. Không

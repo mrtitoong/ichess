@@ -136,7 +136,7 @@ sai thì phát hiện lỗi, xem hậu quả và ván đấu thật (Pillar 5) �
 | Bàn cờ tương tác | vào và ra | Vào: nước UCI (có quân phong). Ra: nước hợp lệ từ một ô, quân trên các ô, trạng thái chiếu, cờ của nước vừa đi | Luật cờ |
 | Giáo trình | ra | Kiểm tra FEN và nước đi lúc build; nhận biết chiếu hết, hết nước đi, hòa khi chấm mục tiêu; chế độ `free-move` | Luật cờ (chốt hợp đồng tạm mà Giáo trình đang chờ) |
 | Phát hiện chủ đề lỗi | ra | Nước hợp lệ, bản sao để thử nước, có chiếu hết không và loại kết thúc, quân trên bàn, cờ bắt quân của nước | Luật cờ |
-| Xem hậu quả & tua lại | ra | Lùi nước, FEN ở từng nửa nước, bản sao | Luật cờ |
+| Xem hậu quả & tua lại | ra | Bản sao ván, áp nước và kiểm tra nước trên bản sao, FEN theo từng khung (không lùi nước) | Luật cờ |
 | Tích hợp Stockfish | ra và vào | Ra: FEN và `moves` tùy chọn (nước UCI từ lần bắt quân/đi tốt gần nhất), đã được kiểm tra. Vào: nước UCI và PV từ engine, được Luật cờ kiểm tra lại trước khi áp dụng | Luật cờ (định dạng); Stockfish (nội dung) |
 | Đấu với AI | vào và ra | Vào: chế độ hòa, sự kiện xin thua, hết giờ, yêu cầu hòa. Ra: kết quả ván, `drawClaimable` | Luật cờ |
 | Nhật ký lỗi & đo kiểm chứng | ra | PGN và FEN để xuất dữ liệu | Luật cờ |
@@ -250,7 +250,7 @@ code (Open Questions).
 | Bàn cờ tương tác | **Cứng** | Nước hợp lệ từ một ô, áp dụng nước UCI, trạng thái chiếu, cờ của nước vừa đi | MVP |
 | Giáo trình & dữ liệu bài học | **Cứng** | Kiểm tra FEN và nước đi lúc build; nhận biết chiếu hết, hết nước đi, hòa khi chấm mục tiêu; chế độ `free-move` | MVP |
 | Phát hiện chủ đề lỗi | **Cứng** | Nước hợp lệ, bản sao để thử nước, có chiếu hết không và loại kết thúc, quân trên bàn, cờ bắt quân của nước (`mistake-detection.md`) | MVP |
-| Xem hậu quả & tua lại | **Cứng** | Lùi nước, FEN theo từng nửa nước, bản sao | MVP |
+| Xem hậu quả & tua lại | **Cứng** | Bản sao ván, áp nước và kiểm tra nước trên bản sao, FEN theo từng khung (không lùi nước) | MVP |
 | Tích hợp Stockfish | **Cứng** | Kiểm tra FEN và `moves` trước khi gửi, kiểm tra lại nước và PV engine trả về, danh sách nước hợp lệ, loại kết thúc | MVP |
 | Đấu với AI | **Cứng** | Tạo ván với chế độ hòa, kết quả ván, phân xử hết giờ, `drawClaimable` | MVP |
 | Nhật ký lỗi & đo kiểm chứng | **Mềm** | Xuất PGN và FEN | MVP |
