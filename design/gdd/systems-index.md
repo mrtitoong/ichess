@@ -2,7 +2,7 @@
 
 > **Status**: Draft
 > **Created**: 2026-11-30
-> **Last Updated**: 2026-12-02
+> **Last Updated**: 2026-12-03
 > **Source Concept**: design/gdd/game-concept.md
 
 ---
@@ -54,7 +54,7 @@ khả năng tiếp cận màu nằm trong Bàn cờ; hai chế độ đấu nằ
 | 2 | Tích hợp Stockfish | Core | MVP | Designed | design/gdd/stockfish-integration.md | Luật cờ |
 | 3 | Bàn cờ tương tác (inferred) | UI | MVP | Not Started | — | Luật cờ |
 | 4 | Giáo trình & dữ liệu bài học | Progression | MVP | Designed | design/gdd/curriculum.md | Luật cờ, i18n, Tích hợp Stockfish (mềm) |
-| 5 | Phát hiện chủ đề lỗi | Gameplay | MVP | Not Started | — | Luật cờ, Tích hợp Stockfish, Giáo trình |
+| 5 | Phát hiện chủ đề lỗi | Gameplay | MVP | Designed | design/gdd/mistake-detection.md | Luật cờ, Tích hợp Stockfish, Giáo trình |
 | 6 | Xem hậu quả & tua lại | Gameplay | MVP | Not Started | — | Luật cờ, Tích hợp Stockfish, Bàn cờ, Phát hiện lỗi, Giáo trình (mềm — refutations) |
 | 7 | Trình chạy bài học | Gameplay | MVP | Not Started | — | Bàn cờ, Giáo trình, Xem hậu quả |
 | 8 | Kiểm tra thành thạo & mở khóa | Progression | MVP | Not Started | — | Giáo trình, Trình chạy bài học, Lưu trên máy |
@@ -193,7 +193,7 @@ Effort: S = 1 phiên, M = 2–3 phiên, L = 4+ phiên (ước lượng thô).
 
 ## Circular Dependencies
 
-- **Giáo trình ↔ Phát hiện lỗi**: lỗi cần mã chủ đề để dẫn về bài, bài học nhắc tới loại lỗi. Cắt: Giáo trình sở hữu danh mục chủ đề; Phát hiện lỗi chỉ đọc.
+- **Giáo trình ↔ Phát hiện lỗi**: lỗi cần mã chủ đề để dẫn về bài, bài học nhắc tới loại lỗi. Cắt: Giáo trình sở hữu danh mục chủ đề; Phát hiện lỗi sở hữu bảng loại lỗi → chủ đề và chỉ trỏ tới mã có trong danh mục. Giáo trình chỉ đọc bảng đó lúc build. Lúc chạy không có vòng.
 - **Giải đấu ↔ Elo**: giải cần Elo để xếp hạt giống, Elo cập nhật từ kết quả. Cắt: Elo nhận kết quả từ ván đấu (Đấu với AI, Đấu online), không từ Giải đấu; Giải đấu chỉ đọc Elo.
 
 ---
@@ -214,10 +214,10 @@ Effort: S = 1 phiên, M = 2–3 phiên, L = 4+ phiên (ước lượng thô).
 | Metric | Count |
 |--------|-------|
 | Total systems identified | 25 |
-| Design docs started | 3 |
+| Design docs started | 4 |
 | Design docs reviewed | 1 |
 | Design docs approved | 0 |
-| MVP systems designed | 3/15 |
+| MVP systems designed | 4/15 |
 | Vertical Slice systems designed | 0/4 |
 
 ---

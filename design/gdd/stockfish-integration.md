@@ -124,7 +124,7 @@ chờ thất bại với lỗi `engine-unavailable`.
 | Luật cờ | ra và vào | Ra: FEN để kiểm tra trước khi gửi; nước UCI để kiểm tra lại. Vào: hợp lệ hay không, danh sách nước hợp lệ (để phát hiện `no-move`) | Luật cờ (định dạng FEN/UCI) |
 | Giáo trình | vào (tham chiếu) | Tên mức sức mạnh trong bài `play-to-goal` | Stockfish (danh sách tên) |
 | Xem hậu quả & tua lại *(chưa có GDD)* | ra | `analyse`: nước trừng phạt + PV | Stockfish |
-| Phát hiện chủ đề lỗi *(chưa có GDD)* | ra | `analyse` (k ≥ 1) / `evaluate` trước và sau nước của người học | Stockfish |
+| Phát hiện chủ đề lỗi | ra | `analyse` k = 1 trước và sau nước của người học, owner `mistake-detection`, kèm `moves`; gửi tuần tự; không dùng `evaluate` | Stockfish |
 | Đấu với AI *(chưa có GDD)* | ra | `play` theo tên mức, kèm `moves`. Thời gian "giả vờ nghĩ" của bot do Đấu với AI quyết, không phải hệ này | Stockfish |
 
 **Pillar 5:** hệ này không có API "gợi ý" cho người học. Ở chế độ đấu thật, việc
@@ -308,7 +308,7 @@ với Vite 8, không dùng được với `build:single`) sẽ thành ADR trư�
 | Hệ | Loại | Cần gì | Tier |
 |---|---|---|---|
 | Giáo trình & dữ liệu bài học | Mềm | Danh sách tên mức sức mạnh; thiếu thì chỉ `play-to-goal` không chạy | MVP |
-| Phát hiện chủ đề lỗi | **Cứng** | `analyse` (k ≥ 1), `evaluate` | MVP |
+| Phát hiện chủ đề lỗi | **Cứng** cho 2 loại lỗi dựa vào engine (thiếu engine thì chỉ còn `missed-mate-in-1`) | `analyse` k = 1, kèm `moves`; điểm, PV, `truncated`, độ sâu đạt (`mistake-detection.md`) | MVP |
 | Xem hậu quả & tua lại | **Cứng** (chỉ với lỗi chưa được soạn sẵn) | `analyse`: nước trừng phạt + PV; có `refutations` thì không cần | MVP |
 | Đấu với AI | **Cứng** | `play` theo tên mức, kèm `moves` | MVP |
 
@@ -426,5 +426,5 @@ GIVEN/WHEN/THEN: kiểm tra bằng code review.
 | 2 | Tốc độ trên máy tính bảng của CLB: `analysis_depth` 14 và cap 1500 ms có đủ không (AC 24) | Chủ dự án, đo trên máy thật | Trước khi khóa MVP |
 | 3 | Hiệu chỉnh bảng mức `beginner-1…4`: P_tactic có hợp với trẻ em ở Bậc 1 không; có cần thêm mức yếu hơn không | Chơi thử MVP | Khi chơi thử MVP |
 | 4 | ~~Giáo trình có nên kiểm tra lúc build rằng tên mức trong `play-to-goal` tồn tại không~~ **Đã giải quyết 2026-12-02:** thêm vào `curriculum.md` Core Rule 10 và AC 47 | GDD Giáo trình | Xong |
-| 5 | Phát hiện lỗi cần k bao nhiêu và có cần `analysis_depth` riêng không | GDD Phát hiện chủ đề lỗi | Khi viết GDD đó |
+| 5 | ~~Phát hiện lỗi cần k bao nhiêu và có cần `analysis_depth` riêng không~~ **Đã giải quyết 2026-12-03:** k = 1, dùng chung `analysis_depth` và `analysis_time_cap_ms`. Ràng buộc: `verdict_min_depth` (8) của Phát hiện lỗi ≤ `analysis_depth` (`mistake-detection.md` Core Rule 2, Formulas) | GDD Phát hiện chủ đề lỗi | Xong |
 | 6 | Khi nâng `stockfish` khỏi 19.0.1, phải chạy lại các AC [Int] (điểm, tính tái lập, các tùy chọn) | Chủ dự án | Mỗi lần nâng phiên bản |

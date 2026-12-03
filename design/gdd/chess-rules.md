@@ -53,8 +53,9 @@ sai thì phát hiện lỗi, xem hậu quả và ván đấu thật (Pillar 5) �
    gửi, không có mặc định ngầm.
 3. **Truy vấn** (không làm đổi trạng thái): các nước hợp lệ (cả bàn, hoặc từ một
    ô); bên đến lượt; có đang bị chiếu không; quân trên một ô; một ô có bị bên X tấn
-   công không, và những quân nào đang tấn công nó (Phát hiện lỗi cần cái này để tìm
-   quân bị treo).
+   công không, và những quân nào đang tấn công nó (hiện chưa hệ nào cần; Bàn cờ hoặc
+   Xem hậu quả có thể dùng để tô sáng. Phát hiện lỗi không dùng, xem
+   `mistake-detection.md` Dependencies).
 4. **Bản sao và lùi nước.** Có thể tạo bản sao độc lập của ván để thử nước mà không
    ảnh hưởng ván gốc (Phát hiện lỗi, Xem hậu quả). Lùi nước gỡ nước cuối cùng; lùi
    nhiều lần thì về được bất kỳ nửa nước nào trong lịch sử. Luật cờ cho phép lùi ở
@@ -134,7 +135,7 @@ sai thì phát hiện lỗi, xem hậu quả và ván đấu thật (Pillar 5) �
 |---|---|---|---|
 | Bàn cờ tương tác | vào và ra | Vào: nước UCI (có quân phong). Ra: nước hợp lệ từ một ô, quân trên các ô, trạng thái chiếu, cờ của nước vừa đi | Luật cờ |
 | Giáo trình | ra | Kiểm tra FEN và nước đi lúc build; nhận biết chiếu hết, hết nước đi, hòa khi chấm mục tiêu; chế độ `free-move` | Luật cờ (chốt hợp đồng tạm mà Giáo trình đang chờ) |
-| Phát hiện chủ đề lỗi | ra | Quân tấn công một ô, nước hợp lệ, bản sao để thử nước | Luật cờ |
+| Phát hiện chủ đề lỗi | ra | Nước hợp lệ, bản sao để thử nước, có chiếu hết không và loại kết thúc, quân trên bàn, cờ bắt quân của nước | Luật cờ |
 | Xem hậu quả & tua lại | ra | Lùi nước, FEN ở từng nửa nước, bản sao | Luật cờ |
 | Tích hợp Stockfish | ra và vào | Ra: FEN và `moves` tùy chọn (nước UCI từ lần bắt quân/đi tốt gần nhất), đã được kiểm tra. Vào: nước UCI và PV từ engine, được Luật cờ kiểm tra lại trước khi áp dụng | Luật cờ (định dạng); Stockfish (nội dung) |
 | Đấu với AI | vào và ra | Vào: chế độ hòa, sự kiện xin thua, hết giờ, yêu cầu hòa. Ra: kết quả ván, `drawClaimable` | Luật cờ |
@@ -248,7 +249,7 @@ code (Open Questions).
 |---|---|---|---|
 | Bàn cờ tương tác | **Cứng** | Nước hợp lệ từ một ô, áp dụng nước UCI, trạng thái chiếu, cờ của nước vừa đi | MVP |
 | Giáo trình & dữ liệu bài học | **Cứng** | Kiểm tra FEN và nước đi lúc build; nhận biết chiếu hết, hết nước đi, hòa khi chấm mục tiêu; chế độ `free-move` | MVP |
-| Phát hiện chủ đề lỗi | **Cứng** | Quân tấn công một ô, nước hợp lệ, bản sao để thử nước | MVP |
+| Phát hiện chủ đề lỗi | **Cứng** | Nước hợp lệ, bản sao để thử nước, có chiếu hết không và loại kết thúc, quân trên bàn, cờ bắt quân của nước (`mistake-detection.md`) | MVP |
 | Xem hậu quả & tua lại | **Cứng** | Lùi nước, FEN theo từng nửa nước, bản sao | MVP |
 | Tích hợp Stockfish | **Cứng** | Kiểm tra FEN và `moves` trước khi gửi, kiểm tra lại nước và PV engine trả về, danh sách nước hợp lệ, loại kết thúc | MVP |
 | Đấu với AI | **Cứng** | Tạo ván với chế độ hòa, kết quả ván, phân xử hết giờ, `drawClaimable` | MVP |
@@ -373,14 +374,15 @@ chí đánh dấu *(chưa chạy)*: thêm sau lần review 2026-12-02, phần lo
 34. **[Unit]** *(chưa chạy)* **GIVEN** một ván đã `ended` do `checkmate`, và một bài `free-move`, **WHEN** gửi sự kiện xin thua hoặc hết giờ vào từng cái, **THEN** cả hai bị từ chối.
 
 **Không test ở hệ này:** chế độ hòa nào dùng cho chế độ chơi nào (quy tắc 6) thuộc
-tiêu chí của GDD Đấu với AI. Ngân sách hiệu năng chưa có số (Open Questions).
+tiêu chí của GDD Đấu với AI. Ngân sách hiệu năng (≤ 50 ms phần luật mỗi nước) được đo ở AC 31 của
+`mistake-detection.md`.
 
 ## Open Questions
 
 | # | Câu hỏi | Ai giải quyết | Khi nào |
 |---|---|---|---|
 | 1 | ADR chọn chess.js và cách bọc: các kiểm tra †, đếm lặp 5 lần và 75 nước, chế độ `free-move`, ghi kết quả vào PGN | ADR (`/architecture-decision`) | Trước khi code hệ này |
-| 2 | Ngân sách hiệu năng: mỗi nước đi, Phát hiện lỗi gọi danh sách nước hợp lệ và kiểm tra tấn công bao nhiêu lần, giới hạn thời gian là bao nhiêu | GDD Phát hiện chủ đề lỗi | Khi viết GDD đó |
+| 2 | ~~Ngân sách hiệu năng: mỗi nước đi, Phát hiện lỗi gọi danh sách nước hợp lệ và kiểm tra tấn công bao nhiêu lần, giới hạn thời gian là bao nhiêu~~ **Đã giải quyết 2026-12-03:** mỗi nước lấy danh sách nước hợp lệ 1 lần, thử từng nước để tìm chiếu hết, áp tối đa ~6 nước PV; không dùng truy vấn tấn công; phần luật ≤ 50 ms trên PC (ước lượng, chưa đo). Xem `mistake-detection.md` Dependencies | GDD Phát hiện chủ đề lỗi | Xong |
 | 3 | Tập rút gọn khi hết giờ có đủ không, hay cần định nghĩa FIDE đầy đủ (Vua + Tượng cùng màu ô, thế khóa Tốt) | GDD Đấu online | Trước Alpha (đấu xếp hạng) |
 | 4 | Bài `free-move` mà người học hết nước hợp lệ giữa chừng thì chấm thế nào | GDD Trình chạy bài học / Giáo trình | Khi viết Trình chạy bài học |
 | 5 | Đấu online: kiểm tra luật chạy ở server hay chỉ ở client (chống gian lận) | GDD Đấu online / ADR | Trước Alpha |

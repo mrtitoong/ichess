@@ -72,17 +72,8 @@ bậc 1, khoảng 6–8 bài. Cấu trúc dữ liệu phải đủ để mở r�
    | `piece-value` | Giá trị quân |
    | `defend-piece` | Bảo vệ quân |
 
-   Ba loại lỗi của MVP ánh xạ về chủ đề như sau (**tạm**: Giáo trình giữ bảng này
-   cho đến khi GDD Phát hiện lỗi chốt quyền sở hữu, xem Open Questions 8):
-
-   | Loại lỗi | Chủ đề |
-   |---|---|
-   | Quân bị treo | `defend-piece` |
-   | Bỏ lỡ bắt quân | `capture` |
-   | Bỏ lỡ chiếu hết 1 nước | `checkmate-basic` |
-
-   Phát hiện lỗi sở hữu việc *nhận ra* lỗi. Giáo trình sở hữu *mã chủ đề* mà lỗi
-   trỏ tới.
+   Bảng loại lỗi → chủ đề do `mistake-detection.md` sở hữu (Core Rule 7 của GDD
+   đó). Giáo trình sở hữu *mã chủ đề* mà bảng trỏ tới.
 5. **Dẫn một lỗi về bài học.** Cho mã chủ đề `T` và bậc hiện tại của người học
    `L`:
    0. Chỉ xét bài có `status = published`. Bài `draft` và `retired` không bao giờ
@@ -203,8 +194,8 @@ bậc 1, khoảng 6–8 bài. Cấu trúc dữ liệu phải đủ để mở r�
     - Mã chủ đề không có trong danh mục.
     - Thiếu khóa i18n.
     - Trùng `id`.
-    - Một trong 3 chủ đề lỗi của MVP không có bài **`published`** nào ở bậc 1 với
-      `primaryTheme` là chủ đề đó. Bài `draft` và `retired` không tính, vì tra cứu
+    - Một chủ đề có trong bảng loại lỗi → chủ đề của `mistake-detection.md` không
+      có bài **`published`** nào ở bậc 1 với `primaryTheme` là chủ đề đó. Bài `draft` và `retired` không tính, vì tra cứu
       (quy tắc 5, bước 0) không bao giờ trả về chúng.
     - Bài `find-move` có mục tiêu `material-gain` mà một nước chấp nhận ở bất kỳ lượt
       nào (kể cả lượt cuối) thiếu nước đáp trong `line`.
@@ -259,7 +250,7 @@ thành thạo. Bản thân bài chỉ có trạng thái nội dung:
 | Luật cờ | vào | Kiểm tra FEN, nước hợp lệ, nhận ra chiếu hết khi build và khi chấm mục tiêu | Luật cờ (`chess-rules.md`) |
 | i18n | vào | Tra khóa → chữ | i18n *(tạm)* |
 | Tích hợp Stockfish | tham chiếu | Tên mức sức mạnh cho `play-to-goal` | Stockfish |
-| Phát hiện lỗi | ra | Danh mục chủ đề, bảng ánh xạ lỗi → chủ đề *(tạm, Open Questions 8)* | Giáo trình |
+| Phát hiện lỗi | ra và vào | Ra: danh mục chủ đề, `material_balance`, giá trị quân. Vào: bảng loại lỗi → chủ đề, đọc lúc build (quy tắc 10) | Giáo trình (danh mục, giá trị quân); Phát hiện lỗi (bảng ánh xạ) |
 | Trình chạy bài học | ra | Bài, các bước intro, bài tập, cách chấm | Giáo trình |
 | Xem hậu quả | ra | `refutations` do tác giả soạn | Giáo trình |
 | Kiểm tra thành thạo | ra | Thứ tự bài, `checkExercises`, `version` | Giáo trình |
@@ -387,7 +378,7 @@ khó cần ~16 nước.
   (quy tắc 5, bước 0). Bài `retired` không bao giờ được trả về; người học muốn học
   nội dung đó thì đi theo `replacedBy`.
 - **If tra cứu trả về "không có bài"**: Phân tích sau ván chỉ hiện tên chủ đề,
-  không có đường dẫn. Không thể xảy ra với 3 chủ đề lỗi MVP — kiểm tra lúc build
+  không có đường dẫn. Không thể xảy ra với chủ đề trong bảng ánh xạ của Phát hiện lỗi — kiểm tra lúc build
   bắt buộc mỗi chủ đề có bài **`published`** ở bậc 1 (bài `draft`/`retired` không
   tính). Chỉ đúng khi kiểm tra đó chạy; phải giữ nó là điều kiện build thất bại.
 - **If nhiều bài cùng bậc có cùng `primaryTheme`**: chọn bài có `order` nhỏ nhất
@@ -464,12 +455,13 @@ khó cần ~16 nước.
 | Luật cờ | **Cứng** | Kiểm tra FEN/nước đi lúc build; nhận ra chiếu hết, hết nước, hòa khi chấm mục tiêu; hỗ trợ vị trí `free-move` (không có Vua đối thủ, người học đi liên tiếp) | `chess-rules.md` |
 | i18n | **Cứng** | Khóa `lesson.<lessonId>.<phần>.<n>`; build kiểm tra khóa tồn tại | Chưa có — hợp đồng tạm |
 | Tích hợp Stockfish | **Mềm** | Chỉ tham chiếu *tên* mức sức mạnh (`beginner-1…4`); build kiểm tra tên tồn tại; thiếu engine thì riêng `play-to-goal` không chạy, 3 dạng còn lại vẫn chạy | `stockfish-integration.md` |
+| Phát hiện chủ đề lỗi | **Cứng (lúc build)** | Bảng loại lỗi → chủ đề, để kiểm tra mỗi chủ đề trong bảng có bài `published` ở bậc 1 (quy tắc 10) | `mistake-detection.md` |
 
 **Downstream (phụ thuộc vào hệ này)**
 
 | Hệ | Loại | Đọc gì | Tier |
 |---|---|---|---|
-| Phát hiện chủ đề lỗi | Cứng | Danh mục chủ đề, bảng ánh xạ lỗi → chủ đề | MVP |
+| Phát hiện chủ đề lỗi | Cứng | Danh mục chủ đề, `material_balance`, giá trị quân (`mistake-detection.md`) | MVP |
 | Xem hậu quả & tua lại | Mềm | `refutations`; không có thì hỏi Stockfish | MVP |
 | Trình chạy bài học | Cứng | Bài, intro, bài tập, cách chấm theo 4 dạng | MVP |
 | Kiểm tra thành thạo & mở khóa | Cứng | Thứ tự bài, `checkExercises`, `version` | MVP |
@@ -479,7 +471,7 @@ khó cần ~16 nước.
 | Kho bài tập | Cứng | Dùng chung định dạng bài tập và danh mục chủ đề | Alpha |
 | Bài xếp lớp | Cứng | Danh sách bậc, `checkExercises` | FV |
 
-**Bidirectional:** chưa hệ nào ở trên có GDD. Khi viết từng GDD đó, mục
+**Bidirectional:** trong các hệ ở trên, mới có Phát hiện chủ đề lỗi có GDD (`mistake-detection.md`, đã ghi quan hệ). Khi viết từng GDD còn lại, mục
 Dependencies của nó **phải ghi** quan hệ với Giáo trình.
 
 ## Tuning Knobs
@@ -548,7 +540,7 @@ Loại: **[Unit]** Vitest tự động (Stockfish giả qua dependency injection
 1. **[Unit]** **GIVEN** một bậc có 3 bài với `order` 3, 1, 2 trong file, **WHEN** nạp giáo trình, **THEN** danh sách bài trả về theo thứ tự 1, 2, 3.
 2. **[Build]** **GIVEN** hai bài cùng `id`, **WHEN** chạy build, **THEN** build thất bại và thông báo ghi `id` bị trùng.
 3. **[Build]** **GIVEN** một bài có `primaryTheme` không có trong danh mục, **WHEN** chạy build, **THEN** build thất bại và báo mã chủ đề đó.
-4. **[Build]** **GIVEN** bậc 1 không có bài nào `primaryTheme = defend-piece`, **WHEN** chạy build, **THEN** build thất bại và báo `defend-piece` (tương tự `capture`, `checkmate-basic`).
+4. **[Build]** **GIVEN** bậc 1 không có bài nào `primaryTheme = defend-piece`, **WHEN** chạy build, **THEN** build thất bại và báo `defend-piece` (tương tự với mọi chủ đề trong bảng ánh xạ của Phát hiện lỗi).
 
 **Tra cứu chủ đề → bài**
 
@@ -635,6 +627,6 @@ Concept chưa có lịch cụ thể, nên mốc giải quyết ghi theo sự ki�
 | 5 | Định dạng file và cách tải dữ liệu (bundle hay theo bậc) | ADR (`/architecture-decision`) | Trước khi code hệ này |
 | 6 | Kho puzzle Lichess có thật là CC0 không | GDD Kho bài tập | Trước Alpha |
 | 7 | Có cần người thứ hai duyệt nội dung các bậc cao không | Chủ dự án | Trước khi soạn bậc 3 |
-| 8 | Ai sở hữu bảng ánh xạ loại lỗi → chủ đề: Giáo trình (như Core Rules 4) hay Phát hiện lỗi. **Tạm thời:** Giáo trình giữ bảng cho đến khi chốt | GDD Phát hiện lỗi | Khi viết GDD đó (#5) |
+| 8 | ~~Ai sở hữu bảng ánh xạ loại lỗi → chủ đề: Giáo trình hay Phát hiện lỗi~~ **Đã giải quyết 2026-12-03:** Phát hiện lỗi sở hữu bảng (`mistake-detection.md` Core Rule 7); Giáo trình đọc lúc build (quy tắc 10) | GDD Phát hiện lỗi | Xong |
 | 9 | Bài tập nhập từ Kho bài tập có tính vào trần 8 bài luyện tập mỗi bài không | GDD Kho bài tập | Trước Alpha |
 | 10 | Bài còn khóa ở màn phân tích: có cần cách xem trước (preview) không | GDD Phân tích sau ván / Kiểm tra thành thạo | Khi viết các GDD đó |

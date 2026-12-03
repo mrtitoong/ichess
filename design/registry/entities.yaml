@@ -54,7 +54,7 @@
 #   in any other shape is reported as unsupported layout, with its number.
 
 version: 1
-last_updated: "2026-12-02"
+last_updated: "2026-12-03"
 
 # ─── ENTITIES ────────────────────────────────────────────────────────────────
 # Named game-world objects: enemies, NPCs, characters, factions, bosses.
@@ -181,6 +181,7 @@ formulas:
     source: design/gdd/curriculum.md
     referenced_by:
       - design/gdd/curriculum.md
+      - design/gdd/mistake-detection.md
     variables:
       - value_p
       - count_own_p
@@ -294,6 +295,43 @@ constants:
     value: 5
     unit: exercises per lesson
     added: 2026-11-30
+    revised: ""
+  - name: mistake_loss_min_cp
+    status: active
+    source: design/gdd/mistake-detection.md
+    referenced_by:
+      - design/gdd/mistake-detection.md
+    value: 200
+    unit: centipawns
+    added: 2026-12-03
+    revised: ""
+  - name: hang_material_min
+    status: active
+    source: design/gdd/mistake-detection.md
+    referenced_by:
+      - design/gdd/mistake-detection.md
+    value: 3
+    unit: points
+    added: 2026-12-03
+    revised: ""
+  - name: capture_gain_min
+    status: active
+    source: design/gdd/mistake-detection.md
+    referenced_by:
+      - design/gdd/mistake-detection.md
+    value: 3
+    unit: points
+    added: 2026-12-03
+    revised: ""
+  - name: verdict_min_depth
+    status: active
+    source: design/gdd/mistake-detection.md
+    referenced_by:
+      - design/gdd/mistake-detection.md
+      - design/gdd/stockfish-integration.md
+    value: 8
+    unit: plies
+    added: 2026-12-03
     revised: ""
 
 # Example:
