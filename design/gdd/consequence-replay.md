@@ -69,6 +69,10 @@ sai, và nhớ cách nhìn đó cho lần sau.
      `not-allowed-in-real-play` (Pillar 5, đóng theo kiểu *an toàn khi thiếu*: một hệ gọi
      quên điền thì không mở được phiên). Sau khi ván kết thúc, ván đó được xem lại như
      `post-game` với `gameMode = none`.
+   - `source` và `gameMode` phải khớp: `coached-move` ⇒ `coached`; `exercise` và
+     `post-game` ⇒ `none`. Cặp không khớp bị từ chối với `invalid-request`, để một hệ
+     gọi điền sai không đi qua cổng Pillar 5 bằng một giá trị "hợp lệ" nhưng sai ngữ
+     cảnh. (Đây vẫn là kiểm tra dựa trên lời khai của hệ gọi; Open Questions 14.)
    - Yêu cầu thiếu `fen` hoặc `m`, hoặc `m` không hợp lệ ở `fen`, bị từ chối với lỗi
      `invalid-request`. Hệ không đoán.
 3. **Hai kiểu hậu quả.** "Dòng diễn ra" là chuỗi nước UCI hệ phát lên bản sao, bắt đầu
@@ -112,14 +116,17 @@ sai, và nhớ cách nhìn đó cho lần sau.
    cuối" nghĩa là nước cuối đã chuyển động xong, tức sau `T_auto` (Formulas F3).
    - **Mọi lúc** (từ khung 0, kể cả đang tự phát hay tạm dừng): **tua về khung 0**,
      **lùi / tiến một nửa nước**, **phát lại** từ khung 0, **bỏ qua** (nhảy tới khung
-     cuối), **Tiếp tục** và đóng (cả hai gửi `dismissed`, Core Rules 8).
+     cuối), **Phát** (đang tạm dừng thì phát tiếp từ khung hiện tại; đang tự phát thì
+     tạm dừng) và **Xong** hoặc đóng (hai thao tác này gửi `dismissed` với lý do
+     `learner`, Core Rules 8). **Phát** và **Xong** là hai điều khiển khác nhau: "phát
+     tiếp" ở mọi chỗ trong tài liệu này nghĩa là **Phát**, không bao giờ là **Xong**.
    - **Chỉ từ khung cuối** (`finished`): **Thử lại** (và chỉ khi `allowRetry`). Câu hỏi
      và thói quen cũng chỉ hiện từ đó (quy tắc 7).
    - Bất kỳ thao tác điều khiển nào trong lúc đang tự phát (kể cả phần phát lại từ
      `finished`) đều **tạm dừng** phiên tại khung hiện tại rồi thực hiện thao tác đó.
      Tab bị ẩn cũng tạm dừng như vậy (Edge Cases).
    - `start_pause_ms` áp mỗi khi phát bắt đầu **từ khung 0** (lần mở phiên, "phát lại",
-     hoặc "tua về khung 0" rồi phát), không áp khi tiếp tục phát giữa chừng.
+     hoặc "tua về khung 0" rồi phát), không áp khi bấm **Phát** để phát tiếp giữa chừng.
 6. **Tô sáng nguyên nhân.** Mỗi khung mang tập tô sáng theo **vai trò ngữ nghĩa**,
    không mang mã màu (Bàn cờ quyết màu và hình dạng theo Visual Identity Anchor):
 
@@ -154,12 +161,21 @@ sai, và nhớ cách nhìn đó cho lần sau.
    - `retry-requested`: người học chọn "Thử lại", kèm `source`, `m`, `fen`, `moves`.
      Đưa người học về vị trí đó hay không là việc của hệ gọi (Trình chạy bài học với
      `exercise`; Đấu với AI với `coached-move`, Open Questions 6 của Phát hiện lỗi).
-   - `dismissed`: người học chọn "Tiếp tục" hoặc đóng, hoặc phiên vào
-     `nothing-to-show`.
-   - `cancelled`: hệ gọi hủy (ván kết thúc, lùi nước, đổi màn hình), hoặc phiên bị thay
-     bởi phiên mới.
-   - Mọi sự kiện kèm `themes` của kết quả (nếu có) để hệ gọi dẫn về bài học (Pillar 2).
-     Hệ này **không** tự tra Giáo trình.
+   - `dismissed`: phiên kết thúc mà không do hệ gọi hủy và không phải "Thử lại". Lý do
+     (`reason`): `learner` (người học chọn "Xong" hoặc đóng), `nothing-to-show` (Core
+     Rules 4, 10; không khung nào được phát) hoặc `unavailable` (engine hỏng, kết quả
+     engine không dùng được, hoặc `incomplete-result`; Edge Cases).
+   - `cancelled`: hệ gọi hủy (ván kết thúc, lùi nước, đổi màn hình; `reason = caller`),
+     hoặc phiên bị thay bởi phiên mới (`reason = superseded`).
+   - `retry-requested` có `reason = learner`.
+   - **Mọi sự kiện kết thúc** kèm: `reason` (như trên) và `shown` (đúng nếu đã phát ít
+     nhất một khung ngoài khung 0, sai nếu chưa), để hệ gọi biết người học đã thấy gì mà
+     quyết định có hiện phản hồi sai bình thường của nó hay không. Kèm cả `themes` của
+     kết quả (nếu có) để hệ gọi dẫn về bài học (Pillar 2). Hệ này **không** tự tra Giáo
+     trình.
+   - Yêu cầu bị **từ chối** ở Core Rules 2 (`not-a-mistake`, `not-allowed-in-real-play`,
+     `invalid-request`) **không** tạo phiên và không có sự kiện kết thúc: đó là lỗi trả
+     về ngay cho hệ gọi, trạng thái ở lại `idle`.
 9. **Chỉ một đường dùng engine.** Chỉ nguồn `exercise` **không có `refutation`** cần
    engine: hệ gửi Stockfish một `analyse` k = 1 trên vị trí **sau** `m`, owner
    `consequence-replay`, kèm `moves`, độ sâu và giới hạn thời gian mặc định. Owner
@@ -187,11 +203,11 @@ sai, và nhớ cách nhìn đó cho lần sau.
 | Trạng thái | Ý nghĩa | Chuyển sang |
 |---|---|---|
 | `idle` | Không có phiên | `preparing` khi nhận yêu cầu hợp lệ. Yêu cầu bị từ chối: ở lại `idle`, trả lỗi |
-| `preparing` | Dựng khung hình; với `exercise` không có `refutation` thì chờ Stockfish | `autoplay` khi có ≥ 1 khung ngoài khung 0; `ended` (`nothing-to-show`) theo quy tắc 4, 10; `ended` (`unavailable`) khi engine hỏng hoặc kết quả không dùng được; `ended` (`cancelled`) khi hệ gọi hủy |
-| `autoplay` | Đang tự phát từng khung | `finished` khi tới khung cuối; `paused` khi người học chạm điều khiển hoặc tab bị ẩn; `ended` (`dismissed`) khi "Tiếp tục" / đóng; `ended` (`cancelled`) |
-| `paused` | Dừng tại một khung **trước khi** tới khung cuối lần đầu; người học tự bước | `autoplay` khi chọn tiếp tục phát; `finished` khi tới khung cuối bằng tay hoặc "bỏ qua"; `ended` (`dismissed`) khi "Tiếp tục" / đóng; `ended` (`cancelled`) |
-| `finished` | Đã tới khung cuối ít nhất một lần; câu hỏi và thói quen đã hiện. Người học tự do tua, bước, phát lại mà không đổi trạng thái; phần phát lại bị tạm dừng bởi thao tác điều khiển hoặc tab ẩn như `autoplay`, và vẫn ở `finished` | `ended` khi "Tiếp tục" / "Thử lại" / đóng, hoặc khi hệ gọi hủy |
-| `ended` | Đã gửi sự kiện cho hệ gọi (`dismissed`, `retry-requested`, `cancelled`) hoặc lỗi | `idle` |
+| `preparing` | Dựng khung hình; với `exercise` không có `refutation` thì chờ Stockfish | `autoplay` khi có ≥ 1 khung ngoài khung 0; `ended` (`dismissed`, lý do `nothing-to-show`) theo quy tắc 4, 10; `ended` (`dismissed`, lý do `unavailable`) khi engine hỏng hoặc kết quả không dùng được; `ended` (`dismissed`, lý do `learner`, `shown = false`) khi người học "Xong" / đóng trong lúc chờ (hủy yêu cầu engine); `ended` (`cancelled`) khi hệ gọi hủy |
+| `autoplay` | Đang tự phát từng khung | `finished` khi tới khung cuối; `paused` khi người học chạm điều khiển hoặc tab bị ẩn; `ended` (`dismissed`, `learner`) khi "Xong" / đóng; `ended` (`cancelled`) |
+| `paused` | Dừng tại một khung **trước khi** tới khung cuối lần đầu; người học tự bước | `autoplay` khi bấm **Phát** hoặc "phát lại" (từ khung 0, áp `start_pause_ms`); `finished` khi tới khung cuối bằng tay hoặc "bỏ qua"; `ended` (`dismissed`, `learner`) khi "Xong" / đóng; `ended` (`cancelled`) |
+| `finished` | Đã tới khung cuối ít nhất một lần; câu hỏi và thói quen đã hiện. Người học tự do tua, bước, phát lại mà không đổi trạng thái; phần phát lại bị tạm dừng bởi thao tác điều khiển hoặc tab ẩn như `autoplay`, và vẫn ở `finished` | `ended` khi "Xong" (`dismissed`) / "Thử lại" (`retry-requested`) / đóng (`dismissed`), hoặc khi hệ gọi hủy (`cancelled`) |
+| `ended` | Đã gửi đúng một sự kiện kết thúc cho hệ gọi (`dismissed`, `retry-requested` hoặc `cancelled`, kèm `reason` và `shown`; Core Rules 8) | `idle` |
 
 *"Phát lại" từ `finished` chạy lại phần tự phát từ khung 0 ngay trong trạng thái
 `finished` (câu hỏi vẫn hiện).*
@@ -375,11 +391,14 @@ hay tiến độ.
   hệ gọi không được mở phiên.
 - **If nguồn là `coached-move` mà kết quả thiếu dữ liệu cần dùng** (`hanging-piece`
   không có `r`, `missed-capture` không có `b`, `missed-mate-in-1` có danh sách nước
-  chiếu hết rỗng): kết thúc `unavailable` và ghi log `incomplete-result`. Phát hiện
+  chiếu hết rỗng): kết thúc bằng `dismissed` (`reason = unavailable`, `shown = false`)
+  và ghi log `incomplete-result`. Phát hiện
   lỗi đảm bảo các trường này khác `null` với từng loại, nên trường hợp này chỉ xảy ra
   khi có lỗi chương trình.
 - **If yêu cầu có `gameMode = real-play` hoặc thiếu `gameMode`**: lỗi
   `not-allowed-in-real-play`, kể cả khi hệ gọi đã bỏ qua kiểm tra của nó (Core Rules 2).
+- **If `source` và `gameMode` không khớp** (ví dụ `coached-move` với `none`, hoặc
+  `exercise` với `coached`): `invalid-request`, không mở phiên (Core Rules 2).
 - **If `exercise` không có `refutation` mà FEN là vị trí `free-move`** (không có Vua
   đối thủ, Luật cờ không cho gửi Stockfish, Stockfish Core Rule 3): phiên vào
   `nothing-to-show`, vì không có đối thủ để trừng phạt.
@@ -408,14 +427,14 @@ hay tiến độ.
   thứ tự nhận, không mất thao tác nào; khung cuối tới trước thì thao tác được áp trong
   trạng thái `finished`.
 - **If tab bị ẩn khi đang `autoplay`**: chuyển sang `paused` tại khung hiện tại. Khi tab
-  hiện lại, hệ **không tự phát tiếp** và không bỏ qua khung nào; người học chọn tiếp
-  tục. Lý do: `requestAnimationFrame` dừng khi tab ẩn và khung đầu tiên sau đó có
+  hiện lại, hệ **không tự phát tiếp** và không bỏ qua khung nào; người học bấm **Phát**
+  để phát tiếp. Lý do: `requestAnimationFrame` dừng khi tab ẩn và khung đầu tiên sau đó có
   khoảng cách thời gian rất lớn (`docs/engine-reference/web/current-best-practices.md`,
   [S]); dừng hẳn tránh phải kẹp khoảng cách đó.
 - **If người học tự bước tới khung cuối khi đang `paused`**: chuyển `finished` và hiện
   câu hỏi (Core Rules 7: "tới khung cuối lần đầu").
 - **If người học đóng phiên trong `preparing`** (đang chờ Stockfish): hủy yêu cầu
-  engine, gửi `dismissed`.
+  engine, gửi `dismissed` (`reason = learner`, `shown = false`).
 - **If người học phát lại nhiều lần**: không giới hạn, không đổi gì, hệ không ghi nhận
   số lần xem.
 - **If người học cố ý đi sai để xem hậu quả**: chấp nhận. Hệ không cho điểm hay tiến
@@ -425,8 +444,9 @@ hay tiến độ.
 **Engine (chỉ `exercise` không có `refutation`)**
 
 - **If Stockfish báo `engine-unavailable`, `illegal-engine-move` hay `invalid-fen`**:
-  kết thúc `unavailable`; Trình chạy bài học hiện phản hồi sai bình thường. Hệ **không
-  thử lại** (Stockfish Core Rule 9).
+  kết thúc bằng `dismissed` (`reason = unavailable`, `shown = false`); Trình chạy bài
+  học thấy `shown = false` và hiện phản hồi sai bình thường. Hệ **không thử lại**
+  (Stockfish Core Rule 9).
 - **If kết quả `truncated` có điểm và độ sâu đạt ≥ `verdict_min_depth` (8)**: dùng bình
   thường. Độ sâu < 8 hoặc `score = null`: `unavailable` (Core Rules 9).
 - **If engine đang nạp (`loading`) khi phiên cần Stockfish**: yêu cầu xếp hàng cho tới
@@ -584,8 +604,10 @@ với AI, Phân tích sau ván); bàn cờ vẫn do Bàn cờ vẽ.
    biểu tượng**, không chỉ biểu tượng:
    - tua về khung 0, lùi một nửa nước, phát / tạm dừng, tiến một nửa nước, bỏ qua (tới
      khung cuối);
-   - hai nút hành động: **Tiếp tục** (có ở mọi trạng thái đang chạy, gửi `dismissed`)
-     và **Thử lại** (chỉ từ `finished`, và chỉ khi `allowRetry`; Core Rules 5).
+   - nút **Phát** là chính điều khiển "phát / tạm dừng" ở dòng trên (phát tiếp khi đang
+     tạm dừng, tạm dừng khi đang phát);
+   - hai nút hành động: **Xong** (khóa `replay.control.done`; có ở mọi trạng thái đang
+     chạy, gửi `dismissed` với `reason = learner`) và **Thử lại** (chỉ từ `finished`, và chỉ khi `allowRetry`; Core Rules 5).
 2. **Chỉ báo vị trí:** "Nước *k*/*n*" (khung hiện tại trên tổng số khung ngoài khung 0),
    để người học biết mình đang ở đâu trong chuỗi, cùng tinh thần "Bài 3/7" của Giáo
    trình (Pillar 3).
@@ -600,7 +622,8 @@ với AI, Phân tích sau ván); bàn cờ vẫn do Bàn cờ vẽ.
    - Chờ có thể kéo dài tới 10 s khi engine đang nạp (Edge Cases), nên chỉ báo phải có
      nút đóng.
 5. **Khi `nothing-to-show` hoặc `unavailable`:** hệ **không hiện thông báo lỗi kỹ
-   thuật**. Nó trả sự kiện kèm lý do; hệ gọi hiện phản hồi sai bình thường của mình.
+   thuật**. Nó gửi `dismissed` kèm `reason` và `shown = false` (Core Rules 8); hệ gọi
+   hiện phản hồi sai bình thường của mình.
 6. **Chữ hiển thị là khóa i18n**, không nằm trong hệ này: nhãn nút (`replay.control.*`),
    chỉ báo vị trí (`replay.progress`), cùng khóa câu hỏi và thói quen. Chừa chỗ cho chữ
    dài hơn khi dịch.
@@ -648,7 +671,7 @@ chess.js 1.4.0.
 2. **[Unit]** **GIVEN** yêu cầu có `gameMode = real-play`, hoặc thiếu `gameMode`, **WHEN** mở phiên với nguồn bất kỳ, **THEN** cả hai lần đều lỗi `not-allowed-in-real-play` và engine giả nhận 0 yêu cầu; **GIVEN** ván đó đã kết thúc, **WHEN** mở `post-game` hợp lệ với `gameMode = none`, **THEN** được nhận.
 3. **[Unit]** **GIVEN** V1, **WHEN** mở phiên với `m = e8e1` (không hợp lệ), hoặc thiếu `fen`, hoặc bài `select-square` (không có `m`), **THEN** cả ba lần đều `invalid-request`.
 4. **[Unit]** **GIVEN** yêu cầu hợp lệ không có `allowRetry`, **WHEN** phiên tới `finished`, **THEN** không có thao tác "Thử lại".
-5. **[Unit]** **GIVEN** kết quả `hanging-piece` thiếu `r`, **WHEN** mở phiên, **THEN** kết thúc `unavailable` và ghi log `incomplete-result`.
+5. **[Unit]** **GIVEN** kết quả `hanging-piece` thiếu `r`, **WHEN** mở phiên, **THEN** gửi `dismissed` với `reason = unavailable`, `shown = false`, và ghi log `incomplete-result`.
 
 **Dòng diễn ra (Core Rules 3, 4; F1)**
 
@@ -658,7 +681,7 @@ chess.js 1.4.0.
 9. **[Unit]** **GIVEN** V2, `m = d1d2`, `mates = [d1d8, a1a8]` (thứ tự xáo), **WHEN** mở phiên, **THEN** `line = [a1a8]` (nhỏ nhất theo ASCII), 2 khung (f0 và f1 như bảng), f1 đánh dấu chiếu hết; tô sáng có đủ 4 ô a1, a8, d1, d8 vai trò `safe`.
 10. **[Unit]** **GIVEN** `exercise` V1, `m = f3g5`, `author_line = [h6g5]`, **WHEN** mở phiên, **THEN** engine giả nhận 0 yêu cầu và `line = [f3g5, h6g5]`; **GIVEN** `author_line = []`, **THEN** có đúng 1 yêu cầu `analyse` (rỗng = không có `refutation`).
 11. **[Unit]** **GIVEN** dòng tác giả 5 nước hợp lệ, **WHEN** `replay_max_plies = 4`, **THEN** `line_len = 4` (`m` + 3 nước); **WHEN** `replay_max_plies = 3`, **THEN** `line_len = 3`.
-12. **[Unit]** **GIVEN** V1 và dòng `[f3g5, h6g5, e8e1]`, **THEN** dòng bị cắt còn `[f3g5, h6g5]`; **GIVEN** kiểu `punishment` mà nước thứ hai không hợp lệ, **THEN** phiên vào `nothing-to-show` và gửi `dismissed`.
+12. **[Unit]** **GIVEN** V1 và dòng `[f3g5, h6g5, e8e1]`, **THEN** dòng bị cắt còn `[f3g5, h6g5]`; **GIVEN** kiểu `punishment` mà nước thứ hai không hợp lệ, **THEN** phiên vào `nothing-to-show` và gửi `dismissed` với `reason = nothing-to-show`, `shown = false`.
 13. **[Unit]** **GIVEN** V4, `m = a1a2`, `pv = [e8e1, g1h1]`, **WHEN** mở phiên, **THEN** `line = [a1a2, e8e1]`, khung cuối có FEN f2 của V4 và được đánh dấu chiếu hết.
 14. **[Unit]** **GIVEN** một ván hoặc bài tập đang chơi có FEN, lịch sử và bên đi, **WHEN** phiên chạy tới `ended`, **THEN** cả ba **y nguyên** như trước phiên.
 15. **[Unit]** **GIVEN** phiên đang ở khung 3, **WHEN** "tua về khung 0", **THEN** hiện FEN khung 0 và engine giả nhận 0 yêu cầu mới.
@@ -669,7 +692,7 @@ chess.js 1.4.0.
 17. **[Unit]** **GIVEN** đang `autoplay` ở khung 1, **WHEN** người học chạm bất kỳ thao tác điều khiển nào, **THEN** phiên `paused` tại khung hiện tại, thao tác được thực hiện, không khung nào tự phát tiếp.
 18. **[Unit]** **GIVEN** `paused` ở khung 1 của V1, **WHEN** người học bước tới khung 3 bằng tay, **THEN** `finished` và câu hỏi hiện; **GIVEN** đang `autoplay`, **WHEN** "bỏ qua", **THEN** hiện ngay khung cuối và `finished`.
 19. **[Unit]** **GIVEN** `finished` có câu hỏi, **WHEN** "phát lại", **THEN** chạy lại từ khung 0, trạng thái vẫn `finished` và câu hỏi hiện suốt.
-20. **[Unit]** (đồng hồ giả) **GIVEN** đang `autoplay` ở khung 2, **WHEN** tab bị ẩn rồi hiện lại sau 60 000 ms, **THEN** phiên ở `paused` đúng khung 2, không tự phát, không bỏ khung nào; **WHEN** người học chọn tiếp tục, **THEN** khung 3 hiện sau `ply_delay_ms`.
+20. **[Unit]** (đồng hồ giả) **GIVEN** đang `autoplay` ở khung 2, **WHEN** tab bị ẩn rồi hiện lại sau 60 000 ms, **THEN** phiên ở `paused` đúng khung 2, không tự phát, không bỏ khung nào; **WHEN** người học bấm **Phát**, **THEN** khung 3 hiện sau `ply_delay_ms` và không có sự kiện kết thúc nào được gửi.
 
 **Tô sáng (Core Rule 6)**
 
@@ -683,19 +706,19 @@ chess.js 1.4.0.
 25. **[Unit]** **GIVEN** `coached-move` loại chính `hanging-piece` / `missed-capture` / `missed-mate-in-1`, **WHEN** tới `finished` lần đầu, **THEN** hiện lần lượt (`replay.question.hanging-piece`, `habit.opponent-wants`), (`replay.question.missed-capture`, `habit.check-capture-threat`), (`replay.question.missed-mate`, `habit.check-capture-threat`); trong `autoplay` và `paused` chưa hiện gì.
 26. **[Unit]** **GIVEN** `exercise` có khóa gợi ý thói quen `k1`, **THEN** hiện `k1` thay cho bảng; **GIVEN** bài không có khóa nào, **THEN** không hiện câu hỏi hay thói quen và phiên vẫn chạy đủ.
 27. **[Build]** **GIVEN** bảng câu hỏi/thói quen trỏ tới khóa i18n không tồn tại, **WHEN** chạy build, **THEN** build thất bại và báo khóa đó. **[Unit]** **GIVEN** khóa thiếu lúc chạy, **THEN** không hiện khóa thô, ẩn câu hỏi và thói quen, ghi log `missing-i18n-key`, phiên vẫn chạy.
-28. **[Unit]** **GIVEN** `allowRetry = true` và `finished`, **WHEN** "Thử lại", **THEN** gửi `retry-requested` kèm `source`, `m`, `fen`, `moves`, ván và bài tập không bị đổi; **WHEN** "Tiếp tục", **THEN** gửi `dismissed` kèm `themes` (nếu có); **WHEN** hệ gọi hủy, **THEN** dừng tại khung hiện tại và gửi `cancelled`; sau mỗi sự kiện hệ về `idle`.
+28. **[Unit]** **GIVEN** `allowRetry = true` và `finished`, **WHEN** "Thử lại", **THEN** gửi `retry-requested` (`reason = learner`, `shown = true`) kèm `source`, `m`, `fen`, `moves`, ván và bài tập không bị đổi; **WHEN** "Xong", **THEN** gửi `dismissed` (`reason = learner`, `shown = true`) kèm `themes` (nếu có); **WHEN** hệ gọi hủy, **THEN** dừng tại khung hiện tại và gửi `cancelled` (`reason = caller`); mỗi lần chỉ gửi đúng một sự kiện, và sau đó hệ về `idle`.
 29. **[Unit]** **GIVEN** phiên mở từ kết quả có `S_before`, `S_after`, `loss`, **WHEN** tạo dữ liệu cho Bàn cờ và giao diện, **THEN** không có trường điểm engine (`cp`, `mate`, `loss`) nào trong đó.
 
 **Engine, `consequence_visible`, độ bền (Core Rules 9–11; F2; Edge Cases)**
 
 30. **[Unit]** **GIVEN** nguồn `coached-move` hoặc `post-game`, **WHEN** phiên chạy qua mọi trạng thái, **THEN** engine giả nhận 0 yêu cầu.
 31. **[Unit]** **GIVEN** `exercise` V1 không có `refutation`, **WHEN** mở phiên, **THEN** có đúng 1 yêu cầu `analyse`: k = 1, owner `consequence-replay`, vị trí sau `f3g5` kèm `moves`.
-32. **[Unit]** **GIVEN** engine giả trả `r = h6g5`, `pv[1] = e1d2` ở V1, **THEN** `visible = true`, phiên `autoplay`; **GIVEN** V3 với `r = d6e5` (`Δmat = 0`), **THEN** `visible = false`, phiên `nothing-to-show`, gửi `dismissed`, không phát khung nào; **GIVEN** V4 với `r = e8e1#` (`Δmat = 0`), **THEN** `visible = true`.
+32. **[Unit]** **GIVEN** engine giả trả `r = h6g5`, `pv[1] = e1d2` ở V1, **THEN** `visible = true`, phiên `autoplay`; **GIVEN** V3 với `r = d6e5` (`Δmat = 0`), **THEN** `visible = false`, phiên `nothing-to-show`, gửi `dismissed` (`reason = nothing-to-show`, `shown = false`), không phát khung nào; **GIVEN** V4 với `r = e8e1#` (`Δmat = 0`), **THEN** `visible = true`.
 33. **[Unit]** **GIVEN** `consequence_material_min = 1`, **WHEN** `Δmat = −1`, **THEN** `visible = true`; **WHEN** `Δmat = 0`, **THEN** `false`. **[Build]** **GIVEN** `consequence_material_min = 0`, **THEN** build thất bại.
-34. **[Unit]** **GIVEN** engine trả `engine-unavailable`, **THEN** phiên kết thúc `unavailable`, không phát khung nào, engine giả vẫn chỉ nhận 1 yêu cầu (không thử lại); **GIVEN** kết quả `truncated` có điểm ở độ sâu 8, **THEN** dùng bình thường; ở độ sâu 7 hoặc `score = null`, **THEN** `unavailable`.
-35. **[Unit]** **GIVEN** engine giả đang `loading` và phiên `exercise` đang `preparing`, **WHEN** người học đóng ở 2000 ms, **THEN** yêu cầu engine bị hủy và gửi `dismissed`.
+34. **[Unit]** **GIVEN** engine trả `engine-unavailable`, **THEN** gửi `dismissed` (`reason = unavailable`, `shown = false`), không phát khung nào, engine giả vẫn chỉ nhận 1 yêu cầu (không thử lại); **GIVEN** kết quả `truncated` có điểm ở độ sâu 8, **THEN** dùng bình thường; ở độ sâu 7 hoặc `score = null`, **THEN** `dismissed` với `reason = unavailable`.
+35. **[Unit]** **GIVEN** engine giả đang `loading` và phiên `exercise` đang `preparing`, **WHEN** người học đóng ở 2000 ms, **THEN** yêu cầu engine bị hủy và gửi `dismissed` (`reason = learner`, `shown = false`).
 36. **[Unit]** **GIVEN** phiên đang chạy ở khung 2, **WHEN** có yêu cầu hợp lệ mới, **THEN** phiên cũ kết thúc `cancelled` (lý do `superseded`) trước khi khung đầu tiên của phiên mới hiện.
-37. **[Unit]** **GIVEN** V5, `exercise` không có `refutation`, `m = f1f7`, engine giả trả `no-move` (hết nước đi), **THEN** `nothing-to-show` và `dismissed`. **GIVEN** FEN `free-move` `8/8/8/8/8/8/1r6/K7 w - - 0 1` (không có Vua đối thủ) với `m = a1b2` và không có `refutation`, **THEN** `nothing-to-show` và engine giả nhận 0 yêu cầu.
+37. **[Unit]** **GIVEN** V5, `exercise` không có `refutation`, `m = f1f7`, engine giả trả `no-move` (hết nước đi), **THEN** `nothing-to-show` và `dismissed` (`reason = nothing-to-show`). **GIVEN** FEN `free-move` `8/8/8/8/8/8/1r6/K7 w - - 0 1` (không có Vua đối thủ) với `m = a1b2` và không có `refutation`, **THEN** `nothing-to-show` và engine giả nhận 0 yêu cầu.
 
 **Ràng buộc dữ liệu (F3, Hằng số)**
 
@@ -713,8 +736,10 @@ chess.js 1.4.0.
 
 **Thoát sớm và phát lại (Core Rule 5; States and Transitions)**
 
-46. **[Unit]** **GIVEN** phiên đang `autoplay` hoặc `paused`, **WHEN** người học chọn "Tiếp tục" hoặc đóng, **THEN** gửi `dismissed` ngay, phiên về `idle`, không có câu hỏi nào hiện, và "Thử lại" không có sẵn trước `finished`.
+46. **[Unit]** **GIVEN** phiên đang `autoplay` hoặc `paused`, **WHEN** người học chọn "Xong" hoặc đóng, **THEN** gửi `dismissed` (`reason = learner`) ngay, phiên về `idle`, không có câu hỏi nào hiện, và "Thử lại" không có sẵn trước `finished`; `shown = true` nếu đã phát ít nhất một khung ngoài khung 0, ngược lại `false`. **GIVEN** `paused` ở khung 1, **WHEN** bấm "phát lại", **THEN** phiên về `autoplay` từ khung 0 sau `start_pause_ms`.
 47. **[Unit]** (đồng hồ giả) **GIVEN** `finished`, **WHEN** "phát lại" rồi người học chạm một điều khiển (hoặc tab bị ẩn) ở khung 2, **THEN** phần phát lại tạm dừng ở khung 2, trạng thái vẫn `finished`, câu hỏi vẫn hiện; **WHEN** "tua về khung 0" rồi phát, **THEN** khung 1 bắt đầu sau `start_pause_ms` tính từ lúc phát; **WHEN** tiếp tục phát giữa chừng ở khung 2, **THEN** khung 3 hiện sau `ply_delay_ms`, không có `start_pause_ms`.
+
+48. **[Unit]** **GIVEN** các cặp `(source, gameMode)` = (`coached-move`, `none`), (`exercise`, `coached`), (`post-game`, `coached`), **WHEN** mở phiên với dữ liệu hợp lệ, **THEN** cả ba lần đều `invalid-request`, trạng thái ở lại `idle`, engine giả nhận 0 yêu cầu; **GIVEN** (`coached-move`, `coached`), (`exercise`, `none`), (`post-game`, `none`), **THEN** cả ba được nhận.
 
 **Không tự động hóa được** (đã chuyển sang [Playtest] hoặc Open Questions): "nhịp đủ chậm
 để thấy" (AC 44); quân đã bị treo từ trước `m` ở bài tập; tạm dừng bot và đồng hồ trong
