@@ -1,6 +1,6 @@
 # Xem hậu quả & tua lại
 
-> **Status**: Revised after /design-review 2026-12-04 (fourth review: NEEDS REVISION, 1 blocker: request schema; pending re-review)
+> **Status**: Revised after /design-review 2026-12-04 (fifth review per review log: NEEDS REVISION, 2 blockers: copy built from `fen`+`history`, Stockfish doc sync; pending re-review)
 > **Author**: mrtitoong + Claude
 > **Last Updated**: 2026-12-04
 > **Last Verified**: 2026-12-04
@@ -53,8 +53,8 @@ sai, và nhớ cách nhìn đó cho lần sau.
      `exercise` chỉ do bài `find-move` mở được: `select-square` không có nước đi để diễn ra,
      còn `free-move` không có Vua đối thủ và không có `refutations` nên không có hậu quả
      (Giáo trình Core Rules 6–7; Edge Cases). Hệ gọi không mở phiên cho hai dạng này.
-   - `fen` và `moves` của vị trí **trước** nước của người học (`P_before`), cùng nước
-     của người học `m` (UCI).
+   - `fen` (chính là vị trí `P_before` **trước** nước của người học) cùng nước
+     của người học `m` (UCI). Yêu cầu **không mang lịch sử nước đi** (quyết 2026-12-04, quy tắc 4).
    - `allowRetry` (đúng/sai): hệ gọi bật hay tắt nút "Thử lại". Vắng mặt được coi là
      sai.
    - `gameMode` (**bắt buộc**): `real-play` (đang đấu thật), `coached` (đang trong ván
@@ -71,8 +71,7 @@ sai, và nhớ cách nhìn đó cho lần sau.
    | Trường | Kiểu | `exercise` | `coached-move` | `post-game` | Ghi chú |
    |---|---|---|---|---|---|
    | `source` | enum | bắt buộc | bắt buộc | bắt buộc | quy tắc 1 |
-   | `fen` | chuỗi FEN | bắt buộc | bắt buộc | bắt buộc | `P_before`; bên đi ở `fen` là **người học** (người học đi `m` ở đây), nên màu của người học suy ra từ `fen`, không gửi riêng |
-   | `moves` | danh sách UCI | bắt buộc (có thể rỗng) | bắt buộc (có thể rỗng) | bắt buộc (có thể rỗng) | lịch sử nước từ vị trí gốc tới `fen`; dùng cho Luật cờ (lặp thế) và gửi kèm Stockfish |
+   | `fen` | chuỗi FEN | bắt buộc | bắt buộc | bắt buộc | `P_before` (vị trí thật); bên đi ở `fen` là **người học** (người học đi `m` ở đây), nên màu của người học suy ra từ `fen`, không gửi riêng. Hệ **không nhận lịch sử nước đi**: bản sao tạo từ `fen` với chế độ hòa `auto` (quy tắc 4), nên lặp vị trí chỉ đếm từ `fen` trở đi |
    | `m` | UCI | bắt buộc | bắt buộc | bắt buộc | nước của người học |
    | `allowRetry` | bool | tùy chọn | tùy chọn | tùy chọn | vắng = sai |
    | `gameMode` | enum | bắt buộc (`none`) | bắt buộc (`coached`) | bắt buộc (`none`) | quy tắc 1–2 |
@@ -80,6 +79,10 @@ sai, và nhớ cách nhìn đó cho lần sau.
    | `habit_hint_keys` | danh sách khóa | tùy chọn | không có | không có | khóa gợi ý thói quen của bài tập (quy tắc 7) |
    | `result` | kết quả Phát hiện lỗi | không có | bắt buộc | bắt buộc | gồm `m`, `verdict`, `hidden`, `primary`, `themes`, và theo loại: `r` + `pv_after`, hoặc `b` + `pv_before`, hoặc `mates` |
 2. **Điều kiện mở phiên.**
+   - **Thứ tự kiểm tra** khi một yêu cầu sai nhiều chỗ (quyết 2026-12-04): kiểm `gameMode` trước
+     (`real-play` hoặc thiếu → `not-allowed-in-real-play`, Pillar 5), rồi lược đồ và cặp
+     `source`/`gameMode` (`invalid-request`), rồi kết quả (`not-a-mistake`). Trả về lỗi đầu tiên
+     theo thứ tự này; không gộp nhiều lỗi.
    - `coached-move` và `post-game` chỉ nhận kết quả có `verdict = mistake`,
      `hidden = false` và `primary` khác `unclassified`. Kết quả `ok`, `unassessed` hay
      `unclassified` không bao giờ được diễn ra (Phát hiện lỗi Core Rules 5, 9).
@@ -91,7 +94,7 @@ sai, và nhớ cách nhìn đó cho lần sau.
      `post-game` ⇒ `none`. Cặp không khớp bị từ chối với `invalid-request`, để một hệ
      gọi điền sai không đi qua cổng Pillar 5 bằng một giá trị "hợp lệ" nhưng sai ngữ
      cảnh. (Đây vẫn là kiểm tra dựa trên lời khai của hệ gọi; Open Questions 14.)
-   - Yêu cầu thiếu một trường **bắt buộc** của lược đồ ở quy tắc 1 (kể cả `fen`, `moves`,
+   - Yêu cầu thiếu một trường **bắt buộc** của lược đồ ở quy tắc 1 (kể cả `fen`,
      `m`, `author_line` của `exercise`, `result` của hai nguồn còn lại), hoặc `m` không hợp
      lệ ở `fen`, bị từ chối với lỗi `invalid-request`. Hệ không đoán.
    - Với `coached-move` và `post-game`, `m` của yêu cầu phải **bằng** `m` của kết quả Phát
@@ -128,15 +131,27 @@ sai, và nhớ cách nhìn đó cho lần sau.
    - Độ dài tối đa của dòng theo Formulas F1.
 4. **Luôn diễn ra trên bản sao.** Hệ dựng sẵn danh sách **khung hình**: khung 0 là
    `P_before`, khung i là vị trí sau i nửa nước của dòng diễn ra. Mỗi nước do Luật cờ
-   áp dụng và kiểm tra trên bản sao. Ván gốc, bài tập và ván đang đấu **không bao giờ
+   áp dụng và kiểm tra trên bản sao. **Bản sao được tạo từ `fen`** (Luật cờ Core Rule 1, không
+   cần lịch sử trước `fen`) với **chế độ hòa `auto` cố định** (quyết 2026-12-04): hòa theo luật
+   tự kết thúc dòng (Edge Cases); mốc 50 nước tính từ bộ đếm trong `fen`; lặp vị trí chỉ đếm từ
+   `fen` trở đi (Open Questions 20). Ván gốc, bài tập và ván đang đấu **không bao giờ
    bị đổi**. Nước không hợp lệ trong dòng thì dòng bị cắt ngay trước nước đó; còn lại
    khung 0 thôi, hoặc kiểu `punishment` còn dưới 2 nửa nước (thiếu nước trừng phạt),
    thì không có gì để diễn ra (`nothing-to-show`). Trong phiên, bàn cờ ở **chế độ chỉ
    xem**: người học không kéo-thả hay đi quân. "Tua lại" chỉ là đổi chỉ số khung,
    không gọi engine hay tính lại luật.
+   - **Khi nào hệ chiếm bàn** (quyết 2026-12-04): hệ chỉ mở phiên `view` của Bàn cờ khi khung 0 đã
+     sẵn sàng, tức lúc vào `autoplay` hoặc `paused` lần đầu. Trong `preparing` bàn vẫn là của hệ
+     gọi, nguyên trạng; chỉ báo chờ (UI Requirements 4) hiện cạnh bàn đó. Phiên `view` mở với
+     `orientation` = màu của người học (suy từ `fen`) và vị trí đầu = khung 0 (`motion = instant`).
+     Một sự kiện kết thúc trước khi có khung 0 (`nothing-to-show`, `unavailable`, đóng hoặc hủy
+     trong `preparing`) **không đóng phiên nào**, vì chưa mở phiên.
 5. **Tự diễn ra, rồi người học điều khiển.** Phiên bắt đầu ở khung 0, dừng một nhịp
    ngắn, rồi tự phát từng khung cách nhau `ply_delay_ms` (Formulas). "Tới khung
-   cuối" nghĩa là nước cuối đã chuyển động xong, tức sau `T_auto` (Formulas F3).
+   cuối" nghĩa là tới đúng `T_auto` (Formulas F3): một `ply_delay_ms` đầy đủ sau khi khung cuối bắt đầu, nên
+   có một khoảng dừng sau khi quân đã tới ô (400 ms ở mặc định); `finished` không kích hoạt bằng sự kiện
+   hết hoạt ảnh. Đó là đường **tự phát**; bước tay hoặc "bỏ qua" tới khung cuối vào `finished`
+   **ngay** (AC 18).
    - **Mọi lúc** (từ khung 0, kể cả đang tự phát hay tạm dừng): **tua về khung 0**,
      **lùi / tiến một nửa nước**, **phát lại** từ khung 0, **bỏ qua** (nhảy tới khung
      cuối), **Phát** (đang tạm dừng thì phát tiếp từ khung hiện tại; đang tự phát thì
@@ -191,7 +206,7 @@ sai, và nhớ cách nhìn đó cho lần sau.
      không bao giờ được phát, nên chỉ một dấu không nhãn là chưa đủ để người học hiểu. Ở
      **khung 0 của cả hai kiểu**, UI hiện một dòng chữ ngắn cạnh bàn, khóa i18n
      `replay.caption.your-move` ("nước bạn đã đi"). Dòng này **chỉ có ở khung 0** (biến mất
-     khi sang khung 1, cùng lúc dấu `m` biến mất theo quy tắc trên) và quay lại mỗi lần người
+     khi sang khung 1, ở `missed-opportunity` dấu `m` cũng biến mất cùng lúc theo quy tắc trên; ở `punishment` khung 1 là vị trí sau `m` nên dấu `m` vẫn còn qua `lastMove`, chỉ dòng chữ biến mất) và quay lại mỗi lần người
      học tua về khung 0. Nó không chứa đáp án và không che bàn cờ.
    - **Tô `threat` trên nước trừng phạt êm** (quyết 2026-12-04): với dòng tác giả, nước đầu
      tiên của đối thủ có thể không bắt quân hay chiếu hết (đòn đôi, tấn công lộ). Vẫn tô
@@ -245,9 +260,11 @@ sai, và nhớ cách nhìn đó cho lần sau.
      tới hết phiên, kể cả khi người học tua hay phát lại.
    - Nguồn `exercise` dùng **khóa gợi ý thói quen của chính bài tập** (Giáo trình, quy
      tắc 6) thay cho bảng này; bài tập không có khóa nào thì **không hiện gì**.
-   - Mọi khóa i18n phải tồn tại, kiểm tra lúc build.
+   - Mọi khóa i18n của hệ phải tồn tại, kiểm tra lúc build: cả bảng câu hỏi/thói quen **và** khóa giao diện
+     (`replay.control.*`, `replay.progress`, `replay.caption.your-move`). Thiếu khóa giao diện lúc chạy thì không
+     hiện khóa thô và ghi log `missing-i18n-key` (Edge Cases).
 8. **Kết thúc phiên: hệ chỉ báo, không lùi nước thật.** Hệ trả cho hệ gọi một sự kiện:
-   - `retry-requested`: người học chọn "Thử lại", kèm `source`, `m`, `fen`, `moves`.
+   - `retry-requested`: người học chọn "Thử lại", kèm `source`, `m`, `fen`.
      Đưa người học về vị trí đó hay không là việc của hệ gọi (Trình chạy bài học với
      `exercise`; Đấu với AI với `coached-move`, Open Questions 6 của Phát hiện lỗi).
    - `dismissed`: phiên kết thúc mà không do hệ gọi hủy và không phải "Thử lại". Lý do
@@ -266,14 +283,18 @@ sai, và nhớ cách nhìn đó cho lần sau.
      `invalid-request`) **không** tạo phiên và không có sự kiện kết thúc: đó là lỗi trả
      về ngay cho hệ gọi, trạng thái **không đổi** (ở `idle` nếu chưa có phiên; nếu đang
      có phiên thì phiên đó chạy tiếp, Core Rules 11).
-   - **Trả lại bàn.** Mọi sự kiện kết thúc đóng phiên `view` của hệ này. Mở lại bàn ở
+   - **Trả lại bàn.** Mọi sự kiện kết thúc **sau khi phiên `view` đã mở** đóng phiên đó (trước khung 0 chưa có phiên nào để đóng, quy tắc 4). Mở lại bàn ở
      chế độ `play` với ván của chính hệ gọi là việc của hệ gọi (hệ gọi giữ đối tượng
      `game`; `lastMove` và `checkSquare` dựng lại từ lịch sử ván, `interactive-board.md`
      Core Rules 1, 2, 12).
 9. **Chỉ một đường dùng engine.** Chỉ nguồn `exercise` **không có `refutation`** cần
-   engine: hệ gửi Stockfish một `analyse` k = 1 trên vị trí **sau** `m`, owner
-   `consequence-replay`, kèm `moves`, độ sâu và giới hạn thời gian mặc định. Owner
+   engine: hệ gửi Stockfish một `analyse` k = 1 trên vị trí **sau** `m` (FEN của `P_after`, do Luật cờ áp `m` lên bản sao tạo từ `fen`), owner
+   `consequence-replay`, **không kèm `moves`**, độ sâu và giới hạn thời gian mặc định. Owner
    riêng để không hủy yêu cầu của Phát hiện lỗi và ngược lại (Stockfish Core Rule 8).
+   - **Không gửi `moves`** (quyết 2026-12-04): hệ này không có lịch sử nước đi (yêu cầu chỉ có `fen`,
+     quy tắc 1) nên không có gì để gửi; `moves` là tùy chọn ở Stockfish (Stockfish Core Rule 2).
+     Đánh đổi: engine không thấy các lần lặp vị trí trước `fen`; chấp nhận cho vị trí bài tập (Open
+     Questions 19).
    - Hệ chờ ở `preparing`; hệ gọi hủy thì hệ hủy yêu cầu.
    - Chỉ dùng kết quả có điểm và độ sâu đạt ≥ `verdict_min_depth` (8, registry). Ngược
      lại coi như `unavailable`.
@@ -314,7 +335,7 @@ sai, và nhớ cách nhìn đó cho lần sau.
 | Hệ | Hướng | Dữ liệu | Ai sở hữu giao diện |
 |---|---|---|---|
 | Luật cờ | ra và vào | Ra: FEN và nước để dựng khung trên bản sao. Vào: nước hợp lệ hay không, quân bị ăn, cờ chiếu/chiếu hết của từng nước | Luật cờ |
-| Tích hợp Stockfish | ra và vào | Ra: `analyse` k = 1, owner `consequence-replay`, kèm `moves` (chỉ `exercise` không có `refutation`). Vào: `r`, PV, độ sâu đạt, `truncated` | Stockfish |
+| Tích hợp Stockfish | ra và vào | Ra: `analyse` k = 1, owner `consequence-replay`, FEN của `P_after`, không kèm `moves` (chỉ `exercise` không có `refutation`). Vào: `r`, PV, độ sâu đạt, `truncated` | Stockfish |
 | Phát hiện chủ đề lỗi | vào | Kết quả của một nước: `primary`, `themes`, `r` kèm PV, `b` kèm PV, danh sách nước chiếu hết bị bỏ lỡ | Phát hiện chủ đề lỗi |
 | Giáo trình | vào | `refutations` (`turn`, `move`, `line`; không có chú thích), khóa gợi ý thói quen của bài tập, `material_balance` (F2, chỉ nguồn `exercise`) | Giáo trình |
 | Bàn cờ tương tác | ra | Mỗi khung qua `showFrame`: FEN, tô sáng theo vai trò (`threat`/`safe`; MVP không dùng `idea`), `lastMove` (dấu `m` ở khung 0), `checkSquare`, `motion` (Core Rules 6); chế độ `view` | Bàn cờ (`interactive-board.md`) |
@@ -366,7 +387,8 @@ cờ kiểm).
 - `missed-mate-in-1`: luôn 1.
 - `hanging-piece`: 2 hoặc 3.
 - `missed-capture`: 1 hoặc 2.
-- Dòng của tác giả: tới trần.
+- `exercise` + Stockfish: 2 hoặc 3 (`m`, `r`, tối đa một nước đáp).
+- Dòng của tác giả: từ 2 (`m` và ít nhất nước đầu của tác giả; Giáo trình cấm `line` rỗng) tới trần.
 - Kiểu `punishment` mà `line_len < 2` (thiếu nước trừng phạt) thì **không diễn ra**,
   vào `nothing-to-show`: chỉ phát `m` thì không phải "hậu quả".
 
@@ -413,6 +435,10 @@ quân *đã* bị treo từ trước (xem Edge Cases).
 The auto_play_time formula is defined as:
 
 `T_auto = start_pause_ms + line_len × ply_delay_ms`
+
+`finished` vào đúng `T_auto`, tức một `ply_delay_ms` đầy đủ sau khi khung cuối bắt đầu. Quân cuối tới ô
+sớm hơn `ply_delay_ms − view_anim_ms` (400 ms ở mặc định); khoảng đó là một lần dừng mà `finished` chờ
+(Core Rules 5, AC 16).
 
 Ràng buộc build: `replay_max_plies × ply_delay_ms + start_pause_ms ≤ auto_play_max_ms`
 
@@ -513,7 +539,8 @@ hay tiến độ.
 - **If một nước trong dòng không hợp lệ trên bản sao**: dòng bị cắt ngay trước nước đó
   (F1). Nếu kiểu `punishment` còn dưới 2 nửa nước thì `nothing-to-show`.
 - **If một nửa nước trong dòng làm ván kết thúc** (chiếu hết, hết nước đi, hòa theo
-  luật): nửa nước đó là **khung cuối**, dòng dừng ở đó dù PV còn dài.
+  luật): nửa nước đó là **khung cuối**, dòng dừng ở đó dù PV còn dài. Bản sao ở chế độ hòa `auto`
+  (Core Rules 4); lặp vị trí chỉ đếm từ `fen`.
 - **If nước `r` chiếu hết người học ở nguồn `exercise`**: dòng gồm `m` và `r`,
   `consequence_visible` luôn đúng (F2).
 - **If `m` làm hết nước đi của đối thủ** (bẫy hết nước đi): Stockfish trả `no-move`,
@@ -583,6 +610,9 @@ hay tiến độ.
 - **If khóa i18n của câu hỏi hay thói quen thiếu lúc chạy** (qua được kiểm tra lúc
   build): **không hiện khóa thô**; ẩn câu hỏi và thói quen, ghi log
   `missing-i18n-key`. Phiên vẫn chạy bình thường.
+- **If khóa i18n của giao diện thiếu lúc chạy** (nhãn điều khiển, `replay.progress`,
+  `replay.caption.your-move`; qua được kiểm tra lúc build): **không hiện khóa thô**; dòng chú thích khung 0
+  và chỉ báo vị trí bị ẩn, điều khiển giữ biểu tượng, ghi log `missing-i18n-key`. Phiên vẫn chạy.
 - **If người dùng bật giảm chuyển động của hệ điều hành**: **NOT SOURCEABLE** — hành vi
   theo `prefers-reduced-motion` không có trong `docs/engine-reference/web/`; hệ chưa
   quy định cách xử lý. Ghi vào Open Questions, không đoán.
@@ -596,11 +626,11 @@ trước khi vào production.*
 
 | Hệ | Loại | Cần gì | Tier |
 |---|---|---|---|
-| Luật cờ | **Cứng** | Bản sao ván; áp nước và kiểm tra nước (cả nước trong PV và dòng tác giả); quân bị ăn; cờ chiếu/chiếu hết của từng nước; kết thúc ván | MVP |
+| Luật cờ | **Cứng** | Tạo ván từ `fen` (chế độ hòa `auto`); bản sao ván; áp nước và kiểm tra nước (cả nước trong PV và dòng tác giả); quân bị ăn; cờ chiếu/chiếu hết của từng nước; kết thúc ván | MVP |
 | Bàn cờ tương tác | **Cứng** | Chế độ `view` và `showFrame` (FEN, tô sáng theo vai trò, `lastMove`, `checkSquare`, `motion`); thời gian trượt ≤ `ply_delay_ms` (`view_anim_ms`); không có bàn cờ thì không có gì để diễn ra | MVP |
 | Phát hiện chủ đề lỗi | **Cứng** cho `coached-move` và `post-game`; không cần cho `exercise` | Kết quả một nước: `primary`, `themes`, `r` kèm PV, `b` kèm PV, danh sách nước chiếu hết bị bỏ lỡ (do hệ gọi chuyển vào). Hệ này không gọi Phát hiện lỗi trực tiếp | MVP |
 | Giáo trình & dữ liệu bài học | **Mềm** | `refutations` (`turn`, `move`, `line`), khóa gợi ý thói quen của bài tập, công thức `material_balance` (F2, để tính `Δmat`); thiếu `refutation` thì dùng Stockfish, thiếu khóa gợi ý thì không hiện thói quen | MVP |
-| Tích hợp Stockfish | **Mềm** | `analyse` k = 1, owner `consequence-replay`, kèm `moves`; chỉ cho `exercise` không có `refutation`. Thiếu engine: nguồn đó vào `unavailable`, hai nguồn còn lại không bị ảnh hưởng | MVP |
+| Tích hợp Stockfish | **Mềm** | `analyse` k = 1, owner `consequence-replay`, FEN của `P_after`, không kèm `moves`; chỉ cho `exercise` không có `refutation`. Thiếu engine: nguồn đó vào `unavailable`, hai nguồn còn lại không bị ảnh hưởng | MVP |
 | i18n *(chưa có GDD)* | **Mềm** | Chữ cho khóa câu hỏi và thói quen; thiếu khóa lúc chạy thì ẩn câu hỏi, phiên vẫn chạy (Edge Cases) | MVP |
 
 **Các hệ phụ thuộc vào hệ này:**
@@ -614,7 +644,7 @@ trước khi vào production.*
 **Không phụ thuộc trực tiếp:** Âm thanh phản hồi (tiếng đi quân và bắt quân đến từ Bàn
 cờ khi phát từng khung); Nhật ký lỗi (hệ này không ghi nhận số lần xem).
 
-**Đã đồng bộ hai chiều (2026-12-03):** `systems-index.md` (#6, #10), `stockfish-integration.md`, `chess-rules.md`, `mistake-detection.md` và `curriculum.md` đã khớp với các dòng ở trên. **2026-12-04:** `interactive-board.md` (đã Approved) liệt kê hệ này là hệ phụ thuộc cứng; hợp đồng `showFrame` và ràng buộc `ply_delay_ms ≥ view_anim_ms` đã khớp (Core Rules 6, F3).
+**Đã đồng bộ hai chiều (2026-12-03):** `systems-index.md` (#6, #10), `stockfish-integration.md`, `chess-rules.md`, `mistake-detection.md` và `curriculum.md` đã khớp với các dòng ở trên. **2026-12-04:** `stockfish-integration.md` (Interactions, Dependencies) đã sửa thành "không kèm `moves`". `interactive-board.md` (đã Approved) liệt kê hệ này là hệ phụ thuộc cứng; hợp đồng `showFrame` và ràng buộc `ply_delay_ms ≥ view_anim_ms` đã khớp (Core Rules 6, F3).
 
 ## Visual/Audio Requirements
 
@@ -737,6 +767,8 @@ với AI, Phân tích sau ván); bàn cờ vẫn do Bàn cờ vẽ.
      gì để tránh chớp.
    - Chờ có thể kéo dài tới 10 s khi engine đang nạp (Edge Cases), nên chỉ báo phải có
      nút đóng.
+   - Trong lúc chờ, **bàn vẫn là của hệ gọi, nguyên trạng**; chỉ báo hiện cạnh bàn, không phủ lên
+     bàn. Hệ chỉ mở phiên `view` khi khung 0 sẵn sàng (Core Rules 4).
 5. **Khi `nothing-to-show` hoặc `unavailable`:** hệ **không hiện thông báo lỗi kỹ
    thuật**. Nó gửi `dismissed` kèm `reason` và `shown = false` (Core Rules 8); hệ gọi
    hiện phản hồi sai bình thường của mình.
@@ -759,7 +791,7 @@ trước khi vào production.*
 |---|---|---|
 | `design/gdd/game-concept.md` | Pillar 1, 4, 5; Visual Identity Anchor ("Rõ trước đẹp sau", "Màu là ngữ nghĩa", "Chuyển động kể chuyện", triết lý màu); Core Mechanics 1; Design Risks (trẻ nhỏ thấy bị phạt) | Overview; Core Rules 2, 7, 12; Visual/Audio; AC 42–44 |
 | `design/gdd/systems-index.md` | Dòng #6 (mô tả, phụ thuộc), dòng #10; High-Risk Systems (Xem hậu quả: trẻ nhỏ thấy bị phạt) | Dependencies; Game Feel; AC 44 |
-| `design/gdd/chess-rules.md` | Core Rules 2–5 (áp nước, truy vấn, bản sao, kết thúc ván); Core Rules 10–12 (`free-move`, FEN không có Vua đối thủ) | Core Rules 4; Edge Cases; AC 13, 37 |
+| `design/gdd/chess-rules.md` | Core Rules 1–6 (tạo ván từ FEN, áp nước, truy vấn, bản sao, kết thúc ván, chế độ hòa); Core Rules 10–12 (`free-move`, FEN không có Vua đối thủ) | Core Rules 4; Edge Cases; AC 13, 37 |
 | `design/gdd/stockfish-integration.md` | Core Rules 2, 4, 5 (hợp đồng, `analyse`, ngân sách tìm, `truncated`); 8 (hàng đợi và owner); 9 (kiểm tra lại nước trả về); 10 (`no-move`); AC 2 (hết thời gian nạp 10 000 ms); Core Rule 3 (không gửi FEN `free-move`) | Core Rules 9; Edge Cases; AC 31, 34, 35, 37 |
 | `design/gdd/mistake-detection.md` | Core Rules 4–8 (loại lỗi, `primary`, `unclassified`, bảng chủ đề, kết quả một nước và các trường `null`, `hidden`); Core Rule 11 (đấu thật); F3 (`Δmat`); mục Visual/Audio (dữ liệu tô sáng); Open Questions 6 (lùi nước thật) | Core Rules 1–3, 6, 8; F1, F2; AC 1, 5–9, 40 |
 | `design/gdd/curriculum.md` | Core Rules 6–7 (khóa gợi ý thói quen, `refutations` của bài `find-move`); Core Rules 10 và AC 49 (build kiểm tra `refutations`); Edge Cases "Trong lúc làm bài tập" (nước sai, bẫy hết nước đi); Formula 1 `material_balance`; Open Questions 5 (định dạng dữ liệu) | Core Rules 1, 3, 6, 7, 10; F1, F2; Edge Cases; AC 10, 26 |
@@ -823,14 +855,14 @@ chess.js 1.4.0.
 
 25. **[Unit]** **GIVEN** `coached-move` loại chính `hanging-piece` / `missed-capture` / `missed-mate-in-1`, **WHEN** tới `finished` lần đầu, **THEN** hiện lần lượt (`replay.question.hanging-piece`, `habit.opponent-wants`), (`replay.question.missed-capture`, `habit.check-capture-threat`), (`replay.question.missed-mate`, `habit.check-capture-threat`); trong `autoplay` và `paused` chưa hiện gì.
 26. **[Unit]** **GIVEN** `exercise` có khóa gợi ý thói quen `k1`, **THEN** hiện `k1` thay cho bảng; **GIVEN** bài không có khóa nào, **THEN** không hiện câu hỏi hay thói quen và phiên vẫn chạy đủ.
-27. **[Build]** **GIVEN** bảng câu hỏi/thói quen trỏ tới khóa i18n không tồn tại, **WHEN** chạy build, **THEN** build thất bại và báo khóa đó. **[Unit]** **GIVEN** khóa thiếu lúc chạy, **THEN** không hiện khóa thô, ẩn câu hỏi và thói quen, ghi log `missing-i18n-key`, phiên vẫn chạy.
-28. **[Unit]** **GIVEN** `allowRetry = true` và `finished`, **WHEN** "Thử lại", **THEN** gửi `retry-requested` (`reason = learner`, `shown = true`) kèm `source`, `m`, `fen`, `moves`, ván và bài tập không bị đổi; **WHEN** "Xong", **THEN** gửi `dismissed` (`reason = learner`, `shown = true`) kèm `themes` (nếu có); **WHEN** hệ gọi hủy, **THEN** dừng tại khung hiện tại và gửi `cancelled` (`reason = caller`); mỗi lần chỉ gửi đúng một sự kiện, và sau đó hệ về `idle`.
+27. **[Build]** **GIVEN** bảng câu hỏi/thói quen trỏ tới khóa i18n không tồn tại, hoặc thiếu một khóa giao diện (`replay.control.*`, `replay.progress`, `replay.caption.your-move`), **WHEN** chạy build, **THEN** build thất bại và báo khóa đó. **[Unit]** **GIVEN** khóa thiếu lúc chạy, **THEN** không hiện khóa thô, ẩn câu hỏi và thói quen, ghi log `missing-i18n-key`, phiên vẫn chạy; **GIVEN** khóa giao diện thiếu lúc chạy, **THEN** không hiện khóa thô, dòng chú thích khung 0 và chỉ báo vị trí bị ẩn, điều khiển giữ biểu tượng, ghi log, phiên vẫn chạy.
+28. **[Unit]** **GIVEN** `allowRetry = true` và `finished`, **WHEN** "Thử lại", **THEN** gửi `retry-requested` (`reason = learner`, `shown = true`) kèm `source`, `m`, `fen`, ván và bài tập không bị đổi; **WHEN** "Xong", **THEN** gửi `dismissed` (`reason = learner`, `shown = true`) kèm `themes` (nếu có); **WHEN** hệ gọi hủy, **THEN** dừng tại khung hiện tại và gửi `cancelled` (`reason = caller`); mỗi lần chỉ gửi đúng một sự kiện, và sau đó hệ về `idle`.
 29. **[Unit]** **GIVEN** phiên mở từ kết quả có `S_before`, `S_after`, `loss`, **WHEN** tạo dữ liệu cho Bàn cờ và giao diện, **THEN** không có trường điểm engine (`cp`, `mate`, `loss`) nào trong đó.
 
 **Engine, `consequence_visible`, độ bền (Core Rules 9–11; F2; Edge Cases)**
 
 30. **[Unit]** **GIVEN** nguồn `coached-move` hoặc `post-game`, **WHEN** phiên chạy qua mọi trạng thái, **THEN** engine giả nhận 0 yêu cầu.
-31. **[Unit]** **GIVEN** `exercise` V1 không có `refutation`, **WHEN** mở phiên, **THEN** có đúng 1 yêu cầu `analyse`: k = 1, owner `consequence-replay`, vị trí sau `f3g5` kèm `moves`.
+31. **[Unit]** **GIVEN** `exercise` V1 không có `refutation`, **WHEN** mở phiên, **THEN** có đúng 1 yêu cầu `analyse`: k = 1, owner `consequence-replay`, vị trí sau `f3g5` (FEN `4k3/8/7p/6N1/8/8/8/4K3 b - - 1 1`), **không có** `moves`.
 32. **[Unit]** **GIVEN** engine giả trả `r = h6g5`, `pv[1] = e1d2` ở V1, **THEN** `visible = true`, phiên `autoplay`; **GIVEN** V3 với `r = d6e5` (`Δmat = 0`), **THEN** `visible = false`, phiên `nothing-to-show`, gửi `dismissed` (`reason = nothing-to-show`, `shown = false`), không phát khung nào; **GIVEN** V4 với `r = e8e1#` (`Δmat = 0`), **THEN** `visible = true`.
 33. **[Unit]** **GIVEN** `consequence_material_min = 1`, **WHEN** `Δmat = −1`, **THEN** `visible = true`; **WHEN** `Δmat = 0`, **THEN** `false`. **[Build]** **GIVEN** `consequence_material_min = 0`, **THEN** build thất bại.
 34. **[Unit]** **GIVEN** engine trả `engine-unavailable`, **THEN** gửi `dismissed` (`reason = unavailable`, `shown = false`), không phát khung nào, engine giả vẫn chỉ nhận 1 yêu cầu (không thử lại); **GIVEN** kết quả `truncated` có điểm ở độ sâu 8, **THEN** dùng bình thường; ở độ sâu 7 hoặc `score = null`, **THEN** `dismissed` với `reason = unavailable`.
@@ -840,7 +872,7 @@ chess.js 1.4.0.
 
 **Ràng buộc dữ liệu (F3, Hằng số)**
 
-38. **[Build]** **GIVEN** `replay_max_plies = 2`, **THEN** build thất bại (< 3); **GIVEN** `replay_max_plies = 8`, `ply_delay_ms = 2000`, `start_pause_ms = 2000` (18 000 > 6000), **THEN** thất bại và báo ba hằng số; **GIVEN** giá trị mặc định (4 × 1000 + 600 = 4600 ≤ 6000), **THEN** build qua; **GIVEN** mặc định nhưng `replay_max_plies = 5` (5600 ≤ 6000), **THEN** build qua; **GIVEN** `replay_max_plies = 6` (6600 > 6000), **THEN** build thất bại; **GIVEN** `view_anim_ms` = 600, **WHEN** `ply_delay_ms` = 599, **THEN** build thất bại (`ply_delay_ms < view_anim_ms`); với 600 thì qua.
+38. **[Build]** **GIVEN** `replay_max_plies = 2`, **THEN** build thất bại (< 3); **GIVEN** `replay_max_plies = 8`, `ply_delay_ms = 2000`, `start_pause_ms = 2000` (18 000 > 6000), **THEN** thất bại và báo bốn hằng số (`replay_max_plies`, `ply_delay_ms`, `start_pause_ms`, `auto_play_max_ms`); **GIVEN** giá trị mặc định (4 × 1000 + 600 = 4600 ≤ 6000), **THEN** build qua; **GIVEN** mặc định nhưng `replay_max_plies = 5` (5600 ≤ 6000), **THEN** build qua; **GIVEN** `replay_max_plies = 6` (6600 > 6000), **THEN** build thất bại; **GIVEN** `view_anim_ms` = 600, **WHEN** `ply_delay_ms` = 599, **THEN** build thất bại (`ply_delay_ms < view_anim_ms`); với 600 thì qua.
 
 **Tích hợp, hình ảnh và chất lượng**
 
@@ -875,11 +907,16 @@ chess.js 1.4.0.
 
 **Bổ sung sau rà lại lần bốn 2026-12-04**
 
-57. **[Unit]** **GIVEN** một yêu cầu `exercise` thiếu lần lượt (a) `fen`, (b) `moves`, (c) `author_line`, **hoặc** một yêu cầu `coached-move` / `post-game` thiếu (d) `result`, **WHEN** mở phiên, **THEN** cả bốn lần đều `invalid-request`, trạng thái ở lại `idle`, engine giả nhận 0 yêu cầu; **GIVEN** `exercise` có `moves = []`, `author_line = []` và không có `habit_hint_keys`, **THEN** được nhận (đi đường Stockfish, không hiện thói quen); **GIVEN** `exercise` V1 chỉ có `fen` (bên đi là Trắng), **THEN** màu của người học dùng cho `Δmat` là Trắng, không cần trường màu.
+57. **[Unit]** **GIVEN** một yêu cầu `exercise` thiếu lần lượt (a) `fen`, (b) `author_line`, **hoặc** một yêu cầu `coached-move` / `post-game` thiếu (c) `result`, **WHEN** mở phiên, **THEN** cả ba lần đều `invalid-request`, trạng thái ở lại `idle`, engine giả nhận 0 yêu cầu; **GIVEN** `exercise` có `author_line = []` và không có `habit_hint_keys`, **THEN** được nhận (đi đường Stockfish, không hiện thói quen); **GIVEN** `exercise` V1 chỉ có `fen` (bên đi là Trắng), **THEN** màu của người học dùng cho `Δmat` là Trắng, không cần trường màu.
 58. **[Unit]** **GIVEN** V1 ở khung cuối `finished`, **THEN** Phát, tiến một nửa nước, bỏ qua bị vô hiệu hóa (bấm không có tác dụng, không gửi `showFrame`) còn "phát lại" dùng được; **GIVEN** khung 0, **THEN** lùi và tua về khung 0 bị vô hiệu hóa còn Phát dùng được; **GIVEN** `finished` ở khung 2 (đã tua lùi), **THEN** cả bốn điều khiển ở hai đầu đều dùng được.
 59. **[Unit]** **GIVEN** V1 (`punishment`) và V6 (`missed-capture`), **THEN** dòng `replay.caption.your-move` hiện ở khung 0 của cả hai, **không** hiện ở khung 1 trở đi, và hiện lại khi tua về khung 0 từ khung bất kỳ. **[Visual]** ảnh chụp khung 0 của kiểu `missed-opportunity` giữ ở `production/qa/evidence/` cho thấy dấu trung tính và dòng chữ cùng lúc, không che bàn cờ.
-60. **[Build]** **GIVEN** bảng câu hỏi/thói quen trỏ tới khóa `habit.*` không có trong danh mục thói quen của Giáo trình (khi danh mục đó tồn tại; Open Questions 18), **THEN** build thất bại và báo khóa đó.
+60. **[Build]** *(Blocked: chưa chạy được cho tới khi `curriculum.md` có danh mục thói quen, Open Questions 18; chưa tính là đạt)* **GIVEN** bảng câu hỏi/thói quen trỏ tới khóa `habit.*` không có trong danh mục thói quen của Giáo trình (khi danh mục đó tồn tại; Open Questions 18), **THEN** build thất bại và báo khóa đó.
 61. **[Unit]** **GIVEN** `exercise` V1 với `author_line = [h6h5]` (nước đầu của đối thủ là nước êm, không bắt quân), **THEN** khung 2 tới khung cuối vẫn gửi `threat` trên h6, h5; **GIVEN** cùng nước đó đi theo đường Stockfish (không có `refutation`) và không thỏa `consequence_visible`, **THEN** `nothing-to-show` (chỉ dòng Stockfish bị lọc).
+
+**Bổ sung sau rà lại lần năm 2026-12-04**
+
+62. **[Unit]** **GIVEN** `exercise` V1 không có `refutation`, `m = f3g5`, **WHEN** mở phiên, **THEN** FEN của khung 0 **bằng đúng** `fen` của yêu cầu; Luật cờ giả nhận đúng 1 lệnh tạo ván với FEN = `fen` và chế độ hòa `auto`, và không nhận danh sách nước đi trước; yêu cầu `analyse` gửi cho engine giả có FEN `4k3/8/7p/6N1/8/8/8/4K3 b - - 1 1` (vị trí sau `f3g5`) và **không có** trường `moves`; màu của người học (Trắng) suy từ `fen`.
+63. **[Unit]** (Bàn cờ giả ghi lại lệnh mở phiên và `showFrame`) **GIVEN** `exercise` V1 không có `refutation`, engine giả trả lời ở 2000 ms, **THEN** từ 0 tới 2000 ms Bàn cờ giả nhận **0** lệnh; khi khung 0 sẵn sàng, nhận đúng 1 lệnh mở phiên `view` với `orientation` = Trắng và vị trí đầu = khung 0 (`instant`); với một FEN Đen đi, `orientation` = Đen. **GIVEN** người học đóng ở 1000 ms, **THEN** Bàn cờ giả vẫn nhận 0 lệnh (không có phiên nào để đóng) và gửi `dismissed` (`reason = learner`, `shown = false`).
 
 **Không tự động hóa được** (đã chuyển sang [Playtest] hoặc Open Questions): "nhịp đủ chậm
 để thấy" (AC 44); quân đã bị treo từ trước `m` ở bài tập; tạm dừng bot và đồng hồ trong
@@ -910,5 +947,7 @@ dụng bằng lens của vai này ở Lean mode.*
 | 16 | Chú thích của tác giả trên `refutation` (vai trò theo từng nửa nước): **đã cắt khỏi MVP 2026-12-04** vì hình dạng `refutations` của Giáo trình (Core Rules 7) chỉ có `turn`, `move`, `line`; thêm lại cần mở rộng Giáo trình | Chủ dự án, sau chơi thử | Sau MVP |
 | 17 | Bàn cờ: thêm AC cho `instant` với `lastMove` không khớp FEN (khung 0 gửi `m` trên vị trí chưa đi `m`) để bàn không ghi log thừa | Lần rà lại GDD Bàn cờ | Khi rà lại Bàn cờ |
 | 18 | Danh mục thói quen có tên (`habit.*`) thuộc Giáo trình (quyết 2026-12-04, Core Rules 7), nhưng `curriculum.md` chưa có danh mục này: cần thêm vào Giáo trình (Core Rules 6, build kiểm khóa) rồi đóng AC 60 | Chủ dự án duyệt thay đổi sang `curriculum.md` | Trước khi viết GDD Trình chạy bài học |
+| 19 | Yêu cầu Stockfish của `exercise` không có `refutation` gửi FEN `P_after` **không kèm `moves`** (Core Rules 9) vì yêu cầu không mang lịch sử; engine không thấy lặp vị trí trước `fen`. ~~`stockfish-integration.md` còn ghi "kèm `moves`"~~ **Đã đồng bộ 2026-12-04** (Interactions, Dependencies) | Chơi thử nếu bài tập có lặp vị trí | Sau lần chơi thử đầu |
+| 20 | Bản sao dựng từ `fen` (chế độ hòa `auto`, không lịch sử): với `coached-move` và `post-game` hệ gọi có ván thật với lịch sử đầy đủ, nhưng hệ này không đếm lặp vị trí trước `fen`. Hậu quả nhỏ (dòng chỉ 2–4 nửa nước). Nếu chơi thử thấy sai, đổi sang để hệ gọi truyền đối tượng `game` (sao chép theo Luật cờ Core Rule 4) | Chơi thử MVP; GDD Đấu với AI, Phân tích sau ván | Khi viết các GDD đó |
 
 *`producer` không được tham vấn: Lean mode.*

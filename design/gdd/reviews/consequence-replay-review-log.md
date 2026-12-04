@@ -113,3 +113,31 @@ Reviewed-Content-Hash: design/gdd/stockfish-integration.md 78661da3082ba161fbc2a
 Reviewed-Content-Hash: design/gdd/chess-rules.md df853efe8312938dca05aa56f4df0cfca78a8b9d
 Reviewed-Content-Hash: design/gdd/game-concept.md 529924926db19ba939f093d00f3ae7b0fced71d5
 Reviewed-Content-Hash: design/gdd/systems-index.md 5cf8ebe50f184dd124261248b092d4b5e3a25722
+
+## Review — 2026-12-04 (fifth) — Verdict: NEEDS REVISION
+Review mode: lean · Workflow: standard
+Scope signal: L
+Specialists: none (lean)
+Blocking items: 2 | Recommended: 6
+Summary: Full re-review after the fourth revision (request schema blocker resolved; registry values match, 0 conflicts across 66 lines). Two new blockers at contract edges: the copy was said to be built from fen + history although Luật cờ has no operation taking (FEN + prior moves) and AC 62 forbids re-applying history, with the copy draw mode unspecified; and stockfish-integration.md still said this system sends moves. Revised the same day after user decisions; a fresh-session re-review is needed.
+Prior verdict resolved: Yes (1/1 blocker). Note: the GDD status line mentions an earlier review of fen/moves semantics that has no log entry.
+Findings:
+- [BLOCKING] Core Rules 1, 4, 9 / AC 62 / chess-rules Core Rules 1, 4: copy built from fen+history is undefined and self-contradictory; draw mode unspecified -> revised: history removed from the request, copy created from fen with draw mode auto fixed, OQ 20
+- [BLOCKING] Dependencies / stockfish-integration.md Interactions 138, Dependencies 338: still said "kèm moves" -> revised: both lines now "không kèm moves", OQ 19 closed
+- [RECOMMENDED] Core Rule 7 / AC 60 / OQ 18: habit catalog assigned to Curriculum which has none; AC 60 blocked -> left open by user decision
+- [RECOMMENDED] Core Rule 2: validation order for multi-fault requests undefined -> revised: gameMode first, then schema and pair, then result
+- [RECOMMENDED] F1 Output Range: exercise+Stockfish range and author-line lower bound missing -> revised
+- [RECOMMENDED] Core Rule 5 / AC 18: "tới khung cuối = T_auto" only true for autoplay -> revised: manual step or skip enters finished immediately
+- [RECOMMENDED] AC 38: "ba hằng số" but the build gate has four -> revised
+- [RECOMMENDED] Review log: no entry for the review mentioned in the status line -> noted here, not reconstructable
+- [NICE] Document is ~98 KB (whole-file read refused by hook); consider moving Acceptance Criteria to its own file -> declined 2026-12-04 (user decision): Acceptance Criteria are ~13% of the file, so the rest stays well over the 40 KB whole-read limit; /create-stories extracts ACs from the GDD's own "Acceptance Criteria" section (md-section.sh), so a pointer would yield stories without ACs; section-by-section reads are the intended workflow (coordination rule 6)
+Note: the target document hash is deliberately NOT stamped. It was revised after this review, so the next check must read it as changed and run a full re-review. The stockfish-integration.md hash below is the post-edit hash (two lines changed on 2026-12-04).
+Reviewed-Content-Hash: design/registry/entities.yaml 9604e314120a0087b9239cac3637f3452d910077
+Reviewed-Content-Hash: .claude/skills/design-review/SKILL.md 4dcc8b81162613c757144532f1b72708ab3ba27f
+Reviewed-Content-Hash: design/gdd/interactive-board.md ea5f0aafc48fda2c6da7e540375d37e0e0a7166b
+Reviewed-Content-Hash: design/gdd/mistake-detection.md 36bbfa363296abe6434fdb868f599e90c4b8a364
+Reviewed-Content-Hash: design/gdd/curriculum.md 2d376467faa59e1f239624fb6eb0bdda7238d758
+Reviewed-Content-Hash: design/gdd/stockfish-integration.md a07ca19eed5ea61b9a83b0965b649dd864d32708
+Reviewed-Content-Hash: design/gdd/chess-rules.md df853efe8312938dca05aa56f4df0cfca78a8b9d
+Reviewed-Content-Hash: design/gdd/game-concept.md 529924926db19ba939f093d00f3ae7b0fced71d5
+Reviewed-Content-Hash: design/gdd/systems-index.md 5cf8ebe50f184dd124261248b092d4b5e3a25722
