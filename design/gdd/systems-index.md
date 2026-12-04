@@ -2,7 +2,7 @@
 
 > **Status**: Draft
 > **Created**: 2026-11-30
-> **Last Updated**: 2026-12-03
+> **Last Updated**: 2026-12-04
 > **Source Concept**: design/gdd/game-concept.md
 
 ---
@@ -50,10 +50,10 @@ khả năng tiếp cận màu nằm trong Bàn cờ; hai chế độ đấu nằ
 
 | # | System Name | Category | Priority | Status | Design Doc | Depends On |
 |---|-------------|----------|----------|--------|------------|------------|
-| 1 | Luật cờ | Core | MVP | In Review | design/gdd/chess-rules.md | — |
-| 2 | Tích hợp Stockfish | Core | MVP | Designed | design/gdd/stockfish-integration.md | Luật cờ |
-| 3 | Bàn cờ tương tác (inferred) | UI | MVP | Not Started | — | Luật cờ |
-| 4 | Giáo trình & dữ liệu bài học | Progression | MVP | Designed | design/gdd/curriculum.md | Luật cờ, i18n, Tích hợp Stockfish (mềm) |
+| 1 | Luật cờ | Core | MVP | Approved | design/gdd/chess-rules.md | — |
+| 2 | Tích hợp Stockfish | Core | MVP | Approved | design/gdd/stockfish-integration.md | Luật cờ |
+| 3 | Bàn cờ tương tác (inferred) | UI | MVP | In Review | design/gdd/interactive-board.md | Luật cờ, Giáo trình (mềm — từ vựng vai trò) |
+| 4 | Giáo trình & dữ liệu bài học | Progression | MVP | In Review | design/gdd/curriculum.md | Luật cờ, i18n, Tích hợp Stockfish (mềm) |
 | 5 | Phát hiện chủ đề lỗi | Gameplay | MVP | In Review | design/gdd/mistake-detection.md | Luật cờ, Tích hợp Stockfish, Giáo trình |
 | 6 | Xem hậu quả & tua lại | Gameplay | MVP | In Review | design/gdd/consequence-replay.md | Luật cờ, Tích hợp Stockfish (mềm), Bàn cờ, Phát hiện lỗi, Giáo trình (mềm — refutations) |
 | 7 | Trình chạy bài học | Gameplay | MVP | Not Started | — | Bàn cờ, Giáo trình, Xem hậu quả |
@@ -117,7 +117,7 @@ khả năng tiếp cận màu nằm trong Bàn cờ; hai chế độ đấu nằ
 
 ### Core Layer (depends on foundation)
 
-1. Bàn cờ tương tác — depends on: Luật cờ
+1. Bàn cờ tương tác — depends on: Luật cờ, Giáo trình (mềm — từ vựng vai trò `threat`/`safe`/`idea`)
 2. Giáo trình & dữ liệu bài học — depends on: Luật cờ, i18n, Tích hợp Stockfish (mềm — tên mức sức mạnh)
 
 ### Feature Layer (depends on core)
@@ -214,10 +214,10 @@ Effort: S = 1 phiên, M = 2–3 phiên, L = 4+ phiên (ước lượng thô).
 | Metric | Count |
 |--------|-------|
 | Total systems identified | 25 |
-| Design docs started | 5 |
+| Design docs started | 6 |
 | Design docs reviewed | 1 |
-| Design docs approved | 0 |
-| MVP systems designed | 5/15 |
+| Design docs approved | 1 |
+| MVP systems designed | 6/15 |
 | Vertical Slice systems designed | 0/4 |
 
 ---
@@ -231,3 +231,5 @@ Effort: S = 1 phiên, M = 2–3 phiên, L = 4+ phiên (ước lượng thô).
 - [ ] Validate the highest-risk systems with `/vertical-slice` before committing to Production
 
 > **UX Flag — Xem hậu quả & tua lại (#6):** hệ có giao diện riêng (thanh điều khiển, hộp câu hỏi, trạng thái chờ). Ở Pre-Production chạy `/ux-design` cho thành phần này trước khi viết epic.
+
+> **UX Flag — Bàn cờ tương tác (#3):** thành phần dùng chung có giao diện (bàn, bộ chọn quân phong, lớp chú thích, khả năng tiếp cận bằng bàn phím và trình đọc màn hình chưa quyết). Ở Pre-Production chạy `/ux-design` cho thành phần này trước khi viết epic.

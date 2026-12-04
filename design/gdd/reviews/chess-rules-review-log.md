@@ -51,3 +51,30 @@ Reviewed-Content-Hash: design/gdd/systems-index.md 10ae51b57139ba787ec1b1f86921e
 Reviewed-Content-Hash: design/gdd/mistake-detection.md 36bbfa363296abe6434fdb868f599e90c4b8a364
 Reviewed-Content-Hash: design/gdd/stockfish-integration.md b05e46f6ef1034555685978288c35a817384848f
 Reviewed-Content-Hash: design/gdd/consequence-replay.md de2bbc5b9eba1555beba088ca67ffefd9fe8f7a7
+
+## Review — 2026-12-04 — Verdict: APPROVED
+Review mode: lean · Workflow: standard
+Scope signal: M
+Specialists: none (lean)
+Blocking items: 0 | Recommended: 7
+Summary: Third full review. All blockers and recommended items from 2026-12-02 and 2026-12-03 are resolved in the file. Re-ran library-dependent positions on chess.js 1.4.0 (AC 13, AC 41 threefold at half-move 100, en-passant move flags) and hand-traced about 15 other AC positions; all match. Remaining items are contract clarifications with the new Interactive Board GDD and housekeeping, none blocking. 14 ACs about wrapper logic are still unrun because no code exists yet.
+Prior verdict resolved: Yes (2 blockers from 2026-12-03 addressed; no new blockers)
+Findings:
+- [RECOMMENDED] Core Rules 10 / rejection codes: free-move FEN with both kings gives `fen-king-count` per the table but `free-opponent-king` per Edge Cases; pick one and add an AC
+- [RECOMMENDED] Core Rules 3 / Interactions: legal-move query does not say it returns a capture flag (en passant target square is empty), and there is no "king square of side X" query; interactive-board needs both (`checkSquare`)
+- [RECOMMENDED] Cross-document: interactive-board.md line 175 says a side with no legal moves in free-move goes `ended`; chess-rules says free-move never ends (fix in the Board GDD)
+- [RECOMMENDED] Core Rules 4: chess.js 1.4.0 has no `clone()`; a history-carrying copy means replaying all moves, which counts against the 50 ms budget in mistake-detection.md (note in ADR, measure)
+- [RECOMMENDED] Dependencies / Cross-References: "other systems have no GDD yet" and the systems-index row in Cross-References are stale
+- [RECOMMENDED] Acceptance Criteria / Core Rules 6: no AC for `agreement`; `drawClaimable` in `auto` unstated; no repetition history before a FEN start
+- [RECOMMENDED] Acceptance Criteria: 14 ACs marked not-run are wrapper logic with no code yet, so they are unverified, not passed
+- [NICE-TO-HAVE] Register the 4 draw constants; FEN piece-count sanity check; optional Player Fantasy line (open from before)
+Reviewed-Content-Hash: design/gdd/chess-rules.md df853efe8312938dca05aa56f4df0cfca78a8b9d
+Reviewed-Content-Hash: design/registry/entities.yaml 406ca58e64ee050fc72e2f6dc40c61c4840f463b
+Reviewed-Content-Hash: .claude/skills/design-review/SKILL.md 4dcc8b81162613c757144532f1b72708ab3ba27f
+Reviewed-Content-Hash: design/gdd/curriculum.md d5d913c1138f33e03683acde84ffbba07c30dbe4
+Reviewed-Content-Hash: design/gdd/game-concept.md 529924926db19ba939f093d00f3ae7b0fced71d5
+Reviewed-Content-Hash: design/gdd/systems-index.md 14ca6bd8c902ed45242dd5090a9b8bf2778906b2
+Reviewed-Content-Hash: design/gdd/mistake-detection.md 36bbfa363296abe6434fdb868f599e90c4b8a364
+Reviewed-Content-Hash: design/gdd/stockfish-integration.md 78661da3082ba161fbc2a8923c020299e6b36a5b
+Reviewed-Content-Hash: design/gdd/consequence-replay.md f456f4b2a083c67ee48f46ef302a3a4f1df7f0f0
+Reviewed-Content-Hash: design/gdd/interactive-board.md 518159f614166120fb0dcfb3c06db3c13403f1ad

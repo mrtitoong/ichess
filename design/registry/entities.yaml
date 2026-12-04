@@ -54,7 +54,7 @@
 #   in any other shape is reported as unsupported layout, with its number.
 
 version: 1
-last_updated: "2026-12-03"
+last_updated: "2026-12-04"
 
 # ─── ENTITIES ────────────────────────────────────────────────────────────────
 # Named game-world objects: enemies, NPCs, characters, factions, bosses.
@@ -192,6 +192,24 @@ formulas:
     notes: "Range without promotion; promotion may exceed it and is not clamped. Expected readers: error-theme detection, post-game analysis."
     added: 2026-11-30
     revised: ""
+  - name: move_anim
+    status: active
+    source: design/gdd/interactive-board.md
+    referenced_by:
+      - design/gdd/interactive-board.md
+      - design/gdd/consequence-replay.md  # replay frames must not overlap: slide <= ply_delay_ms
+    variables:
+      - d
+      - anim_base_ms
+      - anim_per_square_ms
+      - anim_max_ms
+      - view_anim_ms
+      - return_anim_ms
+    output_range: [0, 1000]
+    expression: "play: min(anim_base_ms + anim_per_square_ms * d, anim_max_ms); view: view_anim_ms; wrong-drop return: return_anim_ms (constant)"
+    notes: "Output in ms. Build gate: anim_max_ms and view_anim_ms must be <= ply_delay_ms (1000); return_anim_ms <= anim_max_ms. Default play range 190 (d=1) to 400 (only d=7 reaches the cap; d=6 is 390), view 600, return 150. All values are author estimates pending playtest."
+    added: 2026-12-04
+    revised: 2026-12-04
 
 # Example:
 #
@@ -367,6 +385,7 @@ constants:
     source: design/gdd/consequence-replay.md
     referenced_by:
       - design/gdd/consequence-replay.md
+      - design/gdd/interactive-board.md  # slide time must be <= ply_delay_ms (F2)
     value: 1000
     unit: ms
     added: 2026-12-03
@@ -379,6 +398,100 @@ constants:
     value: 6000
     unit: ms
     added: 2026-12-03
+    revised: ""
+  - name: analysis_depth
+    status: active
+    source: design/gdd/stockfish-integration.md
+    referenced_by:
+      - design/gdd/stockfish-integration.md
+      - design/gdd/mistake-detection.md  # verdict_min_depth must stay <= analysis_depth
+    value: 14
+    unit: plies
+    added: 2026-12-04
+    revised: ""
+  - name: analysis_time_cap_ms
+    status: active
+    source: design/gdd/stockfish-integration.md
+    referenced_by:
+      - design/gdd/stockfish-integration.md
+      - design/gdd/mistake-detection.md
+    value: 1500
+    unit: ms
+    added: 2026-12-04
+    revised: ""
+  - name: play_time_cap_ms
+    status: active
+    source: design/gdd/stockfish-integration.md
+    referenced_by:
+      - design/gdd/stockfish-integration.md
+    value: 1500
+    unit: ms
+    added: 2026-12-04
+    revised: ""
+  - name: anim_base_ms
+    status: active
+    source: design/gdd/interactive-board.md
+    referenced_by:
+      - design/gdd/interactive-board.md
+    value: 150
+    unit: ms
+    added: 2026-12-04
+    revised: ""
+  - name: anim_per_square_ms
+    status: active
+    source: design/gdd/interactive-board.md
+    referenced_by:
+      - design/gdd/interactive-board.md
+    value: 40
+    unit: ms
+    added: 2026-12-04
+    revised: ""
+  - name: anim_max_ms
+    status: active
+    source: design/gdd/interactive-board.md
+    referenced_by:
+      - design/gdd/interactive-board.md
+      - design/gdd/consequence-replay.md
+    value: 400
+    unit: ms
+    added: 2026-12-04
+    revised: ""
+  - name: view_anim_ms
+    status: active
+    source: design/gdd/interactive-board.md
+    referenced_by:
+      - design/gdd/interactive-board.md
+      - design/gdd/consequence-replay.md
+    value: 600
+    unit: ms
+    added: 2026-12-04
+    revised: ""
+  - name: drag_threshold_min_px
+    status: active
+    source: design/gdd/interactive-board.md
+    referenced_by:
+      - design/gdd/interactive-board.md
+    value: 4
+    unit: px
+    added: 2026-12-04
+    revised: ""
+  - name: drag_ratio
+    status: active
+    source: design/gdd/interactive-board.md
+    referenced_by:
+      - design/gdd/interactive-board.md
+    value: 0.15
+    unit: ratio of cell side
+    added: 2026-12-04
+    revised: ""
+  - name: return_anim_ms
+    status: active
+    source: design/gdd/interactive-board.md
+    referenced_by:
+      - design/gdd/interactive-board.md
+    value: 150
+    unit: ms
+    added: 2026-12-04
     revised: ""
 
 # Example:

@@ -1,6 +1,6 @@
 # Luật cờ
 
-> **Status**: In Review (revised after /design-review 2026-12-03, second pass: 2 blockers resolved; awaiting re-review)
+> **Status**: Approved (design review 2026-12-04, lean, third pass: 0 blockers, 7 recommended open)
 > **Creative Director Review (CD-GDD-ALIGN)**: skipped — Lean mode
 > **Author**: mrtitoong + Claude
 > **Last Updated**: 2026-12-03

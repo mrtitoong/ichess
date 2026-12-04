@@ -1,8 +1,8 @@
 # Giáo trình & dữ liệu bài học (Curriculum)
 
-> **Status**: In Design
+> **Status**: In Review (revised after /design-review 2026-12-04: 2 blockers resolved; awaiting re-review)
 > **Author**: mrtitoong + Claude
-> **Last Updated**: 2026-12-02
+> **Last Updated**: 2026-12-04
 > **Last Verified**: 2026-11-30
 > **Implements Pillar**: 3 — Lộ trình là xương sống; 2 — Mọi lỗi có đường về bài học
 
@@ -110,9 +110,22 @@ bậc 1, khoảng 6–8 bài. Cấu trúc dữ liệu phải đủ để mở r�
      mục tiêu thì kịch bản không có nước đáp cho nó. Lối tắt này **chỉ áp dụng cho
      mục tiêu tức thời** (quy tắc 8). Mục tiêu `material-gain` cần nước đáp của đối
      thủ mà kịch bản không có cho nước ngoài danh sách, nên nước đó luôn tính sai.
-     Có thể thêm `refutations`:
-     nước trừng phạt do tác giả soạn cho các nước sai hay gặp. Nước sai không có
-     trong đó thì hệ Xem hậu quả hỏi Stockfish.
+     Có thể thêm `refutations` (**chỉ dạng `find-move`**): nước trừng phạt do tác
+     giả soạn cho các nước sai hay gặp. Nước sai không có trong đó thì hệ Xem hậu
+     quả hỏi Stockfish. **Hình dạng (hợp đồng với `consequence-replay.md`, nơi dòng
+     này là `author_line`):** mỗi mục có khóa là cặp (`turn`, `move`) và giá trị là
+     `line`:
+     - `turn`: số thứ tự lượt của người học trong `line` của bài tập (bắt đầu từ 1).
+       Cần vì cùng một nước sai có thể xuất hiện ở nhiều lượt với hậu quả khác nhau.
+     - `move`: nước sai, UCI viết thường. **Không được nằm trong danh sách nước chấp
+       nhận của lượt đó**, và không được là nước hoàn thành ngay mục tiêu (nước đó
+       đã tính đúng theo lối tắt ở trên, không còn là nước sai).
+     - `line`: danh sách UCI **bắt đầu từ vị trí sau `move`** (nước đáp đầu tiên là
+       của đối thủ), gồm 1 nước trở lên. `line` rỗng bị từ chối khi build; muốn dùng
+       Stockfish thì bỏ hẳn mục đó.
+     - Mọi nước trong `line` phải hợp lệ khi áp tuần tự lên một bản sao ván (Luật
+       cờ); xem quy tắc 10. Giáo trình **không** đánh giá `line` có đủ thuyết phục
+       hay không, đó là việc duyệt của tác giả.
    - **`select-square` (chọn ô/quân):** có câu hỏi và tập ô đúng. `selectMode` là
      `one` (chọn một ô đúng là đủ) hoặc `all` (phải chọn đủ mọi ô đúng, không chọn
      thừa).
@@ -182,6 +195,10 @@ bậc 1, khoảng 6–8 bài. Cấu trúc dữ liệu phải đủ để mở r�
     - Trường không thuộc dạng bài tập (ví dụ `find-move` khai báo `maxMoves`), hoặc
       thiếu trường bắt buộc của dạng đó (bảng "Trường theo dạng", quy tắc 7).
     - Nước đi không hợp lệ.
+    - Một mục `refutations` vi phạm hợp đồng ở quy tắc 7: `line` rỗng; một nước
+      trong `line` không hợp lệ khi áp tuần tự lên bản sao ván sau `move`; `move`
+      nằm trong danh sách chấp nhận của lượt đó hoặc hoàn thành ngay mục tiêu;
+      `turn` ngoài khoảng số lượt trong `line`; hoặc bài tập không phải `find-move`.
     - Bài `play-to-goal` có tên mức sức mạnh không có trong bảng mức của
       `stockfish-integration.md` (Formulas). Lý do: lúc chạy, tên lạ làm hệ Stockfish
       trả `unknown-level` và bài không chơi được.
@@ -232,6 +249,15 @@ bậc 1, khoảng 6–8 bài. Cấu trúc dữ liệu phải đủ để mở r�
     máy chạy, và một bài lỡ để `published` sẽ bị khóa vĩnh viễn mà không ai chủ ý.
     Bước `publish` từ chối nếu bài còn cảnh báo build.
 
+    **Tăng `version` chưa `publish` (cổng phát hành).** Tăng `version` kèm đổi đáp
+    án thì build thường vẫn qua và **không** ghi `published-ids` (vẫn chỉ `publish`
+    mới ghi). Trong lúc `version` trong dữ liệu lớn hơn `version` đã ghi, hash không
+    còn bảo vệ bài đó: sửa đáp án tiếp theo ở cùng `version` mới không bị phát hiện.
+    Vì vậy: (a) build thường in **cảnh báo** cho mỗi bài `published` có `version`
+    khác `version` trong `published-ids`; (b) **bản build phát hành thất bại** nếu
+    còn bất kỳ bài nào như vậy. Bản build phát hành là bản dùng để đưa tới người học
+    (cách gọi cụ thể thuộc ADR build).
+
 ### States and Transitions
 
 Giáo trình là dữ liệu tĩnh. Việc một bài bị khóa hay đã mở thuộc về hệ Kiểm tra
@@ -252,7 +278,8 @@ thành thạo. Bản thân bài chỉ có trạng thái nội dung:
 | Tích hợp Stockfish | tham chiếu | Tên mức sức mạnh cho `play-to-goal` | Stockfish |
 | Phát hiện lỗi | ra và vào | Ra: danh mục chủ đề, `material_balance`, giá trị quân. Vào: bảng loại lỗi → chủ đề, đọc lúc build (quy tắc 10) | Giáo trình (danh mục, giá trị quân); Phát hiện lỗi (bảng ánh xạ) |
 | Trình chạy bài học | ra | Bài, các bước intro, bài tập, cách chấm | Giáo trình |
-| Xem hậu quả | ra | `refutations` do tác giả soạn | Giáo trình |
+| Xem hậu quả | ra | `refutations` do tác giả soạn (hình dạng ở quy tắc 7; dòng của mỗi mục là `author_line`) | Giáo trình |
+| Bàn cờ tương tác | ra | Từ vựng vai trò chú thích (`threat`, `safe`, `idea`); bàn không đọc dữ liệu bài học | Bàn cờ (`interactive-board.md`) |
 | Kiểm tra thành thạo | ra | Thứ tự bài, `checkExercises`, `version` | Giáo trình |
 | Phân tích sau ván | ra | Tra cứu chủ đề → bài (quy tắc 5) | Giáo trình |
 | Bản đồ thành thạo *(VS)* | ra | Danh mục chủ đề, các bậc | Giáo trình |
@@ -317,6 +344,12 @@ vừa đủ.
 **Example:** cân bằng bắt đầu 0, n = 3. Hậu ăn Mã đang được bảo vệ, đối thủ ăn lại
 Hậu → +3 − 9 = −6 → **chưa đạt**. Ăn Mã không được bảo vệ, đối thủ đi nước khác →
 +3 → **đạt**.
+**Phong cấp có tính.** Phong cấp thay một Tốt bằng quân mạnh hơn nên làm
+`material_balance` tăng (Tốt → Hậu: +9 − 1 = **+8**), và mức tăng đó **được tính** vào
+`material-gain`, không cần bắt quân. Không có logic loại trừ riêng. Hệ quả cho tác
+giả: bài `material-gain` mà người học có Tốt sắp phong cấp sẽ đạt bằng cách phong cấp;
+nếu không muốn vậy thì đổi vị trí hoặc dùng mục tiêu khác. Build không phát hiện được
+trường hợp này, tác giả duyệt khi xuất bản (như gợi ý lộ đáp án).
 
 ### 3. Số bài tập hợp lệ (kiểm tra lúc build)
 
@@ -468,10 +501,11 @@ khó cần ~16 nước.
 | Phân tích sau ván | Cứng | Tra cứu chủ đề → bài (quy tắc 5), cờ `aboveLevel`. Trạng thái khóa lấy riêng từ Kiểm tra thành thạo | MVP |
 | Bản đồ thành thạo | Cứng | Danh mục chủ đề, các bậc | VS |
 | Công cụ soạn bài | Cứng | Ghi file đúng định dạng, qua kiểm tra lúc build | VS |
+| Bàn cờ tương tác | Mềm | Từ vựng vai trò chú thích (`threat`, `safe`, `idea`) để chọn màu và hình dạng; bàn không đọc dữ liệu bài học (`interactive-board.md`) | MVP |
 | Kho bài tập | Cứng | Dùng chung định dạng bài tập và danh mục chủ đề | Alpha |
 | Bài xếp lớp | Cứng | Danh sách bậc, `checkExercises` | FV |
 
-**Bidirectional:** trong các hệ ở trên, mới có Phát hiện chủ đề lỗi có GDD (`mistake-detection.md`, đã ghi quan hệ). Khi viết từng GDD còn lại, mục
+**Bidirectional:** Luật cờ, Tích hợp Stockfish, Phát hiện chủ đề lỗi, Xem hậu quả & tua lại và Bàn cờ tương tác đã có GDD và đều ghi quan hệ với Giáo trình (kiểm tra 2026-12-04). Khi viết từng GDD còn lại, mục
 Dependencies của nó **phải ghi** quan hệ với Giáo trình.
 
 ## Tuning Knobs
@@ -596,7 +630,7 @@ Loại: **[Unit]** Vitest tự động (Stockfish giả qua dependency injection
 36. **[Build]** **GIVEN** bài `find-move` khai báo `maxMoves`, hoặc bài `play-to-goal` thiếu `maxMoves`, **WHEN** chạy build, **THEN** build thất bại và báo bài tập đó; **GIVEN** `find-move` không có `maxMoves`, **WHEN** người học đi hết các lượt trong `line`, **THEN** bài tập kết thúc.
 37. **[Build]** **GIVEN** bài `free-move` có Vua đối thủ, **WHEN** chạy build, **THEN** build thất bại; **GIVEN** bài `free-move` mà người học không có nước hợp lệ nào ở vị trí đầu, **THEN** build thất bại; **GIVEN** bài `free-move` chỉ có Xe người học và các Tốt mục tiêu (không Vua nào), **THEN** build qua và không bị coi là "ván đã kết thúc".
 38. **[Build]** **GIVEN** bài `find-move` có mục tiêu `material-gain`, lượt cuối có 2 nước chấp nhận nhưng chỉ 1 nước có nước đáp trong `line`, **WHEN** chạy build, **THEN** build thất bại; **GIVEN** cùng tình huống nhưng mục tiêu là `checkmate`, **THEN** build qua.
-39. **[Build]** **GIVEN** bài đã xuất bản, **WHEN** tăng `version` kèm đổi nước trong `line`, **THEN** build qua và cặp `(version, hash)` mới được ghi vào `published-ids`; **WHEN** build chạy lại không đổi gì, **THEN** `published-ids` không đổi.
+39. **[Build]** **GIVEN** bài đã xuất bản, **WHEN** tăng `version` kèm đổi nước trong `line`, **THEN** build thường qua, in cảnh báo `version` khác `published-ids`, và `published-ids` **không** bị ghi; **WHEN** build chạy lại không đổi gì, **THEN** `published-ids` vẫn không đổi (chỉ `publish` mới ghi, xem AC 46).
 
 **Bổ sung sau design-review (lean) 2026-12-02**
 
@@ -608,6 +642,12 @@ Loại: **[Unit]** Vitest tự động (Stockfish giả qua dependency injection
 45. **[Build]** **GIVEN** bài `draft` có khóa i18n thiếu, **WHEN** chạy build, **THEN** build qua và in cảnh báo; **GIVEN** cùng lỗi ở bài `published`, **THEN** build thất bại; **WHEN** chạy bước `publish` cho bài `draft` còn cảnh báo, **THEN** `publish` bị từ chối.
 46. **[Build]** **GIVEN** một bài chưa có trong `published-ids`, **WHEN** chạy build hoặc CI, **THEN** `published-ids` không bị ghi; **WHEN** tác giả chạy `publish` cho bài đó, **THEN** cặp `id → (version, hash)` được thêm; **WHEN** bài chuyển `retired`, **THEN** id vẫn còn trong danh sách.
 47. **[Build]** **GIVEN** bài `play-to-goal` `published` khai báo mức `begginer-2` (không có trong bảng mức của Stockfish), **WHEN** chạy build, **THEN** build thất bại và báo tên mức đó; **WHEN** sửa thành `beginner-2`, **THEN** build qua phần kiểm tra này.
+
+**Bổ sung sau design-review 2026-12-04** (kết quả review đầu tiên có log; sửa 2 blocker)
+
+48. **[Build]** **GIVEN** bài `published` có `version` trong dữ liệu là 2 còn `published-ids` ghi 1, **WHEN** chạy build thường, **THEN** build qua kèm cảnh báo nêu `id` bài; **WHEN** chạy bản build phát hành, **THEN** build thất bại và báo `id` đó; **WHEN** tác giả chạy `publish` rồi chạy lại bản build phát hành, **THEN** qua. **GIVEN** `version` bằng nhau và hash khác, **THEN** cả hai loại build đều thất bại (quy tắc 11).
+49. **[Build]** **GIVEN** bài `find-move` `published` có `refutations` lần lượt: (a) `line` rỗng, (b) một nước không hợp lệ ở nước thứ 2 của `line`, (c) `move` nằm trong danh sách chấp nhận, (d) `turn` = 3 khi bài chỉ có 2 lượt, (e) `move` hoàn thành ngay mục tiêu, **WHEN** chạy build, **THEN** cả 5 đều làm build thất bại và báo bài tập cùng mục `refutations` đó; **GIVEN** cùng 5 lỗi ở bài `draft`, **THEN** build qua và in 5 cảnh báo; **GIVEN** `refutations` hợp lệ trên bài `play-to-goal`, **THEN** build thất bại (chỉ `find-move` có).
+50. **[Unit]** **GIVEN** `play-to-goal` `material-gain(3)`, người học có Tốt ở hàng 7 không bị chặn và không có quân nào để bắt, **WHEN** phong cấp thành Hậu và đối thủ đáp nước khác, **THEN** đạt (+8 ≥ 3; phong cấp được tính, Formulas 2).
 
 **Không tự động hóa được:** gợi ý thói quen không lộ đáp án (quy tắc 6) — mục trong
 checklist duyệt bài.

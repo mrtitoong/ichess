@@ -1,9 +1,9 @@
 # Tích hợp Stockfish
 
-> **Status**: Designed (pending /design-review)
+> **Status**: Approved (re-review 2026-12-04, lean; 7 recommended revisions pending)
 > **Creative Director Review (CD-GDD-ALIGN)**: skipped — Lean mode
 > **Author**: mrtitoong + Claude
-> **Last Updated**: 2026-12-02
+> **Last Updated**: 2026-12-04
 > **Last Verified**: 2026-12-02
 > **Implements Pillar**: Pillar 1 — Hậu quả dạy tốt hơn lời nói (nước trừng phạt); Pillar 5 — Đấu thật là đấu thật (đối thủ AI)
 
@@ -67,12 +67,15 @@ hậu quả hiện ra trên bàn.
 5. **Ngân sách tìm của `analyse`/`evaluate`:** dừng ở độ sâu `analysis_depth`, nhưng
    không quá `analysis_time_cap_ms`. Nếu hết giờ trước khi đạt độ sâu, hệ trả kết
    quả ở độ sâu đã đạt, kèm cờ `truncated = true` để hệ nhận biết kết quả chưa đủ
-   sâu. Trước mỗi yêu cầu, bảng hash được xóa (`ucinewgame`), để **cùng FEN và cùng
+   sâu. `play` dùng `play_time_cap_ms` và cũng không bao giờ thất bại vì hết giờ: xem
+   Edge Cases ("`play` hết giờ"). Trước mỗi yêu cầu, bảng hash được xóa (`ucinewgame`), để **cùng FEN và cùng
    tham số luôn cho cùng kết quả** trên mọi máy chạy đủ sâu.
 6. **Quy ước điểm:** luôn tính theo **góc nhìn của Trắng** (dương là Trắng hơn), đổi
    dấu từ điểm UCI gốc vốn tính theo bên đến lượt. Có hai dạng: `cp` (centipawn)
    hoặc `mate` (số nước đến chiếu hết; dương là Trắng chiếu hết). Mỗi kết quả chỉ
-   mang một trong hai dạng.
+   mang một trong hai dạng. **Riêng `play`:** lớp giảm sức đổi điểm của từng ứng viên
+   về **góc nhìn của bên đến lượt** (đổi dấu nếu Đen đến lượt) trước khi tính `loss`
+   (F2). Kết quả trả cho hệ gọi vẫn theo góc nhìn Trắng.
 7. **Lớp giảm sức (cho `play`):** mỗi mức sức mạnh là một bộ tham số gồm: độ sâu
    tìm, số nước ứng viên `N` (MultiPV), ngưỡng chênh tối đa `maxLossCp` và xác suất
    đi sai `blunderChance`. Engine luôn chạy ở Skill 20: Skill thấp hơn dùng bộ
@@ -98,7 +101,10 @@ hậu quả hiện ra trên bàn.
    `evaluate`, yêu cầu thất bại. Với `play`, hệ lấy ứng viên hợp lệ kế tiếp trong
    cùng danh sách MultiPV (Edge Cases). Hệ **không** bao giờ tìm lại.
 10. **Vị trí đã kết thúc:** nếu FEN không còn nước hợp lệ nào (chiếu hết hoặc hết
-    nước đi), hệ trả kết quả `no-move` ngay mà không hỏi engine.
+    nước đi), hệ trả kết quả `no-move` ngay mà không hỏi engine. Ván hòa theo luật
+    nhưng vẫn còn nước đi (thiếu quân chiếu hết, đồng hồ nửa nước ≥ 100) **không do hệ
+    này xử lý**: Luật cờ báo ván đã kết thúc và hệ gọi không được gửi vị trí đó. Nếu
+    vẫn nhận được, hệ trả `no-move` kèm loại hòa lấy từ Luật cờ, không hỏi engine.
 11. **Tên mức không tồn tại:** `play` với tên mức không có trong bảng mức (Formulas)
     thì trả lỗi `unknown-level` ngay, **không** tự chọn mức thay thế. Việc bắt tên gõ
     nhầm từ trước, lúc build bài học, là của Giáo trình.
@@ -108,14 +114,20 @@ hậu quả hiện ra trên bàn.
 | Trạng thái | Ý nghĩa | Chuyển sang |
 |---|---|---|
 | `unloaded` | Chưa nạp | `loading` khi app mở |
-| `loading` | Đang tải và khởi tạo (đến `uciok`/`readyok`) | `ready` khi thành công; `failed` khi lỗi hoặc quá `engine_load_timeout_ms` |
+| `loading` | Đang tải và khởi tạo lần đầu (đến `uciok`/`readyok`) | `ready` khi thành công; `failed` khi lỗi hoặc quá `engine_load_timeout_ms` |
 | `ready` | Rảnh, hàng đợi rỗng | `searching` khi có yêu cầu |
-| `searching` | Đang chạy một lần tìm | `ready` khi xong và hàng đợi rỗng; `searching` (yêu cầu kế) khi hàng đợi còn; `stopping` khi bị hủy; `failed` khi worker crash |
-| `stopping` | Đã gửi `stop`, chờ `bestmove` (sẽ bị bỏ) | `searching` hoặc `ready` |
-| `failed` | Engine không dùng được | `loading` khi tự khởi động lại (tối đa `engine_restart_max` lần mỗi phiên); quá số lần thì ở lại `failed` |
+| `searching` | Đang chạy một lần tìm | `ready` khi xong và hàng đợi rỗng; `searching` (yêu cầu kế) khi hàng đợi còn; `stopping` khi bị hủy; `restarting` khi worker crash và còn lượt khởi động lại; `failed` khi worker crash và hết lượt |
+| `stopping` | Đã gửi `stop`, chờ `bestmove` (sẽ bị bỏ) | `searching` hoặc `ready`; `restarting` / `failed` nếu worker crash lúc này (như `searching`) |
+| `restarting` | Worker vừa crash, đang tạo worker mới (đến `readyok`) | `ready` khi thành công (hàng đợi giữ nguyên, chạy tiếp); `failed` khi lỗi hoặc quá `engine_load_timeout_ms` |
+| `failed` | Engine không dùng được | Trạng thái cuối trong phiên; không có chuyển đi |
 
-Trong lúc `loading`, yêu cầu vẫn được xếp hàng. Khi vào `failed`, mọi yêu cầu đang
-chờ thất bại với lỗi `engine-unavailable`.
+**Phiên** = một lần tải trang của app. `engine_restart_max` đếm số lần vào `restarting`
+trong một phiên. **Hết giờ nạp lần đầu (`loading`) chuyển thẳng sang `failed`, không
+bao giờ khởi động lại.**
+
+Trong lúc `loading` và `restarting`, yêu cầu vẫn được xếp hàng. Khi vào `failed`, mọi
+yêu cầu đang chờ thất bại với lỗi `engine-unavailable`. Khi crash dẫn tới `restarting`,
+chỉ yêu cầu **đang chạy** thất bại; yêu cầu đang chờ được giữ.
 
 ### Interactions with Other Systems
 
@@ -165,6 +177,11 @@ cmp(c)  = sign(m) × (MATE_CP − |m|)          nếu c là dạng mate m
 loss(i) = cmp(best) − cmp(i)                 (cả hai tính theo góc nhìn bên bot)
 ```
 
+**Bước đổi góc nhìn (bắt buộc trước F2):** điểm engine đã ở góc nhìn Trắng (F1). Với
+`play`, nếu bot cầm Đen thì đổi dấu `cp` và `m` của mọi ứng viên trước khi áp F2. Sau
+bước này ứng viên 1 luôn có `cmp` cao nhất, nên `loss ≥ 0`. Bỏ bước này khiến bot Đen
+có `loss` âm cho mọi ứng viên và đi ngẫu nhiên.
+
 **Variables:**
 | Variable | Type | Range | Source | Description |
 |----------|------|-------|--------|-------------|
@@ -185,9 +202,13 @@ The play_move formula is defined as:
 ```
 N_eff = min(N, số nước hợp lệ)
 C     = { i ∈ 1..N_eff : loss(i) ≤ maxLossCp }      (C luôn chứa i = 1)
-r     = rng()                                       (rng truyền vào, [0,1))
+r     = rng()                                       (lần gọi 1, rng truyền vào, [0,1))
 nước  = r < blunderChance ? uniform(1..N_eff) : uniform(C)
+uniform(S) = S[ floor(rng() × |S|) ]                (lần gọi 2)
 ```
+
+Mỗi lần `play` gọi `rng` **đúng hai lần**, theo thứ tự trên, để test có seed cho cùng
+kết quả ở mọi cách cài đặt.
 
 **Variables:**
 | Variable | Type | Range | Source | Description |
@@ -235,7 +256,7 @@ khoảng 46% số lần. So với Skill 0 có sẵn của Stockfish 19 (đo 2026
 | `beginner-1` | 4 | 12 | 200 | 0.50 | 0.54 | Bậc 1: hay treo quân, bỏ lỡ chiếu hết khoảng một nửa số lần. N lớn để trong ứng viên có cả nước mất quân, cho người học cơ hội luyện "bắt quân bị treo" |
 | `beginner-2` | 6 | 8 | 120 | 0.30 | 0.74 | Cuối Bậc 1 |
 | `beginner-3` | 8 | 5 | 60 | 0.15 | 0.88 | Đầu Bậc 2 |
-| `beginner-4` | 10 | 3 | 30 | 0.05 | 0.97 | Gần mức Skill 0 có sẵn |
+| `beginner-4` | 10 | 3 | 30 | 0.05 | 0.97 | Mức mạnh nhất của MVP. Về chiến thuật nó mạnh hơn Skill 0 có sẵn (0.97 so với 14/20 = 0.70 khi ăn Hậu bỏ trống; mẫu 20 lần, sai số lớn), nên không dùng để so sánh với Skill 0 |
 
 Mọi mức chạy ở Skill 20 (Core Rule 7). Các mức sau MVP có thể dùng `UCI_LimitStrength`
 + `UCI_Elo` (1320–3190), nhưng sẽ mất tính tái lập dưới seed.
@@ -260,9 +281,10 @@ Không có vòng lặp phản hồi dương (positive feedback loop).
   cấp chức năng do hệ gọi quyết: Giáo trình đã quy định `play-to-goal` không chạy còn
   3 dạng bài khác vẫn chạy; Xem hậu quả chỉ dùng `refutations` của tác giả.
 - **If worker crash giữa lúc tìm**: yêu cầu đang chạy thất bại với
-  `engine-unavailable`. Các yêu cầu đang chờ **vẫn giữ** trong hàng đợi trong lúc
-  khởi động lại (tối đa `engine_restart_max` lần). Khởi động lại thất bại thì tất cả
-  thất bại.
+  `engine-unavailable`. Trạng thái chuyển sang `restarting` (tối đa
+  `engine_restart_max` lần mỗi phiên). Các yêu cầu đang chờ **vẫn giữ** trong hàng đợi
+  trong lúc khởi động lại. Khởi động lại thất bại, hoặc crash khi đã hết lượt, thì
+  chuyển `failed` và tất cả yêu cầu chờ thất bại.
 - **If engine trả nước không hợp lệ**: với `analyse`/`evaluate`, thất bại
   `illegal-engine-move` và ghi log. Với `play`, lấy ứng viên hợp lệ kế tiếp **trong
   cùng danh sách MultiPV**, không tìm lại; không còn ứng viên hợp lệ nào thì thất
@@ -271,6 +293,10 @@ Không có vòng lặp phản hồi dương (positive feedback loop).
   tại nước sai đầu tiên. Xem hậu quả phát lại PV trên bàn, nên PV phải hợp lệ.
 - **If hết `time_cap` khi chưa có dòng `info` nào có điểm**: trả nước với
   `score = null` và `truncated = true`.
+- **If `play` hết giờ (`play_time_cap_ms`)**: gửi `stop` rồi dùng các dòng MultiPV đã có
+  điểm làm `N_eff` cho F3. Nếu không dòng nào có điểm, trả `bestmove` của engine (nếu
+  có), nếu cũng không có thì lấy nước hợp lệ đầu tiên theo Luật cờ. `play` không bao
+  giờ thất bại vì hết giờ. Kết quả mang `truncated = true`.
 - **If số nước hợp lệ ít hơn k (`analyse`) hoặc N (`play`)**: trả về `N_eff` dòng;
   F3 dùng `N_eff`.
 - **If kết quả của yêu cầu đã hủy đến muộn**: khớp theo id yêu cầu và bỏ đi. Không
@@ -416,7 +442,18 @@ GIVEN/WHEN/THEN: kiểm tra bằng code review.
 
 **Hiệu năng (trên thiết bị thật)**
 
-24. **[Device]** **GIVEN** máy tính bảng của CLB, **WHEN** `analyse` 50 vị trí trung cuộc của Bậc 1–2, **THEN** không quá 5% kết quả có `truncated = true`.
+24. **[Device]** **GIVEN** máy tính bảng của CLB và bộ 50 vị trí trung cuộc cố định `tests/fixtures/stockfish/midgame-50.json` (tác giả soạn từ bài Bậc 1–2, phải tạo trước khi đo), **WHEN** `analyse` từng vị trí, **THEN** không quá 5% kết quả có `truncated = true`. *(Ngưỡng 5% là ước lượng, chưa có nguồn.)*
+
+**Bổ sung sau review 2026-12-04**
+
+26. **[Unit]** **GIVEN** Đen đến lượt, mức `beginner-2`, engine giả trả 8 ứng viên theo thứ tự tốt nhất trước cho Đen, với điểm góc nhìn Trắng `[+10, +50, +100, +160, +310, +420, +710, +910]` (Đen càng đi xa càng kém, nên điểm Trắng tăng dần), **WHEN** `play`, **THEN** sau bước đổi góc nhìn `loss = [0, 40, 90, 150, 300, 410, 700, 900]` (không âm) và C = {1, 2, 3}, giống ca Trắng đến lượt.
+27. **[Unit]** **GIVEN** worker crash lần 1 khi đang `searching` và còn 1 yêu cầu chờ, **THEN** trạng thái đi qua `restarting` (không qua `failed`), yêu cầu chờ không bị hủy, và sau `ready` nó trả kết quả. **GIVEN** worker giả không bao giờ trả `readyok` khi `restarting` quá 10 000 ms, **THEN** trạng thái là `failed` và yêu cầu chờ thất bại với `engine-unavailable`.
+28. **[Unit]** **GIVEN** lần nạp đầu quá `engine_load_timeout_ms`, **THEN** trạng thái là `failed` và không có lần khởi động lại nào (số lần vào `restarting` = 0).
+29. **[Unit]** **GIVEN** `play` hết `play_time_cap_ms` với 3 trong 8 dòng MultiPV có điểm, **THEN** F3 dùng `N_eff = 3`, kết quả `truncated = true`. **GIVEN** không dòng nào có điểm nhưng có `bestmove`, **THEN** trả `bestmove` đó. **GIVEN** không có gì, **THEN** trả một nước hợp lệ theo Luật cờ; trong mọi ca không có lỗi.
+30. **[Unit]** **GIVEN** rng có seed cố định, **WHEN** `play`, **THEN** `rng` được gọi đúng 2 lần: lần 1 so với `blunderChance`, lần 2 chọn chỉ số `floor(rng × |S|)`.
+31. **[Unit]** **GIVEN** mức `beginner-3`, **WHEN** `play`, **THEN** engine nhận `go depth 8` và `MultiPV 5` (khớp bảng mức).
+32. **[Unit]** **GIVEN** owner A có r1 đang chờ trong hàng đợi (chưa chạy), **WHEN** A chủ động hủy r1, **THEN** r1 kết thúc `cancelled` mà không có lệnh `go` nào gửi cho r1, và yêu cầu kế tiếp chạy bình thường.
+33. **[Unit]** **GIVEN** FEN mà Luật cờ báo hòa theo luật nhưng còn nước đi (`8/8/8/4k3/8/8/4K3/8 w - - 0 1`), **WHEN** gửi `play`, **THEN** trả `no-move` kèm loại hòa và engine không nhận lệnh `go`.
 
 ## Open Questions
 
@@ -428,3 +465,6 @@ GIVEN/WHEN/THEN: kiểm tra bằng code review.
 | 4 | ~~Giáo trình có nên kiểm tra lúc build rằng tên mức trong `play-to-goal` tồn tại không~~ **Đã giải quyết 2026-12-02:** thêm vào `curriculum.md` Core Rule 10 và AC 47 | GDD Giáo trình | Xong |
 | 5 | ~~Phát hiện lỗi cần k bao nhiêu và có cần `analysis_depth` riêng không~~ **Đã giải quyết 2026-12-03:** k = 1, dùng chung `analysis_depth` và `analysis_time_cap_ms`. Ràng buộc: `verdict_min_depth` (8) của Phát hiện lỗi ≤ `analysis_depth` (`mistake-detection.md` Core Rule 2, Formulas) | GDD Phát hiện chủ đề lỗi | Xong |
 | 6 | Khi nâng `stockfish` khỏi 19.0.1, phải chạy lại các AC [Int] (điểm, tính tái lập, các tùy chọn) | Chủ dự án | Mỗi lần nâng phiên bản |
+| 7 | **Giấy phép GPL-3.0 và phát hành thương mại.** Đóng gói Stockfish vào app phát hành rộng buộc phải đáp ứng GPL (cung cấp mã nguồn). Chưa quyết: công khai mã, tự viết engine, hay cách khác. Cần tư vấn pháp lý, không tự suy diễn | Chủ dự án + ADR | Trước khi hệ khác phụ thuộc thêm vào Stockfish đóng gói |
+| 8 | Chỉ số hiệu chỉnh "hay treo quân": tỉ lệ bot treo quân không bị ép (P(treo quân \| vị trí yên tĩnh)) cho từng mức, vì F4 chỉ mô hình ca có đúng một nước trong ngưỡng | Chơi thử MVP | Khi hiệu chỉnh bảng mức |
+| 9 | Hàng đợi dùng chung: một lần kiểm tra `mistake-detection:live` gồm 2 `analyse` tuần tự (mỗi lần tới 1500 ms) có thể làm bot chờ khoảng 3 s trong ván có thầy kèm. Có cần ưu tiên `play` hoặc phân tích trước trong lúc người học nghĩ không | GDD Đấu với AI | Khi viết GDD Đấu với AI |
