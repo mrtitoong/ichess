@@ -329,6 +329,7 @@ constants:
     source: design/gdd/mistake-detection.md
     referenced_by:
       - design/gdd/mistake-detection.md
+      - design/gdd/consequence-replay.md  # contrasted with consequence_material_min (F2 rationale)
     value: 3
     unit: points
     added: 2026-12-03

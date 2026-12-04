@@ -52,7 +52,7 @@ khả năng tiếp cận màu nằm trong Bàn cờ; hai chế độ đấu nằ
 |---|-------------|----------|----------|--------|------------|------------|
 | 1 | Luật cờ | Core | MVP | Approved | design/gdd/chess-rules.md | — |
 | 2 | Tích hợp Stockfish | Core | MVP | Approved | design/gdd/stockfish-integration.md | Luật cờ |
-| 3 | Bàn cờ tương tác (inferred) | UI | MVP | In Review | design/gdd/interactive-board.md | Luật cờ, Giáo trình (mềm — từ vựng vai trò) |
+| 3 | Bàn cờ tương tác (inferred) | UI | MVP | Approved | design/gdd/interactive-board.md | Luật cờ, Giáo trình (mềm — từ vựng vai trò) |
 | 4 | Giáo trình & dữ liệu bài học | Progression | MVP | In Review | design/gdd/curriculum.md | Luật cờ, i18n, Tích hợp Stockfish (mềm) |
 | 5 | Phát hiện chủ đề lỗi | Gameplay | MVP | In Review | design/gdd/mistake-detection.md | Luật cờ, Tích hợp Stockfish, Giáo trình |
 | 6 | Xem hậu quả & tua lại | Gameplay | MVP | In Review | design/gdd/consequence-replay.md | Luật cờ, Tích hợp Stockfish (mềm), Bàn cờ, Phát hiện lỗi, Giáo trình (mềm — refutations) |
@@ -216,7 +216,7 @@ Effort: S = 1 phiên, M = 2–3 phiên, L = 4+ phiên (ước lượng thô).
 | Total systems identified | 25 |
 | Design docs started | 6 |
 | Design docs reviewed | 1 |
-| Design docs approved | 1 |
+| Design docs approved | 3 |
 | MVP systems designed | 6/15 |
 | Vertical Slice systems designed | 0/4 |
 

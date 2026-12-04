@@ -26,3 +26,55 @@ Reviewed-Content-Hash: design/gdd/chess-rules.md cb1693938c45012b43bba8620a21078
 Reviewed-Content-Hash: design/gdd/curriculum.md d5d913c1138f33e03683acde84ffbba07c30dbe4
 Reviewed-Content-Hash: design/gdd/consequence-replay.md f456f4b2a083c67ee48f46ef302a3a4f1df7f0f0
 Reviewed-Content-Hash: design/gdd/game-concept.md 529924926db19ba939f093d00f3ae7b0fced71d5
+
+## Review — 2026-12-04 — Verdict: NEEDS REVISION
+Review mode: lean · Workflow: standard
+Scope signal: L
+Specialists: none (lean)
+Blocking items: 3 | Recommended: 6
+Summary: Re-review. The 4 prior blockers are resolved and registry values match (0 conflicts). New blockers are contract gaps: caller commands during animating and incomplete ended transitions, an undefined neutral annotation role and layer order, and a free-move ended clause that contradicts approved chess-rules. All 3 were revised the same day (queue applyExternalMove, drop neutral role, no ended in free-move); a fresh-session re-review is still needed.
+Prior verdict resolved: Yes (4/4 blockers); 6 prior recommended items still open
+Findings:
+- [BLOCKING] States and Transitions / Core Rule 10: applyExternalMove or movableSide change during animating undefined; no idle/locked/animating -> ended rows; AC 12, 14 contradicted table -> revised: FIFO queue for external moves, next-state rule, ACs 44-45
+- [BLOCKING] Core Rule 11 / Visual-Audio: neutral annotation role had no look and layer order vs last-move tint undefined -> revised: neutral role dropped from annotations, layer order fixed, AC 28 extended
+- [BLOCKING] Edge Cases (free-move): "hết nước thì ended" contradicts chess-rules exercise state -> revised: stays ready, AC 46
+- [RECOMMENDED] F3: "always exceeds threshold" claim false; drag_ratio range 0.05-0.4 vs build rejecting only >= 0.5
+- [RECOMMENDED] Core Rules 1, 2: session replacement mid-game; who owns game after a replay view; lastMove rebuild; "tu roi view" destination
+- [RECOMMENDED] Acceptance Criteria: missing resize during drag, showLegalMoves mid-session, no-legal-move piece, bot promotion, free-move; AC 12 mode; AC 33 flicker; AC 34 stale note and no threshold
+- [RECOMMENDED] Core Rule 5: "quan di duoc" vs "nhac duoc" vocabulary
+- [RECOMMENDED] Core Rule 10: view-mode slide detection of castling, en passant, promotion from FEN diff; invalid FEN in showFrame
+- [RECOMMENDED] Sync: consequence-replay.md still says board has no GDD, neutral role row, motion and checkSquare (OQ13); systems-index line 24 lists icon annotations
+Reviewed-Content-Hash: design/gdd/interactive-board.md e85b5290211526de335400f36bae24229437fa29
+Reviewed-Content-Hash: design/registry/entities.yaml 406ca58e64ee050fc72e2f6dc40c61c4840f463b
+Reviewed-Content-Hash: .claude/skills/design-review/SKILL.md 4dcc8b81162613c757144532f1b72708ab3ba27f
+Reviewed-Content-Hash: design/gdd/chess-rules.md df853efe8312938dca05aa56f4df0cfca78a8b9d
+Reviewed-Content-Hash: design/gdd/curriculum.md 2d376467faa59e1f239624fb6eb0bdda7238d758
+Reviewed-Content-Hash: design/gdd/consequence-replay.md f456f4b2a083c67ee48f46ef302a3a4f1df7f0f0
+Reviewed-Content-Hash: design/gdd/game-concept.md 529924926db19ba939f093d00f3ae7b0fced71d5
+
+## Review — 2026-12-04 — Verdict: APPROVED
+Review mode: lean · Workflow: standard
+Scope signal: L
+Specialists: none (lean)
+Blocking items: 0 | Recommended: 10
+Summary: Third-round review in a fresh session of the revised text. The 3 prior blockers (FIFO queue and next-state rule, neutral role and layer order, free-move stays ready) hold and are consistent across Core Rules, States, Edge Cases and ACs. Registry values match (0 conflicts); F1/F2 examples verified. Remaining items are precision and testability gaps plus syncs in other documents. Items 1, 2 and 7 have been open for 2-3 rounds and are cheap to close before the first story.
+Prior verdict resolved: Yes (3/3 blockers); prior recommended items 1-6 partly still open (restated below)
+Findings:
+- [RECOMMENDED] Core Rules 5/6: "quan di duoc" vs "nhac duoc" vocabulary; line 38 vs Rule 6 on a piece with no legal moves; no AC for it
+- [RECOMMENDED] F3: claim a drag to another square always exceeds the threshold is false; drag_ratio range 0.05-0.4 vs build gate at >= 0.5; drag_threshold_min_px up to 10 on a 20 px cell reaches half a cell
+- [RECOMMENDED] States / Core Rule 14: no defined trigger for ended when the game ends externally (resign, timeout); caller must set movableSide none, or board re-checks result
+- [RECOMMENDED] Core Rule 10 / Edge Cases: applyExternalMove during dragging/selected/promoting; commands in the wrong mode; invalid FEN or game; slide-vs-lastMove mismatch detection; en passant and promotion slide from FEN diff (AC 42 covers castling only)
+- [RECOMMENDED] Core Rules 1, 2: caller keeps the game object across a view session; lastMove/checkSquare rebuilt from history; destination after leaving view
+- [RECOMMENDED] Core Rule 11 layers: faint origin mark on a selected piece missing from layer order
+- [RECOMMENDED] Acceptance Criteria: AC 33 flicker not provable by screenshot; AC 34 stale note and no threshold; AC 12 mode; AC 32/45 need a pre-mate fixture (P8); no AC for resize during drag, showLegalMoves mid-session, no-legal-move piece, movableSide both, bot promotion without picker, external end
+- [RECOMMENDED] Sync: consequence-replay.md still says board has no GDD (lines 21, 223, 229, 346, 492) and assigns a neutral role (OQ13); systems-index line 24 lists icon annotations
+- [RECOMMENDED] Core Rule 6 / Pillar 5: showLegalMoves defaults on; ranked-play owner of the setting undefined (Dau voi AI, Dau online GDDs)
+- [RECOMMENDED] States table: dragging/selected/promoting rows say ready after a move; next-state rule can also give locked or ended
+Reviewed-Content-Hash: design/gdd/interactive-board.md ea5f0aafc48fda2c6da7e540375d37e0e0a7166b
+Reviewed-Content-Hash: design/registry/entities.yaml 406ca58e64ee050fc72e2f6dc40c61c4840f463b
+Reviewed-Content-Hash: .claude/skills/design-review/SKILL.md 4dcc8b81162613c757144532f1b72708ab3ba27f
+Reviewed-Content-Hash: design/gdd/chess-rules.md df853efe8312938dca05aa56f4df0cfca78a8b9d
+Reviewed-Content-Hash: design/gdd/curriculum.md 2d376467faa59e1f239624fb6eb0bdda7238d758
+Reviewed-Content-Hash: design/gdd/consequence-replay.md f456f4b2a083c67ee48f46ef302a3a4f1df7f0f0
+Reviewed-Content-Hash: design/gdd/game-concept.md 529924926db19ba939f093d00f3ae7b0fced71d5
+Reviewed-Content-Hash: design/gdd/systems-index.md 5cf8ebe50f184dd124261248b092d4b5e3a25722

@@ -1,6 +1,6 @@
 # Bàn cờ tương tác
 
-> **Status**: Revised after /design-review 2026-12-04 (NEEDS REVISION, 4 blockers resolved; pending re-review)
+> **Status**: Approved 2026-12-04 (/design-review lean, third round: 0 blocking, 10 recommended open; see review log)
 > **Creative Director Review (CD-GDD-ALIGN)**: skipped — Lean mode
 > **Author**: mrtitoong + Claude
 > **Last Updated**: 2026-12-04
@@ -45,7 +45,11 @@ Cảm giác nhắm tới là một bàn sạch như sơ đồ trong sách cờ: 
    - **`applyExternalMove(uci)`** (chỉ `play`; bot đi, đối thủ online): bàn áp nước lên `game` (cùng một bên sở hữu việc áp nước như Core Rule 9, hệ gọi **không** tự áp), trượt quân trong `move_anim_ms` (F2) và phát `move-played` kèm `source = external` lúc bắt đầu trượt, để Âm thanh phản hồi có tiếng cho nước của bot. UCI không hợp lệ thì từ chối, ghi log, vị trí không đổi.
    - **`showFrame(fen, annotations, lastMove, checkSquare, motion)`** (`view`) và **`setGame(game, motion)`** (`play`; đổi bài tập, lùi nước): `motion` là `slide` hoặc `instant`, do hệ gọi khai báo. `instant` đặt vị trí tức thì, không trượt (tua về khung 0, lùi nước, bài tập kế). `slide` trượt các quân đổi ô giữa vị trí cũ và mới (quân đi theo `lastMove`; Xe nhập thành trượt cùng lúc; quân bị bắt biến mất) trong `move_anim_ms` (`play`) hoặc `view_anim_ms` (`view`). `slide` mà thiếu `lastMove`, hoặc `lastMove` không khớp hai vị trí, thì đặt tức thì và ghi log cho tác giả. Bước tiến hay lùi do hệ gọi quyết qua `motion`; bàn không phán xét.
    Thời gian trượt phải ≤ `ply_delay_ms` (ràng buộc từ `consequence-replay.md`, kiểm lúc build ở F2).
-11. **Lớp chú thích đi theo khung.** Mỗi khung vị trí mang trọn bộ chú thích của nó; bàn **không giữ chú thích giữa hai khung**. Có hai loại cho MVP: **tô ô** (`fill`) và **mũi tên** (`arrow`), mỗi cái mang một **vai trò** (`threat`, `safe`, `idea`, hoặc trung tính). Tô ô vẽ dưới quân, mũi tên vẽ trên quân. Bàn quyết màu và hình dạng của từng vai trò (Visual/Audio); hệ gọi chỉ gửi vai trò.
+   **Lệnh của hệ gọi đến trong lúc `animating`.** Hai nhóm, không có lệnh nào bị bỏ:
+   - **Xếp hàng (FIFO):** `applyExternalMove` chờ quân đang trượt xong rồi mới chạy; `move-played` của nó phát lúc nó **bắt đầu** trượt (không phải lúc được nhận). Ví dụ: người học chạm đi `e2e4` (230 ms), bot trả lời sau 100 ms, nước của bot bắt đầu trượt ở 230 ms. Đổi `movableSide` được ghi nhận ngay nhưng chỉ tác động lên trạng thái kế tiếp khi trượt xong.
+   - **Nhảy ngay:** `showFrame`, `setGame` và mở phiên mới thay cả vị trí, nên quân đang trượt nhảy về ô đích, hàng đợi (nếu có) bị xóa, rồi lệnh mới được áp (Edge Cases).
+   Thao tác của **người học** trong lúc `animating` vẫn bị bỏ qua, không xếp hàng (Game Feel).
+11. **Lớp chú thích đi theo khung.** Mỗi khung vị trí mang trọn bộ chú thích của nó; bàn **không giữ chú thích giữa hai khung**. Có hai loại cho MVP: **tô ô** (`fill`) và **mũi tên** (`arrow`), mỗi cái mang một **vai trò** (`threat`, `safe` hoặc `idea`). Bàn **không nhận vai trò trung tính** trong chú thích: vai trò ngoài ba giá trị này bị bỏ và ghi log (Edge Cases); mọi dấu trung tính do bàn tự vẽ (Core Rule 12). **Thứ tự lớp, từ dưới lên:** ô cờ; dấu nước vừa đi; tô ô theo vai trò (**thay** dấu nước vừa đi trên cùng ô, không trộn màu); dấu ô đi hợp lệ và dấu chiếu; quân; mũi tên. Bàn quyết màu và hình dạng của từng vai trò (Visual/Audio); hệ gọi chỉ gửi vai trò.
 12. **Dấu nước đi và dấu chiếu.** Bàn tự vẽ dấu trung tính trên ô đi và ô đến của nước vừa đi, và dấu riêng cho Vua đang bị chiếu. Hai dấu này không mang màu vai trò. Nguồn dữ liệu: trong `play`, nước vừa đi và trạng thái chiếu lấy từ Luật cờ (`game`). Trong `view` không có `game`, nên hệ gọi gửi `lastMove` và `checkSquare` (ô Vua đang bị chiếu, hoặc trống) trong mỗi khung và bàn **không tự tính chiếu**. Khung cuối có chiếu hết dùng chung dấu chiếu (hệ gọi lấy cờ từ Luật cờ rồi gửi `checkSquare`).
 13. **Hướng bàn.** Bên `orientation` nằm ở dưới. Hệ gọi đặt; MVP không có nút lật. Tọa độ (a–h, 1–8) hiện ở mép bàn.
 14. **Hết ván.** Khi Luật cờ báo ván kết thúc, bàn ngừng nhận nước (như `movableSide = none`) và giữ vị trí cuối cùng với dấu chiếu hết nếu có. Màn hình kết quả không thuộc bàn.
@@ -55,14 +59,16 @@ Cảm giác nhắm tới là một bàn sạch như sơ đồ trong sách cờ: 
 
 | Trạng thái | Ý nghĩa | Chuyển sang |
 |---|---|---|
-| `idle` | Chưa có phiên | `locked` hoặc `ready` khi mở phiên |
+| `idle` | Chưa có phiên | `locked`, `ready` hoặc `ended` khi mở phiên (`ended` nếu vị trí đầu đã có kết quả từ Luật cờ, AC 12, 14) |
 | `ready` | `play`, chờ người học | `dragging` khi nhấn quân đi được; `selected` khi chạm quân; `locked` khi `movableSide = none`; `ended` khi hết ván |
 | `selected` | Một quân đã chọn, hiện ô đến | `ready` khi bỏ chọn; `dragging` khi nhấn quân đi được (kể cả quân khác, lúc đó lựa chọn chuyển sang quân đó); `promoting` khi đích là nước phong cấp; `ready` sau khi áp nước hợp lệ (qua `animating` nếu nước đi bằng chạm) |
 | `dragging` | Đang giữ quân (từ lúc nhấn) | `ready` khi thả hợp lệ, thả sai (hiệu ứng về chỗ `return_anim_ms` không chặn), hoặc thả lại đúng ô xuất phát sau khi đã kéo; `promoting` khi thả vào nước phong cấp; `selected` khi thả mà chưa vượt `drag_threshold_px` và quân chưa được chọn từ trước; `ready` khi thả mà chưa vượt ngưỡng và quân đã được chọn từ trước (bỏ chọn) |
 | `promoting` | Chờ chọn quân phong | `ready` sau khi chọn (áp nước) hoặc khi bỏ chọn (quân về chỗ) |
-| `animating` | Quân đang trượt do **nước từ ngoài hoặc nước đi bằng chạm** (không gồm hiệu ứng quân về chỗ, xem `dragging`) | Trạng thái trước đó, khi xong; mọi thao tác bị bỏ qua |
-| `locked` | `view`, hoặc `movableSide = none`; chỉ nhận khung và nước từ ngoài | `ready` khi hệ gọi mở quyền đi; `idle` khi phiên kết thúc |
-| `ended` | Ván kết thúc (`play`); không nhận nước | `ready` chỉ khi hệ gọi lùi nước và Luật cờ cho phép (kết thúc do bàn cờ) |
+| `animating` | Quân đang trượt do **nước từ ngoài hoặc nước đi bằng chạm** (không gồm hiệu ứng quân về chỗ, xem `dragging`) | Khi xong, **tính lại** trạng thái kế theo quy tắc dưới bảng (không quay về "trạng thái trước đó"); thao tác của người học bị bỏ qua; lệnh của hệ gọi theo Core Rule 10 |
+| `locked` | `view`, hoặc `movableSide = none` (`play`); `view` chỉ nhận khung, `play` nhận thêm `applyExternalMove` | `ready` khi hệ gọi mở quyền đi; `ended` khi một nước từ ngoài làm ván có kết quả; `idle` khi phiên kết thúc |
+| `ended` | Ván kết thúc (`play`); không nhận nước | `ready` (hoặc `locked` nếu `movableSide = none`) chỉ khi hệ gọi lùi nước và Luật cờ cho phép (kết thúc do bàn cờ) |
+
+**Quy tắc chọn trạng thái kế.** Sau mỗi nước được áp (từ `dragging`, `selected`, `promoting` hay `animating`, và nước từ ngoài ở `locked`) và sau khi `animating` xong, trạng thái kế là: `ended` nếu Luật cờ báo ván có kết quả; nếu không, `locked` nếu `movableSide = none`; nếu không, `ready`. `ended` do Luật cờ báo kết quả, không do việc hết nước đi của chế độ `free-move` (Edge Cases).
 
 ### Interactions with Other Systems
 
@@ -172,13 +178,15 @@ Không có vòng lặp phản hồi dương (positive feedback loop).
 - **If nước là bắt tốt qua đường, nhập thành hoặc phong cấp kèm bắt quân**: sau mỗi nước, vị trí được vẽ **đọc lại từ Luật cờ**, không dùng sổ sách riêng của bàn, nên tốt bị bắt biến mất và Xe về đúng ô.
 - **If người học muốn nhập thành**: đi Vua hai ô (ví dụ `e1g1`). Thả Vua lên Xe của mình là thả sai.
 - **If nước phong cấp ở mép bàn**: bốn quân của bộ chọn xếp vào phía trong bàn theo cột của ô phong, luôn nằm trọn trong bàn. Nước phong cấp của bot hoặc phát lại hiện đúng quân ghi trong nước, không có bộ chọn.
-- **If bên đến lượt không còn nước hợp lệ, hoặc vị trí không có Vua đối phương (`free-move`)**: bàn vẽ mọi vị trí Luật cờ chấp nhận và không đòi có Vua. Hết nước đi thì trạng thái `ended`.
+- **If vị trí không có Vua đối phương (`free-move`)**: bàn vẽ mọi vị trí Luật cờ chấp nhận và không đòi có Vua. Trong `free-move` lượt đi luôn thuộc người học và Luật cờ **không kết thúc ván** (`chess-rules.md`, chế độ `free-move`): nếu người học không còn nước hợp lệ, bàn giữ `ready`, không chuyển `ended`, không phản hồi gì; hệ gọi quyết cách chấm hoặc cho làm lại.
+- **If ván chuẩn (không phải `free-move`) mà bên đến lượt không còn nước hợp lệ**: Luật cờ báo kết quả (chiếu hết hoặc hết nước đi), nên trạng thái `ended` (Core Rule 14).
 
 **Khung và chú thích**
-- **If một khung mới tới trong lúc `animating`**: quân đang trượt nhảy ngay về ô đích, rồi áp khung mới.
+- **If `showFrame`, `setGame` hoặc phiên mới tới trong lúc `animating`**: quân đang trượt nhảy ngay về ô đích, hàng đợi bị xóa, rồi áp lệnh mới.
+- **If `applyExternalMove` hoặc đổi `movableSide` tới trong lúc `animating`**: không nhảy và không bỏ lệnh; xếp hàng theo Core Rule 10 (AC 44, 45).
 - **If cùng một FEN được gửi lại** (ví dụ "tua về khung 0" khi đang ở khung 0): không trượt; chú thích được làm mới.
-- **If chú thích có tên ô không hợp lệ, hoặc mũi tên có ô đầu trùng ô cuối**: bỏ mục đó, ghi log cho tác giả; vẽ các mục còn lại.
-- **If hai tô ô cùng nằm trên một ô**: vai trò ưu tiên cao hơn thắng (`threat` > `safe` > `idea` > trung tính), mục thua ghi log. Dấu nước đi và dấu chiếu là lớp riêng, luôn được vẽ.
+- **If chú thích có tên ô không hợp lệ, vai trò ngoài `threat`/`safe`/`idea` (kể cả "trung tính"), hoặc mũi tên có ô đầu trùng ô cuối**: bỏ mục đó, ghi log cho tác giả; vẽ các mục còn lại.
+- **If hai tô ô cùng nằm trên một ô**: vai trò ưu tiên cao hơn thắng (`threat` > `safe` > `idea`), mục thua ghi log. Tô ô theo vai trò **thay** dấu nước vừa đi trên cùng ô (không trộn màu, Core Rule 11); dấu chiếu luôn được vẽ.
 - **If hệ gọi đổi `showLegalMoves` giữa phiên**: có hiệu lực từ lần nhấc quân kế tiếp.
 
 **Chưa quyết (chuyển vào Open Questions):** điều khiển hoàn toàn bằng bàn phím; `prefers-reduced-motion` (F2 cho phép 0 ms nhưng chưa quy định khi nào dùng); kích thước bàn tối thiểu (`board_px` nhỏ nhất vẫn dùng được).
@@ -327,7 +335,7 @@ Nhãn: **[Unit]** Vitest, Luật cờ thật (chess.js 1.4.0) hoặc Luật cờ
 11. **[Unit]** **GIVEN** khung 1 có tô ô `threat` tại e4, **WHEN** gửi khung 2 không có chú thích, **THEN** bàn không còn tô ô nào.
 12. **[Unit]** **GIVEN** P5, **THEN** dấu chiếu nằm trên e1. **GIVEN** P6, **THEN** dấu chiếu nằm trên e1 và trạng thái là `ended`. **GIVEN** một nước vừa đi `e2e4`, **THEN** dấu trung tính nằm trên e2 và e4 và không mang lớp vai trò nào (`threat`, `safe`, `idea`).
 13. **[Unit]** **GIVEN** `orientation = b` và bàn 640 px, **THEN** a1 nằm ở góc trên phải và h8 ở góc dưới trái; **GIVEN** `orientation = w`, a1 ở góc dưới trái. **[Visual]** ảnh chụp hai hướng, tọa độ a–h và 1–8 hiện ở mép bàn.
-14. **[Unit]** **GIVEN** P6 ở `play`, **WHEN** nhấn bất kỳ quân nào, **THEN** không có phản ứng và trạng thái là `ended`. **WHEN** hệ gọi lùi nước và Luật cờ cho phép, **THEN** trạng thái về `ready`.
+14. **[Unit]** **GIVEN** phiên `play` mở thẳng ở P6 (`idle` → `ended`), **WHEN** nhấn bất kỳ quân nào, **THEN** không có phản ứng và trạng thái là `ended`. **WHEN** hệ gọi lùi nước và Luật cờ cho phép, **THEN** trạng thái về `ready`.
 15. **[Build]** **GIVEN** đồ thị mô-đun của bàn, **THEN** không có import nào tới mô-đun Stockfish, và kiểu của phiên và của mọi sự kiện không có trường `cp`, `mate`, `score` hay `loss`.
 
 **Công thức**
@@ -347,7 +355,7 @@ Nhãn: **[Unit]** Vitest, Luật cờ thật (chess.js 1.4.0) hoặc Luật cờ
 25. **[Unit]** **GIVEN** đang `animating` một nước, **WHEN** khung mới tới ở thời điểm giữa lúc trượt, **THEN** quân đã ở ô đích trước khi khung mới được áp, và không có hai khung chồng nhau.
 26. **[Unit]** **GIVEN** đang ở khung có FEN X, **WHEN** gửi lại cùng FEN X kèm chú thích khác, **THEN** không trượt (0 ms) và chú thích được thay.
 27. **[Unit]** **GIVEN** chú thích gồm tô ô `e4`, tô ô `i9` và mũi tên `e4→e4`, **THEN** chỉ tô ô `e4` được vẽ và có đúng hai dòng log (một cho `i9`, một cho mũi tên).
-28. **[Unit]** **GIVEN** hai tô ô trên e4 với vai trò `threat` và `safe`, **THEN** chỉ `threat` được vẽ, `safe` ghi log; dấu nước đi trên e4 (nếu có) vẫn được vẽ.
+28. **[Unit]** **GIVEN** hai tô ô trên e4 với vai trò `threat` và `safe`, **THEN** chỉ `threat` được vẽ, `safe` ghi log. **GIVEN** nước vừa đi `e2e4` và tô ô `threat` trên e4, **THEN** e4 chỉ có màu `threat` (dấu nước vừa đi không được vẽ trên e4, e2 vẫn có dấu). **GIVEN** P5 và tô ô `threat` trên e1, **THEN** dấu chiếu trên e1 vẫn được vẽ. **GIVEN** chú thích có vai trò "neutral", **THEN** mục bị bỏ và có 1 dòng log.
 29. **[Unit]** **GIVEN** `orientation = b` và Đen phong cấp ở hàng 1, **THEN** hộp của bộ chọn nằm trọn trong hình chữ nhật của bàn (không tràn ra ngoài). **[Visual]** ảnh chụp.
 30. **[Device]** **GIVEN** máy tính bảng của CLB, **WHEN** kéo một quân bằng ngón tay, **THEN** vị trí cuộn của trang không đổi trong suốt lần kéo.
 
@@ -369,6 +377,9 @@ Nhãn: **[Unit]** Vitest, Luật cờ thật (chess.js 1.4.0) hoặc Luật cờ
 41. **[Unit]** (Core Rule 7, quân về chỗ) **GIVEN** P1, **WHEN** kéo e2 thả lên e5, **THEN** trạng thái là `ready` ngay lúc thả (trước khi hiệu ứng xong) và hiệu ứng dài 150 ms; **WHEN** nhấn lại e2 ở 50 ms sau lúc thả (giờ giả), **THEN** hiệu ứng bị cắt, e2 được nhấc và tâm quân bằng vị trí con trỏ (AC 36). **GIVEN** thả ở ngoài bàn, **THEN** hiệu ứng cũng dài 150 ms (không phụ thuộc khoảng cách).
 42. **[Unit]** (Core Rule 10, `showFrame`) **GIVEN** `view` ở P1, **WHEN** `showFrame` với FEN sau `e2e4`, `lastMove = e2e4`, `motion = slide`, **THEN** quân trượt trong 600 ms. **WHEN** `motion = slide` nhưng thiếu `lastMove`, **THEN** đặt vị trí trong 0 ms và có 1 dòng log. **WHEN** `motion = instant`, **THEN** 0 ms. **GIVEN** P3 và khung sau `e1g1` với `motion = slide`, **THEN** Vua và Xe h1→f1 trượt cùng lúc trong 600 ms.
 43. **[Unit]** (Core Rule 12, `checkSquare`) **GIVEN** `view` và khung P5 với `checkSquare = e1`, **THEN** dấu chiếu nằm trên e1. **GIVEN** `checkSquare` trống, **THEN** không có dấu chiếu và bàn không gọi Luật cờ để tự tính chiếu (Luật cờ giả đếm 0 lần gọi).
+44. **[Unit]** (Core Rule 10, hàng đợi) **GIVEN** `play` ở P1, giờ giả, người học chạm `e2` rồi `e4` (trượt 230 ms), **WHEN** ở 100 ms hệ gọi gửi `applyExternalMove("e7e5")`, **THEN** ở 100 ms `game` chưa có `e7e5` và chưa có `move-played` của nó; quân Trắng không nhảy; ở 230 ms nước của bot bắt đầu trượt và có đúng 1 `move-played` với `source = external`. **WHEN** `showFrame`/`setGame` tới ở 100 ms, **THEN** quân nhảy về `e4`, hàng đợi rỗng, lệnh mới được áp (AC 25).
+45. **[Unit]** (States) **GIVEN** nước chạm `e2e4` đang `animating` và hệ gọi đặt `movableSide = none` ở 50 ms, **THEN** sau 230 ms trạng thái là `locked` (không phải `ready`). **GIVEN** `play` ở `locked` và `applyExternalMove` là nước chiếu hết (P6 trước nước đó), **THEN** sau khi trượt xong trạng thái là `ended` và có dấu chiếu.
+46. **[Unit]** (Edge Cases, `free-move`) **GIVEN** Luật cờ giả ở chế độ `free-move` báo "không có nước hợp lệ" và không có kết quả, **WHEN** người học nhấn một quân, **THEN** không phản hồi, trạng thái giữ `ready` (không phải `ended`) và không có sự kiện nào. **GIVEN** ván chuẩn hết nước đi có kết quả từ Luật cờ, **THEN** trạng thái là `ended`.
 
 ## Open Questions
 
@@ -386,4 +397,4 @@ Nhãn: **[Unit]** Vitest, Luật cờ thật (chess.js 1.4.0) hoặc Luật cờ
 | 10 | Giả định "bàn áp nước lên `game` rồi báo hệ gọi" (Core Rule 3) có hợp với Trình chạy bài học, Đấu với AI (lùi nước để thử lại) và Đấu online (nước đối thủ từ mạng) | GDD của ba hệ đó | Khi viết các GDD đó |
 | 11 | MVP không có nút lật bàn; Phân tích sau ván có cần lật không | GDD Phân tích sau ván | Khi viết GDD đó |
 | 12 | Tọa độ luôn hiện hay tắt được (ví dụ ẩn ở các bài đầu của Bậc 1) | `/ux-design` | Trước Pre-Production |
-| 13 | Xem hậu quả phải gửi `motion`, `lastMove` và `checkSquare` trong mỗi khung và quyết bước lùi một nửa nước là `slide` hay `instant` (Core Rule 10); `consequence-replay.md` (Interactions, Visual/Audio) chưa nêu | GDD Xem hậu quả (đồng bộ) | Khi rà lại consequence-replay |
+| 13 | Xem hậu quả phải gửi `motion`, `lastMove` và `checkSquare` trong mỗi khung và quyết bước lùi một nửa nước là `slide` hay `instant` (Core Rule 10); `consequence-replay.md` (Interactions, Visual/Audio) chưa nêu. Thêm: bảng tô sáng của Xem hậu quả (Core Rules 6) gán vai trò trung tính cho ô của `m`; bàn không nhận vai trò trung tính trong chú thích (bỏ 2026-12-04) và chỉ có một dấu nước vừa đi mỗi khung (`lastMove`), nên Xem hậu quả quyết `m` đi qua `lastMove` hay chỉ ở khung 0 | GDD Xem hậu quả (đồng bộ) | Khi rà lại consequence-replay |
