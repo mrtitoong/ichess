@@ -141,3 +141,31 @@ Reviewed-Content-Hash: design/gdd/stockfish-integration.md a07ca19eed5ea61b9a83b
 Reviewed-Content-Hash: design/gdd/chess-rules.md df853efe8312938dca05aa56f4df0cfca78a8b9d
 Reviewed-Content-Hash: design/gdd/game-concept.md 529924926db19ba939f093d00f3ae7b0fced71d5
 Reviewed-Content-Hash: design/gdd/systems-index.md 5cf8ebe50f184dd124261248b092d4b5e3a25722
+
+## Review — 2026-12-04 (sixth) — Verdict: APPROVED
+Review mode: lean · Workflow: standard
+Scope signal: L
+Specialists: none (lean)
+Blocking items: 0 | Recommended: 3
+Summary: Full re-review after the fifth revision, applying the user's stop rule (BLOCKING only if Trình chạy bài học, Đấu với AI or Phân tích sau ván cannot implement against the contract). All three can: per-source request schema, fixed validation order, three end events with reason/shown/themes, rejection leaves a running session intact, caller restores the board. Registry values match (0 conflicts, ~60 lines, 16 names). Non-blocking findings recorded in the GDD as Open Questions 21–22.
+Prior verdict resolved: Yes (2/2 blockers: history removed from request with copy from fen + draw mode auto; stockfish-integration.md lines 138 and 338 confirmed "không kèm moves")
+Findings:
+- [RECOMMENDED] Core Rule 1 / F1: result.mates is not a field name in mistake-detection.md (list unnamed there) -> OQ 21
+- [RECOMMENDED] Core Rule 5 / UI Requirements 1: Phát (also pause) disabled during the final ply_delay_ms of autoplay -> OQ 22
+- [RECOMMENDED] AC 60: still blocked on OQ 18 (Curriculum habit catalog), not counted as passing
+- [NICE] Caller operations (open, cancel) unnamed; left to architecture. AC 44/45/56 thresholds are acknowledged estimates
+Note: the target hash below is the post-edit hash. After the verdict, the only edits were the Status line and OQ 21–22 rows, both approved by the user in this session. systems-index.md hash is after #6 was set to Approved.
+Reviewed-Content-Hash: design/gdd/consequence-replay.md dd8bad53e7b2ed9a5d19e010538c14771d7cdffd
+Reviewed-Content-Hash: design/registry/entities.yaml 9604e314120a0087b9239cac3637f3452d910077
+Reviewed-Content-Hash: .claude/skills/design-review/SKILL.md 4dcc8b81162613c757144532f1b72708ab3ba27f
+Reviewed-Content-Hash: design/gdd/interactive-board.md ea5f0aafc48fda2c6da7e540375d37e0e0a7166b
+Reviewed-Content-Hash: design/gdd/mistake-detection.md 36bbfa363296abe6434fdb868f599e90c4b8a364
+Reviewed-Content-Hash: design/gdd/curriculum.md 2d376467faa59e1f239624fb6eb0bdda7238d758
+Reviewed-Content-Hash: design/gdd/stockfish-integration.md a07ca19eed5ea61b9a83b0965b649dd864d32708
+Reviewed-Content-Hash: design/gdd/chess-rules.md df853efe8312938dca05aa56f4df0cfca78a8b9d
+Reviewed-Content-Hash: design/gdd/game-concept.md 529924926db19ba939f093d00f3ae7b0fced71d5
+Reviewed-Content-Hash: design/gdd/systems-index.md abb8fc192504dd3f669f0ff1da055f739de3e9d6
+
+## Sync note — 2026-12-04 — status unchanged: APPROVED
+Not a review. After the curriculum second review, three user-approved sync edits: Core Rule 7 note now points to curriculum.md Core Rule 6 (habit catalog), AC 60 no longer Blocked, OQ 18 closed. No contract change for callers.
+Reviewed-Content-Hash: design/gdd/consequence-replay.md de5e581d322db1ee5ac4aad069400cd1fd9e8731

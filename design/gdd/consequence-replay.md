@@ -1,6 +1,6 @@
 # Xem hậu quả & tua lại
 
-> **Status**: Revised after /design-review 2026-12-04 (fifth review per review log: NEEDS REVISION, 2 blockers: copy built from `fen`+`history`, Stockfish doc sync; pending re-review)
+> **Status**: Approved 2026-12-04 (sixth /design-review, lean, under the caller-implementability stop rule; non-blocking findings recorded as Open Questions 21–22)
 > **Author**: mrtitoong + Claude
 > **Last Updated**: 2026-12-04
 > **Last Verified**: 2026-12-04
@@ -75,7 +75,7 @@ sai, và nhớ cách nhìn đó cho lần sau.
    | `m` | UCI | bắt buộc | bắt buộc | bắt buộc | nước của người học |
    | `allowRetry` | bool | tùy chọn | tùy chọn | tùy chọn | vắng = sai |
    | `gameMode` | enum | bắt buộc (`none`) | bắt buộc (`coached`) | bắt buộc (`none`) | quy tắc 1–2 |
-   | `author_line` | danh sách UCI | bắt buộc (rỗng = không có `refutation`) | không có | không có | Giáo trình tra `refutations` theo (`turn`, `m`); **hệ gọi** tra rồi chuyển vào, hệ này không biết `turn` |
+   | `author_line` | danh sách UCI | bắt buộc (rỗng = không có `refutation`) | không có | không có | Giáo trình tra `refutations` theo (`turn`, `path`, `m`; `path` = các nước chấp nhận của người học ở các lượt trước); **hệ gọi** tra rồi chuyển vào, hệ này không biết `turn` |
    | `habit_hint_keys` | danh sách khóa | tùy chọn | không có | không có | khóa gợi ý thói quen của bài tập (quy tắc 7) |
    | `result` | kết quả Phát hiện lỗi | không có | bắt buộc | bắt buộc | gồm `m`, `verdict`, `hidden`, `primary`, `themes`, và theo loại: `r` + `pv_after`, hoặc `b` + `pv_before`, hoặc `mates` |
 2. **Điều kiện mở phiên.**
@@ -213,7 +213,7 @@ sai, và nhớ cách nhìn đó cho lần sau.
      `threat` trên ô đi và ô đến của nó, vì đó là hậu quả tác giả muốn cho thấy. Chỉ dòng
      do Stockfish chọn mới bị lọc bằng `consequence_visible` (quy tắc 10).
    - **MVP không có chú thích của tác giả trên `refutation`** (quyết 2026-12-04): hình dạng
-     `refutations` của Giáo trình (Core Rules 7) chỉ có `turn`, `move`, `line`. Hệ này không
+     `refutations` của Giáo trình (Core Rules 7) chỉ có `turn`, `path`, `move`, `line`. Hệ này không
      gửi vai trò `idea`; chỉ `threat` và `safe` do hệ tự suy ra (Open Questions 16).
    - Cách gán vai trò ở bảng trên thuộc **hệ này**; Bàn cờ chỉ vẽ vai trò được gửi
      (`interactive-board.md`, Open Questions 13).
@@ -245,9 +245,9 @@ sai, và nhớ cách nhìn đó cho lần sau.
 
    **Danh mục thói quen do Giáo trình sở hữu** (quyết 2026-12-04): các khóa `habit.*` thuộc
    danh mục thói quen có tên của Giáo trình (Pillar 4); bảng dưới đây **chỉ tham chiếu** khóa
-   trong danh mục đó và build thất bại khi gặp khóa không có trong danh mục (AC 60). Hiện
-   Giáo trình **chưa** có danh mục này: việc thêm là một thay đổi sang `curriculum.md` cần
-   duyệt riêng (Open Questions 18). Tới lúc đó bảng dưới đây là danh sách tạm.
+   trong danh mục đó và build thất bại khi gặp khóa không có trong danh mục (AC 60). Danh
+   mục nằm ở `curriculum.md` Core Rule 6 (thêm 2026-12-04, Open Questions 18 đã đóng); hai
+   khóa dưới đây là danh mục tối thiểu của MVP ở đó.
 
    | Loại chính | Khóa câu hỏi | Khóa thói quen | Ý của câu hỏi (không phải chữ hiển thị) |
    |---|---|---|---|
@@ -337,9 +337,9 @@ sai, và nhớ cách nhìn đó cho lần sau.
 | Luật cờ | ra và vào | Ra: FEN và nước để dựng khung trên bản sao. Vào: nước hợp lệ hay không, quân bị ăn, cờ chiếu/chiếu hết của từng nước | Luật cờ |
 | Tích hợp Stockfish | ra và vào | Ra: `analyse` k = 1, owner `consequence-replay`, FEN của `P_after`, không kèm `moves` (chỉ `exercise` không có `refutation`). Vào: `r`, PV, độ sâu đạt, `truncated` | Stockfish |
 | Phát hiện chủ đề lỗi | vào | Kết quả của một nước: `primary`, `themes`, `r` kèm PV, `b` kèm PV, danh sách nước chiếu hết bị bỏ lỡ | Phát hiện chủ đề lỗi |
-| Giáo trình | vào | `refutations` (`turn`, `move`, `line`; không có chú thích), khóa gợi ý thói quen của bài tập, `material_balance` (F2, chỉ nguồn `exercise`) | Giáo trình |
+| Giáo trình | vào | `refutations` (`turn`, `path`, `move`, `line`; không có chú thích), khóa gợi ý thói quen của bài tập, `material_balance` (F2, chỉ nguồn `exercise`) | Giáo trình |
 | Bàn cờ tương tác | ra | Mỗi khung qua `showFrame`: FEN, tô sáng theo vai trò (`threat`/`safe`; MVP không dùng `idea`), `lastMove` (dấu `m` ở khung 0), `checkSquare`, `motion` (Core Rules 6); chế độ `view` | Bàn cờ (`interactive-board.md`) |
-| Trình chạy bài học *(chưa có GDD)* | vào và ra | Vào: yêu cầu `exercise`. Ra: `dismissed`, `retry-requested`, `cancelled` | Hệ này |
+| Trình chạy bài học (`lesson-runner.md`) | vào và ra | Vào: yêu cầu `exercise`. Ra: `dismissed`, `retry-requested`, `cancelled` | Hệ này |
 | Đấu với AI *(chưa có GDD)* | vào và ra | Vào: yêu cầu `coached-move` kèm `gameMode` (bắt buộc, Core Rules 1); khi nào mở phiên do Đấu với AI quyết. Ra: sự kiện kết thúc | Hệ này |
 | Phân tích sau ván *(chưa có GDD)* | vào và ra | Vào: yêu cầu `post-game` cho từng lỗi. Ra: sự kiện kết thúc, kèm `themes` | Hệ này |
 | i18n *(chưa có GDD)* | vào | Chữ cho khóa câu hỏi và thói quen | i18n |
@@ -629,7 +629,7 @@ trước khi vào production.*
 | Luật cờ | **Cứng** | Tạo ván từ `fen` (chế độ hòa `auto`); bản sao ván; áp nước và kiểm tra nước (cả nước trong PV và dòng tác giả); quân bị ăn; cờ chiếu/chiếu hết của từng nước; kết thúc ván | MVP |
 | Bàn cờ tương tác | **Cứng** | Chế độ `view` và `showFrame` (FEN, tô sáng theo vai trò, `lastMove`, `checkSquare`, `motion`); thời gian trượt ≤ `ply_delay_ms` (`view_anim_ms`); không có bàn cờ thì không có gì để diễn ra | MVP |
 | Phát hiện chủ đề lỗi | **Cứng** cho `coached-move` và `post-game`; không cần cho `exercise` | Kết quả một nước: `primary`, `themes`, `r` kèm PV, `b` kèm PV, danh sách nước chiếu hết bị bỏ lỡ (do hệ gọi chuyển vào). Hệ này không gọi Phát hiện lỗi trực tiếp | MVP |
-| Giáo trình & dữ liệu bài học | **Mềm** | `refutations` (`turn`, `move`, `line`), khóa gợi ý thói quen của bài tập, công thức `material_balance` (F2, để tính `Δmat`); thiếu `refutation` thì dùng Stockfish, thiếu khóa gợi ý thì không hiện thói quen | MVP |
+| Giáo trình & dữ liệu bài học | **Mềm** | `refutations` (`turn`, `path`, `move`, `line`), khóa gợi ý thói quen của bài tập, công thức `material_balance` (F2, để tính `Δmat`); thiếu `refutation` thì dùng Stockfish, thiếu khóa gợi ý thì không hiện thói quen | MVP |
 | Tích hợp Stockfish | **Mềm** | `analyse` k = 1, owner `consequence-replay`, FEN của `P_after`, không kèm `moves`; chỉ cho `exercise` không có `refutation`. Thiếu engine: nguồn đó vào `unavailable`, hai nguồn còn lại không bị ảnh hưởng | MVP |
 | i18n *(chưa có GDD)* | **Mềm** | Chữ cho khóa câu hỏi và thói quen; thiếu khóa lúc chạy thì ẩn câu hỏi, phiên vẫn chạy (Edge Cases) | MVP |
 
@@ -910,7 +910,7 @@ chess.js 1.4.0.
 57. **[Unit]** **GIVEN** một yêu cầu `exercise` thiếu lần lượt (a) `fen`, (b) `author_line`, **hoặc** một yêu cầu `coached-move` / `post-game` thiếu (c) `result`, **WHEN** mở phiên, **THEN** cả ba lần đều `invalid-request`, trạng thái ở lại `idle`, engine giả nhận 0 yêu cầu; **GIVEN** `exercise` có `author_line = []` và không có `habit_hint_keys`, **THEN** được nhận (đi đường Stockfish, không hiện thói quen); **GIVEN** `exercise` V1 chỉ có `fen` (bên đi là Trắng), **THEN** màu của người học dùng cho `Δmat` là Trắng, không cần trường màu.
 58. **[Unit]** **GIVEN** V1 ở khung cuối `finished`, **THEN** Phát, tiến một nửa nước, bỏ qua bị vô hiệu hóa (bấm không có tác dụng, không gửi `showFrame`) còn "phát lại" dùng được; **GIVEN** khung 0, **THEN** lùi và tua về khung 0 bị vô hiệu hóa còn Phát dùng được; **GIVEN** `finished` ở khung 2 (đã tua lùi), **THEN** cả bốn điều khiển ở hai đầu đều dùng được.
 59. **[Unit]** **GIVEN** V1 (`punishment`) và V6 (`missed-capture`), **THEN** dòng `replay.caption.your-move` hiện ở khung 0 của cả hai, **không** hiện ở khung 1 trở đi, và hiện lại khi tua về khung 0 từ khung bất kỳ. **[Visual]** ảnh chụp khung 0 của kiểu `missed-opportunity` giữ ở `production/qa/evidence/` cho thấy dấu trung tính và dòng chữ cùng lúc, không che bàn cờ.
-60. **[Build]** *(Blocked: chưa chạy được cho tới khi `curriculum.md` có danh mục thói quen, Open Questions 18; chưa tính là đạt)* **GIVEN** bảng câu hỏi/thói quen trỏ tới khóa `habit.*` không có trong danh mục thói quen của Giáo trình (khi danh mục đó tồn tại; Open Questions 18), **THEN** build thất bại và báo khóa đó.
+60. **[Build]** **GIVEN** bảng câu hỏi/thói quen trỏ tới khóa `habit.*` không có trong danh mục thói quen của Giáo trình (`curriculum.md` Core Rule 6), **THEN** build thất bại và báo khóa đó; **GIVEN** bảng chỉ dùng `habit.opponent-wants` và `habit.check-capture-threat`, **THEN** build qua phần kiểm tra này.
 61. **[Unit]** **GIVEN** `exercise` V1 với `author_line = [h6h5]` (nước đầu của đối thủ là nước êm, không bắt quân), **THEN** khung 2 tới khung cuối vẫn gửi `threat` trên h6, h5; **GIVEN** cùng nước đó đi theo đường Stockfish (không có `refutation`) và không thỏa `consequence_visible`, **THEN** `nothing-to-show` (chỉ dòng Stockfish bị lọc).
 
 **Bổ sung sau rà lại lần năm 2026-12-04**
@@ -933,7 +933,7 @@ dụng bằng lens của vai này ở Lean mode.*
 | 2 | Người học có cần trả lời câu hỏi gợi mở (có ô trả lời, có chấm) hay chỉ là lời nhắc như MVP (Core Rules 7) | Chủ dự án, dựa trên chơi thử | Vertical Slice |
 | 3 | Xem lại các nước **trước** `P_before` (duyệt cả ván) thuộc hệ nào: hệ này chỉ có khung từ `P_before` | GDD Phân tích sau ván | Khi viết GDD đó |
 | 4 | Trong ván có thầy kèm, ai hiện liên kết "học bài về chủ đề này" (Pillar 2): Đấu với AI hay hệ này; hệ này hiện chỉ trả `themes` (Core Rules 8) | GDD Đấu với AI | Khi viết GDD đó |
-| 5 | Định dạng dữ liệu `refutation`: hình dạng đã chốt ở Giáo trình Core Rules 7 là (`turn`, `move`, `line`) với `line` là dòng nước UCI từ vị trí sau `m`, không có chú thích (Core Rules 3, 6, F1); còn lại là định dạng lưu trữ | ADR dữ liệu Giáo trình (Open Questions 5 của Giáo trình) | Trước khi code Giáo trình |
+| 5 | Định dạng dữ liệu `refutation`: hình dạng đã chốt ở Giáo trình Core Rules 7 là (`turn`, `path`, `move`, `line`) với `line` là dòng nước UCI từ vị trí sau `m`, không có chú thích (Core Rules 3, 6, F1); còn lại là định dạng lưu trữ | ADR dữ liệu Giáo trình (Open Questions 5 của Giáo trình) | Trước khi code Giáo trình |
 | 6 | Hiệu chỉnh nhịp (`start_pause_ms` 600, `ply_delay_ms` 1000, `auto_play_max_ms` 6000, `replay_max_plies` 4) với học viên nhỏ tuổi; ngưỡng 4/5 ở AC 44 | Chơi thử MVP | Khi chơi thử MVP |
 | 7 | ~~Chuyển động quân ≤ `ply_delay_ms`; hình dạng của từng vai trò; "tua về khung 0" đổi tức thì hay phát ngược~~ **Đã giải quyết 2026-12-04** (`interactive-board.md`): trượt ≤ `ply_delay_ms` (F2, `view` = 600 ms), hình dạng từng vai trò (Visual/Audio §2), "tua về khung 0" đặt vị trí tức thì (Core Rule 10). **Chốt thêm 2026-12-04 (Core Rules 6):** bước tiến = `slide`; bước lùi, tua về khung 0 và bỏ qua = `instant`; dấu `m` qua `lastMove`, chỉ ở khung 0 (và khung 1 của `punishment`), không giữ qua các khung; cách gán vai trò `threat`/`safe` thuộc hệ này | — | Đã xong; board OQ 13 cần đóng ở lần rà lại Bàn cờ |
 | 8 | Trong ván có thầy kèm: có tạm dừng bot và đồng hồ khi đang xem hậu quả không; có giới hạn số lần mở phiên mỗi ván để không gián đoạn khi mắc nhiều lỗi liên tiếp không (gắn với Open Questions 6 của Phát hiện lỗi) | GDD Đấu với AI | Khi viết GDD đó |
@@ -944,10 +944,12 @@ dụng bằng lens của vai này ở Lean mode.*
 | 13 | Hệ có ghi nhận số lần xem hoặc phát lại cho Nhật ký lỗi không (hiện: không, Edge Cases) | GDD Nhật ký lỗi | Khi viết GDD đó |
 | 14 | Đấu với AI phải điền `gameMode` đúng (`real-play` / `coached` / `none`) cho mọi yêu cầu; và có tính nước thử lại sau kiểu bỏ lỡ cơ hội (đã thấy đáp án, Core Rules 3) vào kết quả hay không | GDD Đấu với AI, Trình chạy bài học | Khi viết các GDD đó |
 | 15 | Phân tích sau ván cần PV của `b` và `r` cho từng lỗi (Phát hiện lỗi Core Rules 8): ai lưu kết quả này sau ván và lưu bao lâu; không lưu được thì `post-game` không mở được (`unavailable`) | GDD Phân tích sau ván, Nhật ký lỗi | Khi viết các GDD đó |
-| 16 | Chú thích của tác giả trên `refutation` (vai trò theo từng nửa nước): **đã cắt khỏi MVP 2026-12-04** vì hình dạng `refutations` của Giáo trình (Core Rules 7) chỉ có `turn`, `move`, `line`; thêm lại cần mở rộng Giáo trình | Chủ dự án, sau chơi thử | Sau MVP |
+| 16 | Chú thích của tác giả trên `refutation` (vai trò theo từng nửa nước): **đã cắt khỏi MVP 2026-12-04** vì hình dạng `refutations` của Giáo trình (Core Rules 7) chỉ có `turn`, `path`, `move`, `line`; thêm lại cần mở rộng Giáo trình | Chủ dự án, sau chơi thử | Sau MVP |
 | 17 | Bàn cờ: thêm AC cho `instant` với `lastMove` không khớp FEN (khung 0 gửi `m` trên vị trí chưa đi `m`) để bàn không ghi log thừa | Lần rà lại GDD Bàn cờ | Khi rà lại Bàn cờ |
-| 18 | Danh mục thói quen có tên (`habit.*`) thuộc Giáo trình (quyết 2026-12-04, Core Rules 7), nhưng `curriculum.md` chưa có danh mục này: cần thêm vào Giáo trình (Core Rules 6, build kiểm khóa) rồi đóng AC 60 | Chủ dự án duyệt thay đổi sang `curriculum.md` | Trước khi viết GDD Trình chạy bài học |
+| 18 | ~~Danh mục thói quen có tên (`habit.*`) thuộc Giáo trình nhưng `curriculum.md` chưa có~~ **Đã giải quyết 2026-12-04:** `curriculum.md` Core Rule 6 có danh mục (khóa `habit.<slug>` + `.desc`, `habitHints` của bài tập chỉ lấy từ danh mục, build kiểm, AC 51 của Giáo trình); AC 60 hết bị chặn | — | Xong |
 | 19 | Yêu cầu Stockfish của `exercise` không có `refutation` gửi FEN `P_after` **không kèm `moves`** (Core Rules 9) vì yêu cầu không mang lịch sử; engine không thấy lặp vị trí trước `fen`. ~~`stockfish-integration.md` còn ghi "kèm `moves`"~~ **Đã đồng bộ 2026-12-04** (Interactions, Dependencies) | Chơi thử nếu bài tập có lặp vị trí | Sau lần chơi thử đầu |
 | 20 | Bản sao dựng từ `fen` (chế độ hòa `auto`, không lịch sử): với `coached-move` và `post-game` hệ gọi có ván thật với lịch sử đầy đủ, nhưng hệ này không đếm lặp vị trí trước `fen`. Hậu quả nhỏ (dòng chỉ 2–4 nửa nước). Nếu chơi thử thấy sai, đổi sang để hệ gọi truyền đối tượng `game` (sao chép theo Luật cờ Core Rule 4) | Chơi thử MVP; GDD Đấu với AI, Phân tích sau ván | Khi viết các GDD đó |
+| 21 | Trường `mates` của `result` (Core Rules 1, F1) không phải tên trường trong `mistake-detection.md`: GDD đó chỉ gọi là "danh sách nước chiếu hết bị bỏ lỡ" (Interactions), các trường có tên là `verdict`, `types`, `primary`, `themes`. Hệ gọi phải tự ánh xạ. Cần đặt tên trường ở Phát hiện lỗi, hoặc ghi rõ ánh xạ ở đây | Lần rà lại `mistake-detection.md` | Trước khi viết epic Phát hiện lỗi / Xem hậu quả |
+| 22 | Trong khoảng `ply_delay_ms` cuối của `autoplay` (khung cuối đã hiện, chưa tới `T_auto`), quy tắc "hai đầu chuỗi" (Core Rules 5) vô hiệu hóa **Phát**, mà **Phát** cũng là nút tạm dừng: người học không tạm dừng được bằng nút này trong khoảng đó (các điều khiển khác vẫn tạm dừng). Giữ nguyên, hay để **Phát** dùng được khi đang tự phát | UX spec (`/ux-design`) | Trước khi viết epic UI |
 
 *`producer` không được tham vấn: Lean mode.*

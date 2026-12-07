@@ -476,6 +476,6 @@ tiêu chí của GDD Đấu với AI. Ngân sách hiệu năng (≤ 50 ms phần
 | 1 | ADR chọn chess.js và cách bọc: các kiểm tra †, đếm lặp 5 lần và 75 nước, chế độ `free-move`, ghi kết quả vào PGN | ADR (`/architecture-decision`) | Trước khi code hệ này |
 | 2 | ~~Ngân sách hiệu năng: mỗi nước đi, Phát hiện lỗi gọi danh sách nước hợp lệ và kiểm tra tấn công bao nhiêu lần, giới hạn thời gian là bao nhiêu~~ **Đã giải quyết 2026-12-03:** mỗi nước lấy danh sách nước hợp lệ 1 lần, thử từng nước để tìm chiếu hết, áp tối đa ~6 nước PV; không dùng truy vấn tấn công; phần luật ≤ 50 ms trên PC (ước lượng, chưa đo). Xem `mistake-detection.md` Dependencies | GDD Phát hiện chủ đề lỗi | Xong |
 | 3 | Tập rút gọn khi hết giờ có đủ không, hay cần định nghĩa FIDE đầy đủ (Vua + Tượng cùng màu ô, thế khóa Tốt) | GDD Đấu online | Trước Alpha (đấu xếp hạng) |
-| 4 | Bài `free-move` mà người học hết nước hợp lệ giữa chừng thì chấm thế nào | GDD Trình chạy bài học / Giáo trình | Khi viết Trình chạy bài học |
+| 4 | ~~Bài `free-move` mà người học hết nước hợp lệ giữa chừng thì chấm thế nào~~ **Đã giải quyết 2026-12-04:** bài tập thất bại ngay (`curriculum.md` Core Rule 7; `lesson-runner.md` Core Rules 5, Edge Cases) | GDD Trình chạy bài học / Giáo trình | Xong |
 | 5 | Đấu online: kiểm tra luật chạy ở server hay chỉ ở client (chống gian lận) | GDD Đấu online / ADR | Trước Alpha |
 | 6 | Khi nâng chess.js khỏi bản 1.4.0, phải chạy lại các kiểm tra † | Chủ dự án | Mỗi lần nâng phiên bản |

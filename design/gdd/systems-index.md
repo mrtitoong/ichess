@@ -52,18 +52,18 @@ khả năng tiếp cận màu nằm trong Bàn cờ; hai chế độ đấu nằ
 |---|-------------|----------|----------|--------|------------|------------|
 | 1 | Luật cờ | Core | MVP | Approved | design/gdd/chess-rules.md | — |
 | 2 | Tích hợp Stockfish | Core | MVP | Approved | design/gdd/stockfish-integration.md | Luật cờ |
-| 3 | Bàn cờ tương tác (inferred) | UI | MVP | Approved | design/gdd/interactive-board.md | Luật cờ, Giáo trình (mềm — từ vựng vai trò) |
-| 4 | Giáo trình & dữ liệu bài học | Progression | MVP | In Review | design/gdd/curriculum.md | Luật cờ, i18n, Tích hợp Stockfish (mềm) |
+| 3 | Bàn cờ tương tác (inferred) | UI | MVP | In Review | design/gdd/interactive-board.md | Luật cờ, Giáo trình (mềm — từ vựng vai trò) |
+| 4 | Giáo trình & dữ liệu bài học | Progression | MVP | Approved | design/gdd/curriculum.md | Luật cờ, i18n, Tích hợp Stockfish (mềm), Phát hiện chủ đề lỗi (đọc lúc build) |
 | 5 | Phát hiện chủ đề lỗi | Gameplay | MVP | In Review | design/gdd/mistake-detection.md | Luật cờ, Tích hợp Stockfish, Giáo trình |
-| 6 | Xem hậu quả & tua lại | Gameplay | MVP | In Review | design/gdd/consequence-replay.md | Luật cờ, Tích hợp Stockfish (mềm), Bàn cờ, Phát hiện lỗi, Giáo trình (mềm — refutations) |
-| 7 | Trình chạy bài học | Gameplay | MVP | Not Started | — | Bàn cờ, Giáo trình, Xem hậu quả |
-| 8 | Kiểm tra thành thạo & mở khóa | Progression | MVP | Not Started | — | Giáo trình, Trình chạy bài học, Lưu trên máy |
+| 6 | Xem hậu quả & tua lại | Gameplay | MVP | Approved | design/gdd/consequence-replay.md | Luật cờ, Tích hợp Stockfish (mềm), Bàn cờ, Phát hiện lỗi, Giáo trình (mềm — refutations) |
+| 7 | Trình chạy bài học | Gameplay | MVP | Designed | design/gdd/lesson-runner.md | Bàn cờ (cần chế độ `select`), Giáo trình, Xem hậu quả, Luật cờ, Tích hợp Stockfish (mềm) — UX flag: chạy `/ux-design` cho màn hình bài học |
+| 8 | Kiểm tra thành thạo & mở khóa | Progression | MVP | Designed | design/gdd/mastery-check.md | Giáo trình, Trình chạy bài học, Lưu trên máy (hợp đồng tạm) — UX flag: màn tổng kết `check`, danh sách bài |
 | 9 | Đấu với AI | Gameplay | MVP | Not Started | — | Luật cờ, Tích hợp Stockfish, Bàn cờ, Phát hiện lỗi, Xem hậu quả |
-| 10 | Phân tích sau ván | Gameplay | MVP | Not Started | — | Giáo trình, Phát hiện lỗi, Đấu với AI, Xem hậu quả (mềm) |
+| 10 | Phân tích sau ván | Gameplay | MVP | Not Started | — | Giáo trình, Phát hiện lỗi, Đấu với AI, Xem hậu quả (mềm), Kiểm tra thành thạo (trạng thái khóa, bậc `L`) |
 | 11 | Lưu dữ liệu trên máy | Persistence | MVP | Not Started | — | — |
 | 12 | Nhật ký lỗi & đo kiểm chứng | Meta | MVP | Not Started | — | Phát hiện lỗi, Kiểm tra thành thạo, Lưu trên máy, Luật cờ (mềm — xuất PGN) |
 | 13 | i18n (inferred) | Meta | MVP | Not Started | — | — |
-| 14 | Màn hình chính & điều hướng (inferred) | UI | MVP | Not Started | — | Trình chạy bài học, Đấu với AI, i18n |
+| 14 | Màn hình chính & điều hướng (inferred) | UI | MVP | Not Started | — | Trình chạy bài học, Đấu với AI, i18n, Kiểm tra thành thạo (mở khóa, bài kế tiếp) |
 | 15 | Bản đồ thành thạo | UI | Vertical Slice | Not Started | — | Giáo trình, Kiểm tra thành thạo |
 | 16 | Âm thanh phản hồi | Audio | MVP | Not Started | — | Bàn cờ |
 | 17 | Ôn tập ngắt quãng | Progression | Vertical Slice | Not Started | — | Kiểm tra thành thạo, Lưu trên máy, Nhật ký lỗi |
@@ -127,7 +127,7 @@ khả năng tiếp cận màu nằm trong Bàn cờ; hai chế độ đấu nằ
 3. Trình chạy bài học — depends on: Bàn cờ, Giáo trình, Xem hậu quả
 4. Kiểm tra thành thạo & mở khóa — depends on: Giáo trình, Trình chạy bài học, Lưu trên máy
 5. Đấu với AI — depends on: Luật cờ, Tích hợp Stockfish, Bàn cờ, Phát hiện lỗi, Xem hậu quả
-6. Phân tích sau ván — depends on: Giáo trình, Phát hiện lỗi, Đấu với AI, Xem hậu quả (mềm)
+6. Phân tích sau ván — depends on: Giáo trình, Phát hiện lỗi, Đấu với AI, Xem hậu quả (mềm), Kiểm tra thành thạo
 7. Nhật ký lỗi & đo kiểm chứng — depends on: Phát hiện lỗi, Kiểm tra thành thạo, Lưu trên máy, Luật cờ (mềm)
 8. *(VS)* Ôn tập ngắt quãng — depends on: Kiểm tra thành thạo, Lưu trên máy, Nhật ký lỗi
 9. *(VS)* Giải đấu — depends on: Đấu với AI, Elo
@@ -139,7 +139,7 @@ khả năng tiếp cận màu nằm trong Bàn cờ; hai chế độ đấu nằ
 
 ### Presentation Layer (depends on features)
 
-1. Màn hình chính & điều hướng — depends on: Trình chạy bài học, Đấu với AI, i18n
+1. Màn hình chính & điều hướng — depends on: Trình chạy bài học, Đấu với AI, i18n, Kiểm tra thành thạo
 2. Âm thanh phản hồi — depends on: Bàn cờ
 3. *(VS)* Bản đồ thành thạo — depends on: Giáo trình, Kiểm tra thành thạo
 4. *(FV)* Màn hình HLV — depends on: Nhật ký lỗi, Bản đồ thành thạo, Tài khoản
@@ -214,10 +214,10 @@ Effort: S = 1 phiên, M = 2–3 phiên, L = 4+ phiên (ước lượng thô).
 | Metric | Count |
 |--------|-------|
 | Total systems identified | 25 |
-| Design docs started | 6 |
+| Design docs started | 7 |
 | Design docs reviewed | 1 |
-| Design docs approved | 3 |
-| MVP systems designed | 6/15 |
+| Design docs approved | 4 |
+| MVP systems designed | 8/15 |
 | Vertical Slice systems designed | 0/4 |
 
 ---
@@ -233,3 +233,5 @@ Effort: S = 1 phiên, M = 2–3 phiên, L = 4+ phiên (ước lượng thô).
 > **UX Flag — Xem hậu quả & tua lại (#6):** hệ có giao diện riêng (thanh điều khiển, hộp câu hỏi, trạng thái chờ). Ở Pre-Production chạy `/ux-design` cho thành phần này trước khi viết epic.
 
 > **UX Flag — Bàn cờ tương tác (#3):** thành phần dùng chung có giao diện (bàn, bộ chọn quân phong, lớp chú thích, khả năng tiếp cận bằng bàn phím và trình đọc màn hình chưa quyết). Ở Pre-Production chạy `/ux-design` cho thành phần này trước khi viết epic.
+
+> **UX Flag — Kiểm tra thành thạo & mở khóa (#8):** góp nội dung cho màn tổng kết `check` (đạt / chưa đạt / chưa chấm được) và trạng thái bài trên danh sách bài. Ở Pre-Production chạy `/ux-design` cho các màn đó trước khi viết epic.

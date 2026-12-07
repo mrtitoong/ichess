@@ -1,6 +1,6 @@
 # Bàn cờ tương tác
 
-> **Status**: Approved 2026-12-04 (/design-review lean, third round: 0 blocking, 10 recommended open; see review log)
+> **Status**: In Review (was Approved 2026-12-04; reopened 2026-12-04 to add the `select` mode for `select-square` exercises, requested by `lesson-runner.md`; awaiting re-review)
 > **Creative Director Review (CD-GDD-ALIGN)**: skipped — Lean mode
 > **Author**: mrtitoong + Claude
 > **Last Updated**: 2026-12-04
@@ -29,6 +29,7 @@ Cảm giác nhắm tới là một bàn sạch như sơ đồ trong sách cờ: 
 2. **Hai chế độ.**
    - **`play`**: bàn giữ một ván Luật cờ do hệ gọi đưa vào (`game`) và nhận nước đi của người học trên ván đó.
    - **`view`**: chỉ hiện các khung vị trí do hệ gọi gửi qua `showFrame` (Core Rule 10), không có ván, không nhận nước đi. Xem hậu quả dùng chế độ này; hết phiên thì tự rời `view`.
+   - **`select`** (thêm 2026-12-04, cho bài `select-square` của Trình chạy bài học): bàn hiện vị trí của ván do hệ gọi đưa vào qua `setGame` và **không nhận nước đi** (không nhấc, không kéo quân). Mỗi lần chạm vào một ô (F1, kể cả ô có quân) bàn phát `square-tapped(ô)`; chạm ra ngoài bàn ("không có ô") thì không phát gì. Hệ gọi gửi `setSelection(danh sách ô)` và bàn vẽ dấu **trung tính** "ô đang chọn" trên đúng các ô đó (Visual/Audio). Bàn **không biết** ô nào đúng và không tự đổi tập ô đang chọn; chỉ `setSelection` mới đổi.
 3. **Bàn không tự quyết luật.** Mọi câu hỏi về luật đi hỏi Luật cờ, đồng bộ: nước hợp lệ từ một ô, quân trên ô, bên đến lượt, trạng thái chiếu, cờ của nước vừa đi, kết quả ván. Bàn không giữ bản sao luật riêng. *(Giả định tạm: bàn áp nước lên `game` rồi báo hệ gọi; khớp `chess-rules.md` dòng "Bàn cờ tương tác: Vào: nước UCI (có quân phong)".)*
 4. **Chỉ nhấc được quân của bên được đi.** Quân nhấc được khi nó thuộc `movableSide` **và** bên đó đang đến lượt. Quân khác không phản ứng gì, không có thông báo. Khi `movableSide = none` (bot đang nghĩ, đang xem hậu quả) cả bàn không nhận thao tác.
 5. **Hai cách đi, cùng kết quả.**
@@ -66,6 +67,7 @@ Cảm giác nhắm tới là một bàn sạch như sơ đồ trong sách cờ: 
 | `promoting` | Chờ chọn quân phong | `ready` sau khi chọn (áp nước) hoặc khi bỏ chọn (quân về chỗ) |
 | `animating` | Quân đang trượt do **nước từ ngoài hoặc nước đi bằng chạm** (không gồm hiệu ứng quân về chỗ, xem `dragging`) | Khi xong, **tính lại** trạng thái kế theo quy tắc dưới bảng (không quay về "trạng thái trước đó"); thao tác của người học bị bỏ qua; lệnh của hệ gọi theo Core Rule 10 |
 | `locked` | `view`, hoặc `movableSide = none` (`play`); `view` chỉ nhận khung, `play` nhận thêm `applyExternalMove` | `ready` khi hệ gọi mở quyền đi; `ended` khi một nước từ ngoài làm ván có kết quả; `idle` khi phiên kết thúc |
+| `selecting` | Chế độ `select`: không nhận nước, nhận chạm ô (phát `square-tapped`) và `setSelection` | `idle` khi phiên kết thúc; vị trí và tập ô đang chọn chỉ đổi theo lệnh của hệ gọi |
 | `ended` | Ván kết thúc (`play`); không nhận nước | `ready` (hoặc `locked` nếu `movableSide = none`) chỉ khi hệ gọi lùi nước và Luật cờ cho phép (kết thúc do bàn cờ) |
 
 **Quy tắc chọn trạng thái kế.** Sau mỗi nước được áp (từ `dragging`, `selected`, `promoting` hay `animating`, và nước từ ngoài ở `locked`) và sau khi `animating` xong, trạng thái kế là: `ended` nếu Luật cờ báo ván có kết quả; nếu không, `locked` nếu `movableSide = none`; nếu không, `ready`. `ended` do Luật cờ báo kết quả, không do việc hết nước đi của chế độ `free-move` (Edge Cases).
@@ -76,7 +78,7 @@ Cảm giác nhắm tới là một bàn sạch như sơ đồ trong sách cờ: 
 |---|---|---|---|
 | Luật cờ | ra và vào | Ra: UCI của nước (kể cả quân phong). Vào: nước hợp lệ từ một ô, quân trên ô, bên đến lượt, chiếu, cờ của nước, kết quả ván | Luật cờ |
 | Xem hậu quả & tua lại | vào | Mỗi khung qua `showFrame`: FEN, tập chú thích theo vai trò, `lastMove`, `checkSquare`, `motion` (`slide`/`instant`, hệ này quyết); chế độ `view`. Bàn hiện, hệ này quyết nhịp | Bàn cờ (khung và vai trò) |
-| Trình chạy bài học *(chưa có GDD)* | vào và ra | Vào: vị trí bài tập, chú thích của tác giả, `movableSide`. Ra: `move-played`. Hệ này quyết nước đúng hay sai, bàn không phán xét | Trình chạy bài học *(tạm)* |
+| Trình chạy bài học | vào và ra | Vào: vị trí bài tập (`setGame`), chú thích của tác giả (intro, qua `showFrame`), `movableSide`, nước đáp (`applyExternalMove`), `setSelection` (chế độ `select`). Ra: `move-played`, `square-tapped`. Hệ này quyết nước hay ô đúng sai, bàn không phán xét | Bàn cờ (`lesson-runner.md`) |
 | Đấu với AI *(chưa có GDD)* | vào và ra | Vào: nước của bot, `movableSide` đổi theo lượt, `showLegalMoves`. Ra: `move-played`, kết thúc ván | Đấu với AI *(tạm)* |
 | Âm thanh phản hồi *(chưa có GDD)* | ra | Sự kiện `move-played` với cờ (đi thường, bắt quân, chiếu, nhập thành, phong cấp, kết thúc ván). Không có sự kiện cho thả sai | Bàn cờ |
 
@@ -205,7 +207,7 @@ Không có vòng lặp phản hồi dương (positive feedback loop).
 | Hệ | Loại | Cần gì | Tier |
 |---|---|---|---|
 | Xem hậu quả & tua lại | **Cứng** | Chế độ `view`; khung (FEN), chú thích theo vai trò, `lastMove`, `checkSquare`, `motion`; thời gian trượt ≤ `ply_delay_ms` (F2) | MVP |
-| Trình chạy bài học *(chưa có GDD)* | **Cứng** | Chế độ `play`, `movableSide`, `move-played` | MVP |
+| Trình chạy bài học | **Cứng** | Chế độ `play`, `view` (intro) và `select`; `movableSide`, `move-played`, `square-tapped`, `setSelection` (`lesson-runner.md`) | MVP |
 | Đấu với AI *(chưa có GDD)* | **Cứng** | Chế độ `play`, nước của bot, `movableSide` đổi theo lượt, `showLegalMoves`, `move-played` | MVP |
 | Âm thanh phản hồi *(chưa có GDD)* | **Cứng** | Sự kiện `move-played` kèm cờ của nước | MVP |
 | Đấu online & ghép cặp *(chưa có GDD)* | **Cứng** | Như Đấu với AI, nước đối thủ đến từ mạng | Alpha |
@@ -228,6 +230,7 @@ Phát hiện lỗi **không** phụ thuộc trực tiếp: dữ liệu tô sáng
 | Bộ chọn quân phong | Hộp nổi gồm bốn quân xếp theo cột ô phong, nằm trọn trong bàn (Edge Cases) | — |
 | Nước vừa đi | Tô nhạt trên ô đi và ô đến | trung tính |
 | Vua bị chiếu | **Vòng đôi** quanh ô Vua; khung có chiếu hết dùng chung | trung tính |
+| Ô đang chọn (`select`) | **Viền dày phía trong** ô, khác chấm, vòng, tô nhạt và vòng đôi; không che quân | trung tính |
 | Chú thích `fill` | Màu của vai trò **kèm ký hiệu ở góc ô** (bảng dưới); quân vẽ trên tô ô | `threat` / `safe` / `idea` |
 | Chú thích `arrow` | Màu của vai trò **kèm kiểu nét** (bảng dưới); mũi tên vẽ trên quân | `threat` / `safe` / `idea` |
 | Ván kết thúc | Bàn giữ nguyên vị trí cuối, không có hiệu ứng ăn mừng hay thất bại | — |
@@ -380,6 +383,7 @@ Nhãn: **[Unit]** Vitest, Luật cờ thật (chess.js 1.4.0) hoặc Luật cờ
 44. **[Unit]** (Core Rule 10, hàng đợi) **GIVEN** `play` ở P1, giờ giả, người học chạm `e2` rồi `e4` (trượt 230 ms), **WHEN** ở 100 ms hệ gọi gửi `applyExternalMove("e7e5")`, **THEN** ở 100 ms `game` chưa có `e7e5` và chưa có `move-played` của nó; quân Trắng không nhảy; ở 230 ms nước của bot bắt đầu trượt và có đúng 1 `move-played` với `source = external`. **WHEN** `showFrame`/`setGame` tới ở 100 ms, **THEN** quân nhảy về `e4`, hàng đợi rỗng, lệnh mới được áp (AC 25).
 45. **[Unit]** (States) **GIVEN** nước chạm `e2e4` đang `animating` và hệ gọi đặt `movableSide = none` ở 50 ms, **THEN** sau 230 ms trạng thái là `locked` (không phải `ready`). **GIVEN** `play` ở `locked` và `applyExternalMove` là nước chiếu hết (P6 trước nước đó), **THEN** sau khi trượt xong trạng thái là `ended` và có dấu chiếu.
 46. **[Unit]** (Edge Cases, `free-move`) **GIVEN** Luật cờ giả ở chế độ `free-move` báo "không có nước hợp lệ" và không có kết quả, **WHEN** người học nhấn một quân, **THEN** không phản hồi, trạng thái giữ `ready` (không phải `ended`) và không có sự kiện nào. **GIVEN** ván chuẩn hết nước đi có kết quả từ Luật cờ, **THEN** trạng thái là `ended`.
+47. **[Unit]** (Core Rule 2, `select`) **GIVEN** chế độ `select` ở P1, **WHEN** chạm e4, **THEN** phát đúng 1 `square-tapped(e4)` và vị trí không đổi; **WHEN** hệ gọi gửi `setSelection([e4, d5])`, **THEN** đúng hai ô e4, d5 có dấu "ô đang chọn"; **WHEN** người học nhấn e2 rồi kéo tới e4, **THEN** không quân nào di chuyển và không có `move-played`; **WHEN** chạm ra ngoài bàn, **THEN** không có `square-tapped`.
 
 ## Open Questions
 

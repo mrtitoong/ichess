@@ -1,9 +1,9 @@
 # Giáo trình & dữ liệu bài học (Curriculum)
 
-> **Status**: In Review (revised after /design-review 2026-12-04: 2 blockers resolved; awaiting re-review)
+> **Status**: Approved (fifth /design-review 2026-12-04, lean; 5 recommended items recorded as Open Questions 11–14 and AC 25)
 > **Author**: mrtitoong + Claude
 > **Last Updated**: 2026-12-04
-> **Last Verified**: 2026-11-30
+> **Last Verified**: 2026-12-04
 > **Implements Pillar**: 3 — Lộ trình là xương sống; 2 — Mọi lỗi có đường về bài học
 
 ## Summary
@@ -81,7 +81,8 @@ bậc 1, khoảng 6–8 bài. Cấu trúc dữ liệu phải đủ để mở r�
    1. Lấy các bài có `primaryTheme = T`.
    2. Chọn bài có bậc lớn nhất nhưng không vượt quá `L`. Nếu có nhiều bài cùng
       bậc thì lấy bài có `order` nhỏ nhất.
-   3. Không có bài nào ở bậc ≤ `L` thì lấy bài có bậc nhỏ nhất trong số còn lại.
+   3. Không có bài nào ở bậc ≤ `L` thì lấy bài có bậc nhỏ nhất trong số còn lại; nếu
+      nhiều bài cùng bậc đó thì lấy bài có `order` nhỏ nhất (như bước 2).
    4. Không có bài nào có `primaryTheme = T` thì làm lại các bước trên với
       `secondaryThemes`.
    5. Vẫn không có thì trả về "không có bài".
@@ -100,11 +101,28 @@ bậc 1, khoảng 6–8 bài. Cấu trúc dữ liệu phải đủ để mở r�
 6. Mỗi bài tập có: `id` (ổn định trong bài; khóa i18n của bài tập dùng `id` này,
    không dùng số thứ tự), `type`, `fen` (vị trí bắt đầu; bên đi trước lấy từ FEN),
    `goal` (mục tiêu, xem quy tắc 8; `select-square` không có `goal` vì đáp án là
-   tập ô đúng), khóa đề bài, và danh sách khóa **gợi ý thói quen** như "Chiếu – Bắt – Đe dọa"
-   (Pillar 4). Gợi ý **không bao giờ** chứa đáp án.
+   tập ô đúng), khóa đề bài, và `habitHints`: danh sách **khóa thói quen lấy từ danh mục
+   thói quen** dưới đây (Pillar 4), **không bao giờ là chữ tự do**. Gợi ý **không bao giờ**
+   chứa đáp án.
+
+   **Danh mục thói quen** (Pillar 4; `consequence-replay.md` Core Rule 7 tham chiếu, quyết
+   2026-12-04). Danh sách cố định các thói quen tư duy có tên. Mỗi mục là một khóa i18n
+   `habit.<slug>` (chữ = tên thói quen) kèm khóa mô tả `habit.<slug>.desc`. Một thói quen
+   chỉ có **một** khóa ở mọi nơi (bài tập, Xem hậu quả). Danh mục tối thiểu cho MVP:
+
+   | Khóa | Tên (ý, không phải chữ hiển thị) |
+   |---|---|
+   | `habit.opponent-wants` | "Đối thủ muốn gì?" |
+   | `habit.check-capture-threat` | "Chiếu – Bắt – Đe dọa" |
+
+   Thêm thói quen là thêm vào danh mục, không thêm ở bài tập.
 7. Có 4 dạng bài tập:
    - **`find-move` (tìm nước):** có `line` là chuỗi nước đi. Ở mỗi lượt của người
      học, có danh sách nước được chấp nhận; nước đáp của đối thủ theo kịch bản.
+     **Mô hình logic của `line`** (định dạng file thuộc ADR, mô hình này thì không): một
+     **cây**. Mỗi lượt của người học có danh sách nước chấp nhận; **mỗi** nước chấp nhận
+     có đúng một nước đáp riêng, rồi tới lượt kế tiếp của đúng đường đi đó. Mọi đường đi
+     có **cùng số lượt** của người học; số đó là số lượt của bài tập, và `turn` đếm theo nó.
      Một nước **không có trong danh sách** vẫn được tính đúng nếu nó **hoàn thành
      ngay** mục tiêu của bài (ví dụ chiếu hết). Lý do: nếu nước đó chưa hoàn thành
      mục tiêu thì kịch bản không có nước đáp cho nó. Lối tắt này **chỉ áp dụng cho
@@ -113,13 +131,19 @@ bậc 1, khoảng 6–8 bài. Cấu trúc dữ liệu phải đủ để mở r�
      Có thể thêm `refutations` (**chỉ dạng `find-move`**): nước trừng phạt do tác
      giả soạn cho các nước sai hay gặp. Nước sai không có trong đó thì hệ Xem hậu
      quả hỏi Stockfish. **Hình dạng (hợp đồng với `consequence-replay.md`, nơi dòng
-     này là `author_line`):** mỗi mục có khóa là cặp (`turn`, `move`) và giá trị là
-     `line`:
+     này là `author_line`):** mỗi mục có khóa là bộ ba (`turn`, `path`, `move`) và giá
+     trị là `line`:
      - `turn`: số thứ tự lượt của người học trong `line` của bài tập (bắt đầu từ 1).
        Cần vì cùng một nước sai có thể xuất hiện ở nhiều lượt với hậu quả khác nhau.
+     - `path`: danh sách UCI các nước **chấp nhận** người học đã đi ở các lượt `1` …
+       `turn − 1`, theo thứ tự (rỗng ở lượt 1; độ dài đúng bằng `turn − 1`). Cần vì khi
+       một lượt trước có nhiều nước chấp nhận, mỗi nước dẫn tới một vị trí khác (nước
+       đáp riêng, xem Edge Cases): `path` chọn đúng **một** vị trí cho mục đó. Vị trí
+       này gọi là *vị trí của lượt* trong các quy tắc dưới đây. Hệ gọi (Trình chạy bài
+       học) biết đường đi người học đã đi nên tra theo (`turn`, `path`, `move`).
      - `move`: nước sai, UCI viết thường. **Không được nằm trong danh sách nước chấp
-       nhận của lượt đó**, và không được là nước hoàn thành ngay mục tiêu (nước đó
-       đã tính đúng theo lối tắt ở trên, không còn là nước sai).
+       nhận của lượt đó** (tại vị trí của `path`), và không được là nước hoàn thành
+       ngay mục tiêu (nước đó đã tính đúng theo lối tắt ở trên, không còn là nước sai).
      - `line`: danh sách UCI **bắt đầu từ vị trí sau `move`** (nước đáp đầu tiên là
        của đối thủ), gồm 1 nước trở lên. `line` rỗng bị từ chối khi build; muốn dùng
        Stockfish thì bỏ hẳn mục đó.
@@ -182,6 +206,8 @@ bậc 1, khoảng 6–8 bài. Cấu trúc dữ liệu phải đủ để mở r�
 
 9. Mọi chữ người học nhìn thấy đều là **khóa i18n** theo dạng
    `lesson.<lessonId>.<phần>.<n>`. File dữ liệu bài học không chứa chữ hiển thị.
+   **Ngoại lệ:** khóa của hai danh mục (danh mục chủ đề, quy tắc 3; danh mục thói quen
+   `habit.*`, quy tắc 6) không theo dạng này, vì chúng dùng chung cho mọi bài.
 10. **Kiểm tra lúc build.** Mọi kiểm tra dưới đây chạy trên **mọi bài**. Với bài
     `published`, lỗi làm build **thất bại**. Với bài `draft`, lỗi chỉ **cảnh báo**
     (không chặn build, để bài đang soạn dở không phá build của cả nhóm); bài chỉ
@@ -197,11 +223,21 @@ bậc 1, khoảng 6–8 bài. Cấu trúc dữ liệu phải đủ để mở r�
     - Nước đi không hợp lệ.
     - Một mục `refutations` vi phạm hợp đồng ở quy tắc 7: `line` rỗng; một nước
       trong `line` không hợp lệ khi áp tuần tự lên bản sao ván sau `move`; `move`
-      nằm trong danh sách chấp nhận của lượt đó hoặc hoàn thành ngay mục tiêu;
-      `turn` ngoài khoảng số lượt trong `line`; hoặc bài tập không phải `find-move`.
+      không hợp lệ ở vị trí của lượt (vị trí do `path` xác định; mục đó không bao giờ
+      khớp được); `move` nằm trong danh sách chấp nhận của lượt đó hoặc hoàn thành
+      ngay mục tiêu; `turn` ngoài khoảng số lượt trong `line`; `path` có độ dài khác
+      `turn − 1`, hoặc chứa một nước không nằm trong danh sách chấp nhận của lượt
+      tương ứng (tại vị trí của `path` tới đó); hai mục trùng cả (`turn`, `path`,
+      `move`); hoặc bài tập không phải `find-move`.
     - Bài `play-to-goal` có tên mức sức mạnh không có trong bảng mức của
       `stockfish-integration.md` (Formulas). Lý do: lúc chạy, tên lạ làm hệ Stockfish
       trả `unknown-level` và bài không chơi được.
+    - Bài `find-move` có mục tiêu tức thời mà một đường đi được chấp nhận đã **thỏa
+      `goal` trước lượt cuối** (ngay sau một nước chấp nhận ở lượt chưa phải cuối).
+      Lý do: "đã đạt là đạt" (quy tắc 8) mâu thuẫn với "kết thúc khi hết `line`", và
+      Trình chạy bài học không có cách biết nên kết thúc sớm hay đi tiếp. Muốn bài kết
+      thúc sớm thì cắt `line` ngắn lại. (Không áp dụng cho nước ngoài danh sách hoàn
+      thành ngay mục tiêu, vốn kết thúc bài ngay, quy tắc 7.)
     - Bài `find-move` có một đường đi được chấp nhận (chuỗi nước chấp nhận cùng nước
       đáp trong `line`) mà **không thỏa `goal`** ở điểm cuối. Lý do: nếu không, một
       lỗi gõ trong `line` sẽ cho ra bài có đáp án đúng nhưng không bao giờ đạt mục
@@ -209,7 +245,8 @@ bậc 1, khoảng 6–8 bài. Cấu trúc dữ liệu phải đủ để mở r�
     - `goal` thiếu tham số, hoặc không thuộc danh sách cho phép của dạng bài tập (quy tắc 8), hoặc thiếu
       `goal` (trừ `select-square`).
     - Mã chủ đề không có trong danh mục.
-    - Thiếu khóa i18n.
+    - Một khóa trong `habitHints` không có trong danh mục thói quen (quy tắc 6).
+    - Thiếu khóa i18n (kể cả khóa tên và khóa `.desc` của mỗi mục trong danh mục thói quen).
     - Trùng `id`.
     - Một chủ đề có trong bảng loại lỗi → chủ đề của `mistake-detection.md` không
       có bài **`published`** nào ở bậc 1 với `primaryTheme` là chủ đề đó. Bài `draft` và `retired` không tính, vì tra cứu
@@ -220,7 +257,8 @@ bậc 1, khoảng 6–8 bài. Cấu trúc dữ liệu phải đủ để mở r�
     - Một id có trong danh sách `published-ids` (lưu trong repo) biến mất; hoặc
       bài `retired` không có `replacedBy` trỏ tới một bài `published`.
     - Hash đáp án của một bài khác hash ghi trong `published-ids` mà `version`
-      không tăng (quy tắc 11).
+      không tăng (quy tắc 11); hoặc `version` **nhỏ hơn** `version` đã ghi (không bao
+      giờ giảm).
 
     Lý do: nội dung sai là điều làm người học bỏ app (concept, Target Player
     Profile).
@@ -278,9 +316,9 @@ thành thạo. Bản thân bài chỉ có trạng thái nội dung:
 | Tích hợp Stockfish | tham chiếu | Tên mức sức mạnh cho `play-to-goal` | Stockfish |
 | Phát hiện lỗi | ra và vào | Ra: danh mục chủ đề, `material_balance`, giá trị quân. Vào: bảng loại lỗi → chủ đề, đọc lúc build (quy tắc 10) | Giáo trình (danh mục, giá trị quân); Phát hiện lỗi (bảng ánh xạ) |
 | Trình chạy bài học | ra | Bài, các bước intro, bài tập, cách chấm | Giáo trình |
-| Xem hậu quả | ra | `refutations` do tác giả soạn (hình dạng ở quy tắc 7; dòng của mỗi mục là `author_line`) | Giáo trình |
+| Xem hậu quả | ra | `refutations` do tác giả soạn (hình dạng ở quy tắc 7; dòng của mỗi mục là `author_line`); `habitHints` của bài tập (Xem hậu quả nhận là `habit_hint_keys`, qua Trình chạy bài học); danh mục thói quen (quy tắc 6; bảng câu hỏi của Xem hậu quả chỉ trỏ tới khóa trong đó); `material_balance` (F2 của Xem hậu quả) | Giáo trình |
 | Bàn cờ tương tác | ra | Từ vựng vai trò chú thích (`threat`, `safe`, `idea`); bàn không đọc dữ liệu bài học | Bàn cờ (`interactive-board.md`) |
-| Kiểm tra thành thạo | ra | Thứ tự bài, `checkExercises`, `version` | Giáo trình |
+| Kiểm tra thành thạo | ra | Thứ tự bài, `checkExercises`, `version`, `status`, `replacedBy`, `CHECK_MIN` (`mastery-check.md`) | Giáo trình |
 | Phân tích sau ván | ra | Tra cứu chủ đề → bài (quy tắc 5) | Giáo trình |
 | Bản đồ thành thạo *(VS)* | ra | Danh mục chủ đề, các bậc | Giáo trình |
 | Kho bài tập *(Alpha)* | vào | Bài tập nhập từ kho, gắn mã chủ đề, cùng định dạng | Giáo trình |
@@ -430,7 +468,8 @@ khó cần ~16 nước.
   build thất bại.
 - **If một lượt chưa phải cuối trong `find-move` có nhiều nước được chấp nhận**:
   mỗi nước được chấp nhận phải có nước đáp riêng do tác giả ghi; thiếu thì build
-  thất bại. Build kiểm tra nước đáp hợp lệ sau từng nước được chấp nhận.
+  thất bại. Mỗi đường đi như vậy là một vị trí khác ở các lượt sau, nên `refutations`
+  khóa theo `path` (quy tắc 7). Build kiểm tra nước đáp hợp lệ sau từng nước được chấp nhận.
   **Ngoại lệ:** nếu mục tiêu là `material-gain`, yêu cầu này áp dụng cho **cả lượt
   cuối**, vì điểm đo nằm sau nước đáp (Formulas 2).
 - **If người học hết nước hợp lệ giữa chừng trong `free-move`** (chưa đạt mục
@@ -495,9 +534,9 @@ khó cần ~16 nước.
 | Hệ | Loại | Đọc gì | Tier |
 |---|---|---|---|
 | Phát hiện chủ đề lỗi | Cứng | Danh mục chủ đề, `material_balance`, giá trị quân (`mistake-detection.md`) | MVP |
-| Xem hậu quả & tua lại | Mềm | `refutations`; không có thì hỏi Stockfish | MVP |
+| Xem hậu quả & tua lại | Mềm | `refutations` (không có thì hỏi Stockfish); `habitHints` của bài tập; danh mục thói quen (build của Xem hậu quả kiểm khóa); `material_balance` | MVP |
 | Trình chạy bài học | Cứng | Bài, intro, bài tập, cách chấm theo 4 dạng | MVP |
-| Kiểm tra thành thạo & mở khóa | Cứng | Thứ tự bài, `checkExercises`, `version` | MVP |
+| Kiểm tra thành thạo & mở khóa | Cứng | Thứ tự bài, `checkExercises`, `version`, `status`, `replacedBy`, `CHECK_MIN` (`mastery-check.md`) | MVP |
 | Phân tích sau ván | Cứng | Tra cứu chủ đề → bài (quy tắc 5), cờ `aboveLevel`. Trạng thái khóa lấy riêng từ Kiểm tra thành thạo | MVP |
 | Bản đồ thành thạo | Cứng | Danh mục chủ đề, các bậc | VS |
 | Công cụ soạn bài | Cứng | Ghi file đúng định dạng, qua kiểm tra lúc build | VS |
@@ -515,7 +554,7 @@ của tác giả, chưa playtest**; chỉnh sau khi có dữ liệu từ học v
 
 | Núm chỉnh | Giá trị | Khoảng an toàn | Ảnh hưởng tới | Nguồn |
 |---|---|---|---|---|
-| `EX_MIN`, `EX_MAX` | 5, 8 | `EX_MIN` ≥ 3; `EX_MAX` ≤ 12 | Độ dài một bài học; vòng ngắn 5–15 phút (concept). Đổi thì liên quan Open Questions 9 | Formulas 3; concept |
+| `EX_MIN`, `EX_MAX` | 5, 8 | `EX_MIN` ≥ 3; `EX_MAX` ≤ 12 | Độ dài một bài học; vòng ngắn 5–15 phút (concept). Đổi thì liên quan Open Questions 9; đã đăng ký ở registry | Formulas 3; concept |
 | `CHECK_MIN`, `CHECK_MAX` | 3, 5 | `CHECK_MIN` ≥ 3 | Độ mịn của tỷ lệ đúng khi kiểm tra thành thạo (với 3 bài chỉ có 4 mức); đã đăng ký ở registry | Formulas 3 |
 | Trần `maxMoves` | 50 | 20–99 | Chỉ chặn dữ liệu nhập sai, không phải độ khó; bài khó nhất hiện cần ~16 nước | Formulas 4 |
 | `n` của `material-gain` | 1–39 theo từng bài | ≥ 1 | Độ khó của bài về giá trị quân; `n` lớn hơn quân mạnh nhất (9) cần nhiều nước | Formulas 2 |
@@ -586,7 +625,7 @@ Loại: **[Unit]** Vitest tự động (Stockfish giả qua dependency injection
 **Bài tập**
 
 9. **[Unit]** **GIVEN** bài `find-move` chiếu hết 1 nước có 2 nước chiếu hết, danh sách chỉ ghi 1, **WHEN** người học đi nước còn lại, **THEN** tính đúng và bài tập kết thúc.
-10. **[Unit]** **GIVEN** bài `find-move` có `refutation` cho nước X, **WHEN** người học đi X, **THEN** tính sai và trả về đúng nước trừng phạt của tác giả; **WHEN** đi nước sai Y không có `refutation`, **THEN** tính sai và báo "cần Stockfish" cho Xem hậu quả.
+10. **[Unit]** **GIVEN** bài `find-move` có `refutation` cho nước X, **WHEN** người học đi X ở lượt `t` sau đường đi `p`, **THEN** tính sai và tra (`t`, `p`, X) trả về đúng `line` của tác giả; **WHEN** đi nước sai Y không có `refutation`, **THEN** tính sai và tra (`t`, `p`, Y) trả về danh sách rỗng (Xem hậu quả coi rỗng là không có `refutation` và tự hỏi Stockfish).
 11. **[Unit]** **GIVEN** bài mục tiêu `checkmate`, **WHEN** người học đi nước dẫn tới hết nước (stalemate), **THEN** tính sai.
 12. **[Build]** **GIVEN** một lượt chưa phải cuối có 2 nước được chấp nhận nhưng chỉ 1 nước có nước đáp, **WHEN** chạy build, **THEN** build thất bại.
 13. **[Unit]** **GIVEN** `select-square` chế độ `one`, ô đúng e4, **WHEN** chọn d4, **THEN** tính sai ngay; **GIVEN** chế độ `all`, ô đúng {e4, d5, f6}, **WHEN** chọn {e4, d5} rồi bấm "Xong", **THEN** tính sai; **WHEN** chọn {e4, d5, f6} rồi "Xong", **THEN** tính đúng.
@@ -616,7 +655,7 @@ Loại: **[Unit]** Vitest tự động (Stockfish giả qua dependency injection
 
 26. **[Unit]** **GIVEN** `material-gain(3)`, `maxMoves = 1`, **WHEN** người học ăn Mã không được bảo vệ và đối thủ đáp nước khác, **THEN** đạt (nước đáp được chơi trước khi xét giới hạn nước); **WHEN** đối thủ ăn lại quân vừa ăn, **THEN** thất bại.
 27. **[Unit]** **GIVEN** `play-to-goal` với `material-gain(3)`, `maxMoves = 3`, **WHEN** người học được +3 ở nước 1 nhưng mất lại ở nước 3 trước điểm đo cuối, **THEN** thất bại (không chốt sớm); **GIVEN** mục tiêu `checkmate`, **THEN** đạt ngay tại nước chiếu hết.
-28. **[Unit]** **GIVEN** bài `find-move` có mục tiêu `material-gain`, **WHEN** người học đi nước ngoài danh sách, **THEN** tính sai và chuyển sang `refutations` hoặc "cần Stockfish" (lối tắt hoàn thành ngay không áp dụng).
+28. **[Unit]** **GIVEN** bài `find-move` có mục tiêu `material-gain`, **WHEN** người học đi nước ngoài danh sách, **THEN** tính sai và tra `refutations` trả về `line` của tác giả hoặc danh sách rỗng (Xem hậu quả tự hỏi Stockfish); lối tắt hoàn thành ngay không áp dụng.
 29. **[Build]** **GIVEN** bài `free-move` có `goal = material-gain`, hoặc bài `find-move` thiếu `goal`, **WHEN** chạy build, **THEN** build thất bại và báo bài tập đó.
 30. **[Unit]** **GIVEN** chủ đề `T` có một bài `retired` ở bậc 1 và một bài `published` ở bậc 2, người học bậc 1, **WHEN** tra cứu `T`, **THEN** trả về bài bậc 2 với `aboveLevel = true`, không bao giờ trả bài `retired`.
 31. **[Build]** **GIVEN** bài đã xuất bản, **WHEN** chỉ sửa chú thích mũi tên, `intro`, khóa gợi ý hoặc `refutations`, **THEN** build qua và `version` giữ nguyên; **WHEN** đổi `maxMoves` (của bài `play-to-goal`) hoặc thứ tự bài tập mà không tăng `version`, **THEN** build thất bại.
@@ -646,8 +685,18 @@ Loại: **[Unit]** Vitest tự động (Stockfish giả qua dependency injection
 **Bổ sung sau design-review 2026-12-04** (kết quả review đầu tiên có log; sửa 2 blocker)
 
 48. **[Build]** **GIVEN** bài `published` có `version` trong dữ liệu là 2 còn `published-ids` ghi 1, **WHEN** chạy build thường, **THEN** build qua kèm cảnh báo nêu `id` bài; **WHEN** chạy bản build phát hành, **THEN** build thất bại và báo `id` đó; **WHEN** tác giả chạy `publish` rồi chạy lại bản build phát hành, **THEN** qua. **GIVEN** `version` bằng nhau và hash khác, **THEN** cả hai loại build đều thất bại (quy tắc 11).
-49. **[Build]** **GIVEN** bài `find-move` `published` có `refutations` lần lượt: (a) `line` rỗng, (b) một nước không hợp lệ ở nước thứ 2 của `line`, (c) `move` nằm trong danh sách chấp nhận, (d) `turn` = 3 khi bài chỉ có 2 lượt, (e) `move` hoàn thành ngay mục tiêu, **WHEN** chạy build, **THEN** cả 5 đều làm build thất bại và báo bài tập cùng mục `refutations` đó; **GIVEN** cùng 5 lỗi ở bài `draft`, **THEN** build qua và in 5 cảnh báo; **GIVEN** `refutations` hợp lệ trên bài `play-to-goal`, **THEN** build thất bại (chỉ `find-move` có).
+49. **[Build]** **GIVEN** bài `find-move` `published` có `refutations` lần lượt: (a) `line` rỗng, (b) một nước không hợp lệ ở nước thứ 2 của `line`, (c) `move` nằm trong danh sách chấp nhận, (d) `turn` = 3 khi bài chỉ có 2 lượt, (e) `move` hoàn thành ngay mục tiêu, (f) `move` không hợp lệ ở vị trí của lượt đó, (g) `path` có độ dài khác `turn − 1` hoặc chứa nước không được chấp nhận, **WHEN** chạy build, **THEN** cả 7 đều làm build thất bại và báo bài tập cùng mục `refutations` đó; **GIVEN** cùng 7 lỗi ở bài `draft`, **THEN** build qua và in 7 cảnh báo; **GIVEN** `refutations` hợp lệ trên bài `play-to-goal`, **THEN** build thất bại (chỉ `find-move` có). **GIVEN** bài `find-move` có 2 nước chấp nhận A, B ở lượt 1 (nước đáp khác nhau) và hai mục cùng (`turn` 2, `move` X) với `path` [A] và [B], mỗi `line` hợp lệ trên vị trí của đường đi đó, **THEN** build qua; **GIVEN** `line` của mục `path` [A] chỉ hợp lệ trên vị trí của đường [B], **THEN** build thất bại.
 50. **[Unit]** **GIVEN** `play-to-goal` `material-gain(3)`, người học có Tốt ở hàng 7 không bị chặn và không có quân nào để bắt, **WHEN** phong cấp thành Hậu và đối thủ đáp nước khác, **THEN** đạt (+8 ≥ 3; phong cấp được tính, Formulas 2).
+
+**Bổ sung sau design-review lần hai 2026-12-04** (danh mục thói quen)
+
+51. **[Build]** **GIVEN** bài `published` có bài tập với `habitHints = [habit.foo]` mà `habit.foo` không có trong danh mục thói quen, **WHEN** chạy build, **THEN** build thất bại và báo khóa đó cùng bài tập; **GIVEN** một mục của danh mục thiếu khóa `.desc` trong file chuỗi, **THEN** build thất bại và báo khóa thiếu; **GIVEN** `habitHints = [habit.opponent-wants]` và danh mục đủ khóa, **THEN** build qua phần kiểm tra này.
+
+**Bổ sung sau design-review lần ba và lần tư 2026-12-04** (khóa `refutations` có `path`: AC 10 và 49 đã cập nhật; EX_MIN/EX_MAX đăng ký ở registry; AC 52–54 mới)
+
+52. **[Build]** **GIVEN** bài `find-move` `published` mục tiêu `capture-on(e5)`, `line` 2 lượt, nước chấp nhận ở lượt 1 đã ăn quân trên e5, **WHEN** chạy build, **THEN** build thất bại và báo bài tập đó (mục tiêu thỏa trước lượt cuối); **WHEN** cắt `line` còn 1 lượt, **THEN** build qua phần kiểm tra này; **GIVEN** cùng lỗi ở bài `draft`, **THEN** chỉ cảnh báo.
+53. **[Unit]** **GIVEN** chủ đề `T` không có bài `published` ở bậc ≤ `L`, và có hai bài `published` cùng bậc nhỏ nhất trên `L` với `order` 3 và 1, **WHEN** tra cứu `T`, **THEN** trả về bài `order` 1 với `aboveLevel = true`.
+54. **[Build]** **GIVEN** `published-ids` ghi bài `version` 2, **WHEN** dữ liệu có `version` 1 (hash giống hoặc khác), **THEN** cả build thường lẫn bản build phát hành thất bại và báo `id` đó.
 
 **Không tự động hóa được:** gợi ý thói quen không lộ đáp án (quy tắc 6) — mục trong
 checklist duyệt bài.
@@ -660,7 +709,7 @@ Concept chưa có lịch cụ thể, nên mốc giải quyết ghi theo sự ki�
 
 | # | Câu hỏi | Ai trả lời | Khi nào |
 |---|---|---|---|
-| 1 | Khi `version` của bài tăng, người học đã đạt có giữ trạng thái đạt không? | GDD Kiểm tra thành thạo | Khi viết GDD đó (thứ tự #8) |
+| 1 | ~~Khi `version` của bài tăng, người học đã đạt có giữ trạng thái đạt không?~~ **Đã giải quyết 2026-12-07:** giữ đạt khi `version` tăng; đạt chuyển theo `replacedBy` (`mastery-check.md` Core Rule 3, Edge Cases) | GDD Kiểm tra thành thạo | Xong |
 | 2 | ~~Thư viện luật cờ có hỗ trợ vị trí không có Vua đối thủ và người học đi liên tiếp không?~~ **Đã giải quyết 2026-12-02:** có, xem `chess-rules.md` Core Rules 10–12 | GDD Luật cờ | Xong |
 | 3 | Danh sách chính xác 6–8 bài của bậc 1 (danh mục mới có 6 chủ đề) | Tác giả giáo trình | Trước khi soạn nội dung MVP |
 | 4 | Mỗi bậc ứng với mốc Elo nào (từ concept); có cần trường cho bậc không | Giáo trình | Vertical Slice |
@@ -670,3 +719,7 @@ Concept chưa có lịch cụ thể, nên mốc giải quyết ghi theo sự ki�
 | 8 | ~~Ai sở hữu bảng ánh xạ loại lỗi → chủ đề: Giáo trình hay Phát hiện lỗi~~ **Đã giải quyết 2026-12-03:** Phát hiện lỗi sở hữu bảng (`mistake-detection.md` Core Rule 7); Giáo trình đọc lúc build (quy tắc 10) | GDD Phát hiện lỗi | Xong |
 | 9 | Bài tập nhập từ Kho bài tập có tính vào trần 8 bài luyện tập mỗi bài không | GDD Kho bài tập | Trước Alpha |
 | 10 | Bài còn khóa ở màn phân tích: có cần cách xem trước (preview) không | GDD Phân tích sau ván / Kiểm tra thành thạo | Khi viết các GDD đó |
+| 11 | Build có từ chối `find-move` mà các đường đi chấp nhận có số lượt khác nhau không (Core Rule 7 nói mọi đường đi cùng số lượt, nhưng Core Rule 10 chưa có kiểm tra)? Đề xuất: thêm vào Core Rule 10 kèm một AC | Giáo trình | Trước khi viết ADR định dạng file / code bước build |
+| 12 | Bài `retired` bị thay tiếp (A → B, rồi B → C): `replacedBy` của A trỏ tới bài `retired` thì build thất bại, mà bài `retired` không chuyển tiếp. Cho phép sửa `replacedBy` của bài `retired`, hay lần theo chuỗi tới bài `published`? Cần chặn vòng. *Ghi chú 2026-12-07:* Kiểm tra thành thạo lần theo chuỗi tới bài `published` và chặn vòng (`mastery-check.md` Core Rule 3, Edge Cases); nếu Giáo trình cấm chuỗi thì quy tắc đó vẫn đúng | Giáo trình | Trước khi retire bài đầu tiên |
+| 13 | Trường `level` của bài là `id` hay `order` của bậc? Tra cứu (Core Rule 5) so sánh bậc dưới dạng số nên phải chọn một | Giáo trình | Trước khi viết ADR định dạng file |
+| 14 | Core Rule 7 nói mỗi nước chấp nhận có đúng một nước đáp, còn Edge Cases chỉ bắt lượt cuối có nước đáp khi mục tiêu là `material-gain`. Ghi ngoại lệ vào Core Rule 7 và ghi "kết thúc sớm bằng lối tắt" vào cột "Kết thúc khi" của bảng | Giáo trình | Lần sửa GDD kế tiếp |
