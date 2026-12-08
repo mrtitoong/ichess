@@ -39,11 +39,15 @@ mỗi lỗi chỉ cho tôi đi đâu tiếp"), không phải một bảng điể
 ### Core Rules
 
 1. **Nguồn dữ liệu và bộ nhớ.** Hệ nhận hai sự kiện của Đấu với AI cho mỗi ván: `game-ended`
-   (bản ghi: `startFen`, `moves`, `learner`, `level`, `mode`, `result`, `flagged`) và
-   `scan-finished` (kết quả quét, `scanComplete`). Hệ giữ **một** phân tích trong bộ nhớ: của
-   ván gần nhất. Sự kiện `game-ended` mới thay thế phân tích cũ. Hệ **không ghi gì xuống
-   đĩa** (lưu trữ là việc của Nhật ký lỗi); phân tích mất khi đóng ứng dụng. Mục `flagged`
-   **không dùng** ở đây: danh sách lỗi chỉ lấy từ kết quả quét của chuỗi nước đã đi.
+   (bản ghi: `gameId`, `startFen`, `moves`, `learner`, `level`, `mode`, `result`, `flagged`) và
+   `scan-finished` (`gameId`, kết quả quét, `scanComplete`). Hệ giữ `gameId` của bản ghi và
+   chỉ nhận `scan-finished` có cùng `gameId` (cross-review 2026-12-08, C-05). Hệ giữ **một**
+   phân tích trong bộ nhớ: của ván gần nhất. Sự kiện `game-ended` mới thay thế phân tích cũ. Hệ **không ghi gì xuống
+   đĩa** (lưu trữ là việc của Nhật ký lỗi); phân tích mất khi đóng ứng dụng. Danh sách lỗi
+   lấy từ kết quả quét của chuỗi nước đã đi, **cộng** các mục `flagged` có `retried = true`
+   (lỗi người học đã thử lại trong ván có thầy kèm, không còn trong chuỗi cuối; quy tắc 12).
+   Mục `flagged` có `retried = false` không dùng, vì nước đó nằm trong chuỗi cuối và kết quả
+   quét đã có nó.
 2. **Mở màn hình.** Chỉ khi người học bấm "Xem phân tích" ở màn kết quả ván, hoặc vào lại từ
    Màn hình chính (hỏi `hasAnalysis()` để hiện lối vào; `home-navigation.md` quy tắc 4).
    Chỉ mở được khi đã có `scan-finished` của ván đó (kể cả `scanComplete = false`). Hệ không
@@ -87,7 +91,7 @@ mỗi lỗi chỉ cho tôi đi đâu tiếp"), không phải một bảng điể
      n = số nửa nước người học đã đi.
    - Có kết quả `unassessed`: "y nước chưa phân tích được"; các nước đó **không** được coi
      là lỗi hay là nước tốt.
-9. **Không có lỗi để hiện.** Hiện "Không tìm thấy lỗi nào thuộc các chủ đề đã dạy trong ván
+9. **Không có lỗi để hiện** (không có lỗi nào từ quét và không có dòng "đã sửa", quy tắc 12). Hiện "Không tìm thấy lỗi nào thuộc các chủ đề đã dạy trong ván
    này", **không** nói "ván hoàn hảo" (Phát hiện lỗi chỉ biết ba mẫu và ẩn lỗi
    `unclassified`). Nếu có ghi chú ở quy tắc 8 thì hiện kèm. Người học chưa đi nước nào
    (n = 0): "Chưa có nước nào của bạn để phân tích".
@@ -96,6 +100,26 @@ mỗi lỗi chỉ cho tôi đi đâu tiếp"), không phải một bảng điể
     AI đã giao bản ghi cho Nhật ký); không mở khóa bài.
 11. **Văn bản.** Mọi chữ (tên khối, loại lỗi, ghi chú) qua khóa i18n; thiếu khóa thì ẩn chữ,
     không hiện khóa thô.
+
+12. **Lỗi đã sửa** (cross-review 2026-12-08, D-01; Pillar 2). Mỗi mục `flagged` có
+    `retried = true` mà `result` thỏa quy tắc 3 (`mistake`, không ẩn, `primary` khác
+    `unclassified`) là một dòng **"đã sửa"**:
+    - Thuộc khối chủ đề của `primary` như mọi lỗi (quy tắc 4) và được tính vào số lỗi của khối,
+      nên khối đó có đường về bài học (quy tắc 6) kể cả khi mọi lỗi của khối đều đã sửa.
+    - Dòng ghi số nước, nước ở dạng SAN, tên loại lỗi và nhãn "đã sửa" (i18n), giọng trung tính.
+    - Có nút "Xem hậu quả" như quy tắc 7: `P_before` dựng bằng cách phát lại `moves[0..ply)`
+      từ `startFen` ("Thử lại" lùi về đúng nửa nước `ply`, nên các nước trước đó trong chuỗi cuối
+      không đổi), `result` lấy từ mục `flagged`.
+    - Cùng một nửa nước có thể có nhiều dòng (mỗi lần thử lại là một mục); thứ tự trong khối theo
+      nửa nước rồi theo thứ tự mục.
+13. **Sự kiện tương tác cho Nhật ký lỗi** (cross-review 2026-12-08, C-05). Hệ phát, kèm `gameId`
+    của phân tích đang giữ (quy tắc 1):
+    - `lesson-link-opened` (`gameId`, `theme`, `lessonId`) khi người học bấm nút mở bài của một
+      khối (quy tắc 6);
+    - `replay-opened` (`gameId`, `ply`, `m`) khi một phiên "Xem hậu quả" `post-game` **mở được**
+      (quy tắc 7, 12); yêu cầu bị từ chối thì không phát.
+    Hai sự kiện chỉ để Nhật ký lỗi ghi `engagement` (`mistake-log.md` quy tắc 6); hệ này không
+    chờ phản hồi và không đổi hành vi nếu không ai nhận.
 
 ### States and Transitions
 
@@ -118,10 +142,11 @@ mỗi lỗi chỉ cho tôi đi đâu tiếp"), không phải một bảng điể
 | Xem hậu quả & tua lại | ra / vào | Ra: yêu cầu `post-game`. Vào: sự kiện kết thúc, lỗi mở phiên | Xem hậu quả |
 | Luật cờ | ra | Phát lại `moves` để dựng `P_before` và số nước; đổi UCI sang SAN | Luật cờ |
 | Màn hình chính & điều hướng (`home-navigation.md`) | ra | `hasAnalysis()`; yêu cầu mở bài `lessonId` | Hệ này |
-| i18n *(chưa có GDD)* | ra | Khóa chữ | i18n |
+| Nhật ký lỗi (`mistake-log.md`) | ra | `lesson-link-opened` (`gameId`, `theme`, `lessonId`), `replay-opened` (`gameId`, `ply`, `m`) (quy tắc 13; cross-review 2026-12-08, C-05) | Hệ này |
+| i18n (`i18n.md`) | ra | Khóa chữ | i18n |
 
-**Giả định tạm cho hệ chưa có GDD:** `hasAnalysis()`, yêu cầu mở bài và việc điều hướng trả
-về, chờ Màn hình chính & điều hướng và Trình chạy bài học chốt.
+`hasAnalysis()`, yêu cầu mở bài và việc điều hướng trả về đã chốt ở `home-navigation.md` quy
+tắc 4, 10 (Open Questions 6).
 
 *`game-designer` và `ux-designer` không được tham vấn — Lean mode. Xem lại thủ công trước
 khi vào production.*
@@ -213,8 +238,8 @@ thành thạo (quy tắc 10), nên không có gì để "chơi" ở đây.
 | Màn hình chính & điều hướng (`home-navigation.md`) | **Mềm** | Điều hướng tới bài học; lối vào lại từ `hasAnalysis()`. Thiếu thì chỉ vào được từ màn kết quả ván | MVP |
 | i18n | **Mềm** | Khóa chữ; thiếu khóa thì ẩn chữ, không hiện khóa thô | MVP |
 
-**Không phụ thuộc:** Tích hợp Stockfish (hệ không gọi engine), Lưu trên máy và Nhật ký lỗi
-(không ghi, không đọc).
+**Không phụ thuộc:** Tích hợp Stockfish (hệ không gọi engine) và Lưu trên máy (không ghi,
+không đọc).
 
 **Các hệ phụ thuộc vào hệ này:**
 
@@ -222,10 +247,10 @@ thành thạo (quy tắc 10), nên không có gì để "chơi" ở đây.
 |---|---|---|---|
 | Màn hình chính & điều hướng (`home-navigation.md`) | Mềm | `hasAnalysis()` để hiện lối "xem lại ván vừa rồi" | MVP |
 | Trình chạy bài học | Mềm | Nhận yêu cầu mở bài từ nguồn `post-game-analysis` (qua điều hướng) | MVP |
+| Nhật ký lỗi (`mistake-log.md`) | Mềm | `lesson-link-opened`, `replay-opened` kèm `gameId` (quy tắc 13). Thiếu thì Nhật ký lỗi bỏ phần `engagement` (cross-review 2026-12-08, C-05) | MVP |
 
-**Giả định tạm cho hệ chưa có GDD:** xem ghi chú cuối Interactions. Hệ khác chưa ghi quan hệ
-ngược về hệ này: Luật cờ (dựng vị trí, SAN) và Trình chạy bài học (nhận yêu cầu mở bài); cần
-cập nhật khi rà lại hai GDD đó (Open Questions).
+Quan hệ ngược đã ghi ở mọi hệ trên; Trình chạy bài học ghi rằng yêu cầu mở bài đi qua Màn
+hình chính (`lesson-runner.md` Dependencies, "Không phụ thuộc trực tiếp").
 
 ## Visual/Audio Requirements
 
@@ -345,6 +370,8 @@ tra thành thạo, Xem hậu quả và Luật cờ giả; **[Int]** dùng hệ t
 25. **[Int]** **GIVEN** Kiểm tra thành thạo thật và người học đã đạt bài `defend-piece` bậc 1, **THEN** khối đó hiện "Ôn lại"; **GIVEN** người học mới ở bậc 1 và chủ đề chỉ có bài bậc 2, **THEN** khối hiện tên và dòng "Bạn sẽ học ở bậc 2", không nút.
 26. **[Perf]** **GIVEN** 25 lỗi, 3 khối, ván 80 nửa nước, **WHEN** mở màn hình, **THEN** danh sách hiện đủ trong ≤ 100 ms (kể cả dựng `P_before` và SAN) *(ước lượng, chưa đo)*.
 27. **[UI]** **GIVEN** các trạng thái: nhiều khối; khối bài mở; khối bài khóa; danh sách trống; ghi chú quét dở; dòng "Không xem lại được nước này", **THEN** có ảnh chụp màn hình giữ lại trong `production/qa/evidence/`, và ghi chú, thông báo trống không dùng màu đỏ (người duyệt xác nhận trên ảnh).
+28. **[Unit]** **GIVEN** bản ghi có `flagged` = [{`ply` 3, `m` A, `retried` true, `result` `hanging-piece`}, {`ply` 7, `m` B, `retried` false, …}] và kết quả quét không có lỗi nào, **THEN** màn hình có một khối `defend-piece` với 1 dòng "đã sửa" (nửa nước 3), có dẫn về bài học, **không** hiện "Không tìm thấy lỗi nào…", và mục `retried = false` không tạo dòng. **WHEN** bấm "Xem hậu quả" ở dòng đó, **THEN** phiên `post-game` nhận `fen` = vị trí sau `moves[0..3)` và `result` của mục `flagged`.
+29. **[Unit]** (quy tắc 13) **GIVEN** phân tích của ván `gameId` G1 ở `viewing`, **WHEN** bấm nút mở bài của khối `defend-piece` (bài L1), **THEN** phát đúng một `lesson-link-opened` {`gameId` G1, `theme` `defend-piece`, `lessonId` L1}; **WHEN** bấm "Xem hậu quả" ở lỗi nửa nước 6 (`f3g5`) và phiên mở được, **THEN** phát đúng một `replay-opened` {`gameId` G1, `ply` 6, `m` `f3g5`}; **GIVEN** Xem hậu quả giả từ chối yêu cầu, **THEN** không có `replay-opened`. **GIVEN** `scan-finished` mang `gameId` khác G1, **THEN** bỏ qua, ghi log, trạng thái không đổi.
 
 **Câu hỏi chơi thử, không phải tiêu chí:** gom theo chủ đề có đủ rõ cho trẻ nhỏ không; người
 học có bấm vào bài học sau khi xem lỗi không (đo ở Nhật ký lỗi); số lỗi nhiều có làm trẻ nhỏ
@@ -357,10 +384,10 @@ thấy bị phạt không (Open Questions).
 | 1 | Xem lại **ván cũ** (không chỉ ván gần nhất): ai lưu bản ghi và kết quả quét kèm PV, lưu bao lâu; cần cả lối vào từ Nhật ký lỗi | GDD Nhật ký lỗi, Lưu trên máy | Vertical Slice (mở; xem `local-storage.md` OQ 8) |
 | 2 | "Phân tích nốt" cho ván bị hủy quét giữa chừng: cần thêm lời gọi `scanGame` và dùng `gameActive` | Chơi thử MVP | Sau lần chơi thử đầu |
 | 3 | Phát hiện lỗi cần ghi rõ phần tử của `themes` ứng với `primary` (hệ này lấy chủ đề của `primary`) | Lần rà lại Phát hiện lỗi | Khi rà lại |
-| 4 | Có cần nhóm "bạn đã tự sửa" cho các nước đã thử lại? Cần thêm `fen` (`P_before`) vào mục `flagged` của Đấu với AI | Chơi thử MVP | Sau lần chơi thử đầu |
+| 4 | ~~Có cần nhóm "bạn đã tự sửa" cho các nước đã thử lại? Cần thêm `fen` (`P_before`) vào mục `flagged` của Đấu với AI~~ **Đã trả lời 2026-12-08 (cross-review D-01):** có, dạng dòng "đã sửa" trong khối chủ đề (quy tắc 12); không cần thêm `fen` vì `P_before` dựng lại từ `moves[0..ply)` | Chơi thử MVP | Sau lần chơi thử đầu |
 | 5 | Ảnh bàn cờ thu nhỏ cho mỗi dòng lỗi (MVP không có) | UX spec, chơi thử | Vertical Slice |
 | 6 | `hasAnalysis()` và yêu cầu mở bài `lessonId` là tạm: Màn hình chính và Trình chạy bài học phải chốt chữ ký và việc điều hướng trả về | GDD Màn hình chính; Trình chạy bài học | **Đã trả lời:** `home-navigation.md` quy tắc 4, 10 (lối vào lại, mở bài qua `canPractice`) |
-| 7 | Đồng bộ GDD khác: Luật cờ và Trình chạy bài học ghi quan hệ ngược về hệ này; Đấu với AI bỏ `gameActive` khỏi cột "cần gì" của hệ này ở MVP; hàng #10 của systems-index thêm Luật cờ và i18n | Lần rà lại các GDD đó | Khi rà lại |
+| 7 | ~~Đồng bộ GDD khác: Luật cờ và Trình chạy bài học ghi quan hệ ngược về hệ này; Đấu với AI bỏ `gameActive` khỏi cột "cần gì" của hệ này ở MVP; hàng #10 của systems-index thêm Luật cờ và i18n~~ | Lần rà lại các GDD đó | **Đã trả lời 2026-12-08 (rà chéo):** Luật cờ và Trình chạy bài học đã ghi; `gameActive` là cờ nội bộ của Đấu với AI; hàng #10 đã có Luật cờ, i18n |
 | 8 | Chơi thử: gom theo chủ đề có đủ rõ cho trẻ nhỏ; tỉ lệ bấm vào bài học sau khi xem lỗi (đo ở Nhật ký lỗi); số lỗi nhiều (20+) có làm trẻ thấy bị phạt, có nên thu gọn khối | Chơi thử MVP | Sau lần chơi thử đầu |
 | 9 | Yêu cầu tiếp cận cho màn hình (cỡ vùng chạm, đọc màn hình, phím tắt) | `design/accessibility-requirements.md`, UX spec | Trước khi viết epic UI |
 

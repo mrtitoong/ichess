@@ -66,15 +66,17 @@ tiếng có giấy phép: **NOT SOURCEABLE**).*
 **Tiếng làm đúng**
 
 5. Tiếng làm đúng phát khi:
-   - Trình chạy phát **`exercise-result`** (sự kiện **mới**, *tạm*: kết quả thô của quy tắc 10,
-     phát lúc vào trạng thái `exercise-done`) với kết quả được giải (`solved-first-try` /
-     `solved-after-retry` ở `practice`; `correct` ở `check`) → `feedback.correct`;
+   - Trình chạy phát **`exercise-result`** (kết quả thô của quy tắc 10, phát lúc vào trạng thái
+     `exercise-done`; `lesson-runner.md` quy tắc 11) với kết quả được giải (`solved-first-try` /
+     `solved-after-retry` ở `practice`; `correct` ở `check`) → `feedback.correct`, kể cả bài
+     tập cuối;
    - Trình chạy phát `practice-complete` → `feedback.complete`;
    - Kiểm tra thành thạo phát `check-graded` với `pass` → `feedback.complete`.
 
-   Khi bài tập cuối được giải và sự kiện hoàn thành đến ngay sau đó, hệ chỉ phát
-   `feedback.complete` (không hai tiếng chồng nhau). `feedback.correct` phát sau tiếng nước đi
-   của nước giải, không chen vào giữa.
+   `practice-complete` / `check-complete` chỉ phát khi người học bấm **Tiếp** ở bài tập cuối
+   (`lesson-runner.md` quy tắc 11), nên `feedback.correct` và `feedback.complete` rơi vào hai lúc
+   khác nhau, không chồng. `feedback.correct` phát sau tiếng nước đi của nước giải, không chen
+   vào giữa.
 6. **Luôn im lặng** khi:
    - thả sai, nước sai, bài tập không giải được hoặc bị bỏ qua;
    - trượt hoặc không chấm được kiểm tra;
@@ -114,11 +116,11 @@ tiếng có giấy phép: **NOT SOURCEABLE**).*
 
 | Hệ | Chiều | Dữ liệu | Ai sở hữu giao diện |
 |---|---|---|---|
-| Bàn cờ tương tác | vào | `move-landed` (cờ của nước, `source`, `motion`). **Sự kiện mới**, *tạm*: Bàn cờ phải thêm (trả lời OQ 9) | Bàn cờ |
-| Trình chạy bài học | vào | `exercise-result` (kết quả một bài tập; **sự kiện mới**, *tạm*: Trình chạy phải thêm), `practice-complete` | Trình chạy |
+| Bàn cờ tương tác | vào | `move-landed` (cờ của nước, `source`, `motion`; `interactive-board.md` Core Rule 10, OQ 9) | Bàn cờ |
+| Trình chạy bài học | vào | `exercise-result` (kết quả một bài tập; `lesson-runner.md` quy tắc 11), `practice-complete` | Trình chạy |
 | Kiểm tra thành thạo | vào | `check-graded` (`verdict`) | Kiểm tra thành thạo |
-| Lưu dữ liệu trên máy | ra / vào | Không gian tên **mới** `settings`, khóa `audio` (`muted`). *Tạm*: Lưu trên máy quy tắc 1 phải thêm | Lưu trên máy |
-| Màn hình chính & điều hướng | ra | Nút loa ở góc Màn hình chính. *Tạm*: Màn hình chính phải thêm vào bố cục | Màn hình chính (vị trí) |
+| Lưu dữ liệu trên máy | ra / vào | Không gian tên **mới** `settings`, khóa `audio` (`muted`; `local-storage.md` quy tắc 1) | Lưu trên máy |
+| Màn hình chính & điều hướng | ra | Nút loa ở góc Màn hình chính (`home-navigation.md` quy tắc 13, UI Requirements) | Màn hình chính (vị trí) |
 | i18n | vào | Nhãn trình đọc màn hình của nút loa (`audio.mute`, `audio.unmute`); tiền tố mới `audio.` | i18n |
 | Xem hậu quả, Đấu với AI | — | Không gọi trực tiếp; tiếng đến qua `move-landed` của Bàn | — |
 
@@ -126,18 +128,16 @@ tiếng có giấy phép: **NOT SOURCEABLE**).*
 
 ## Edge Cases
 
-*Formulas không có: hệ không định nghĩa phép tính để cân chỉnh; các con số (âm lượng tương đối,
-khoảng gộp `W`) là ước lượng **NOT SOURCEABLE**, chốt ở UX spec / ADR / playtest.*
+*Formulas không có: hệ không định nghĩa phép tính để cân chỉnh; con số âm lượng tương đối là
+ước lượng **NOT SOURCEABLE**, chốt ở UX spec / ADR / playtest.*
 
 - **Nước nhanh liên tiếp** (bot đáp ngay sau nước người học): mỗi nước vẫn một tiếng; tiếng sau
   **không cắt** tiếng trước, cho phép chồng.
 - **Tua liên tục khi xem hậu quả:** bấm bước tới rất nhanh thì Bàn chuyển `instant` (Bàn cờ quy
   tắc 10), các bước đó im; mỗi khung `slide` vẫn một tiếng.
-- **`feedback.complete` thay `feedback.correct`:** sau `exercise-result` của bài tập cuối, hệ chờ
-  khoảng `W`; nếu `practice-complete` hoặc `check-graded pass` đến trong khoảng đó thì chỉ phát
-  `feedback.complete`. Ở `check`, bài cuối chờ `check-graded`: đạt → `complete`; trượt →
-  `correct` cho bài đúng đó và **không** có tiếng trượt. `W` **NOT SOURCEABLE** (gợi ý ≈ 300 ms,
-  chỉnh khi playtest).
+- **Bài tập cuối:** `feedback.correct` phát ngay khi giải (như mọi bài); `feedback.complete`
+  phát sau, lúc người học bấm **Tiếp** (`practice-complete`, hoặc `check-graded pass`). Ở
+  `check` trượt: bài cuối đúng vẫn có `correct`, sau đó **không** có tiếng nào.
 - **Tắt tiếng giữa chừng:** tiếng đang phát dừng ngay; tiếng sau không phát.
 - **Lưu `muted` thất bại** (kho `degraded` / `failed`): chỉ nhớ trong phiên, không báo thêm (đã
   có dòng báo của Lưu trên máy). Tab `other-tab`: màn chặn, không tiếng nào.
@@ -161,8 +161,13 @@ khoảng gộp `W`) là ước lượng **NOT SOURCEABLE**, chốt ở UX spec /
 | Màn hình chính & điều hướng (`home-navigation.md`) | Mềm | Chỗ đặt nút loa | Chỉ tắt tiếng được ở màn có bàn cờ |
 | i18n (`i18n.md`) | Mềm | `audio.*` | Nhãn trống ở production (i18n quy tắc 6) |
 
-**Hệ phụ thuộc vào hệ này:** không có. Không hệ nào cần tiếng để chạy đúng (Overview); Bàn cờ,
-Trình chạy, Xem hậu quả và Đấu với AI chỉ nhắc hệ này ở Visual/Audio.
+**Hệ phụ thuộc vào hệ này:** không hệ nào cần tiếng để chạy đúng (Overview); Bàn cờ, Trình chạy
+và Xem hậu quả chỉ nhắc hệ này ở Visual/Audio. Ghi rõ một quan hệ mềm (cross-review 2026-12-08,
+C-09):
+
+| Hệ | Loại | Cần gì | Thiếu thì |
+|---|---|---|---|
+| Đấu với AI (`ai-opponent.md`) | Mềm | Không gọi trực tiếp; tiếng nước đi lấy từ `move-landed` của Bàn; không có âm báo kết thúc ván (quy tắc 6) | Ván vẫn chạy, chỉ không có tiếng |
 
 **Sau MVP:** chưa hệ VS/FV nào cần tiếng riêng; hệ nào cần (ví dụ Ôn tập) thì GDD đó thêm khóa.
 
@@ -238,8 +243,8 @@ và Edge Cases.
 **Tiếng làm đúng (quy tắc 5–6)**
 
 6. **[Unit]** `exercise-result` mang `solved-first-try` / `solved-after-retry` / `correct` → `feedback.correct`; `not-solved` / `wrong` / `unavailable` → không phát.
-7. **[Unit]** **GIVEN** `exercise-result` (`solved-first-try`) của bài tập cuối, **WHEN** `practice-complete` đến trong `W`, **THEN** chỉ `feedback.complete`; đến sau `W` → `correct` rồi `complete`.
-8. **[Unit]** `check-graded` `pass` → `feedback.complete`; `fail` → không tiếng nào sau `exercise-result` của bài cuối, không `complete`.
+7. **[Unit]** **GIVEN** `exercise-result` (`solved-first-try`) của bài tập cuối, **THEN** phát ngay `feedback.correct`; **WHEN** sau đó `practice-complete` đến (bấm Tiếp), **THEN** phát `feedback.complete`; không lúc nào hai tiếng phát cùng lượt xử lý sự kiện.
+8. **[Unit]** **GIVEN** `check`, bài cuối `correct` → `feedback.correct` ngay; `check-graded` `pass` → `feedback.complete`; `fail` → không tiếng nào thêm.
 9. **[Int]** **GIVEN** các hệ thật, **WHEN** thả sai, đi nước sai ở `practice`, bỏ qua bài tập, xin thua, thua ván, thắng ván, **THEN** bộ ghi nhận không có tiếng nào ngoài tiếng nước đi của các nước hợp lệ.
 
 **Tắt tiếng, mở khóa, giới hạn (quy tắc 7–10)**
@@ -255,14 +260,14 @@ và Edge Cases.
 
 16. **[Manual]** 3 người nghe phân biệt `place` / `capture` / `check` không nhìn màn hình, đúng ≥ 9/10 lần; không ai mô tả `feedback.complete` là "tiếng thưởng sòng bạc". Trên máy tính bảng CLB (ngưỡng ước lượng).
 
-*Giới hạn:* "dễ chịu" chỉ đo bằng playtest; `W` chưa chốt (NOT SOURCEABLE).
+*Giới hạn:* "dễ chịu" chỉ đo bằng playtest.
 
 ## Open Questions
 
 | # | Câu hỏi | Ai quyết | Khi nào |
 |---|---|---|---|
 | 1 | ADR: cách phát (Web Audio), định dạng file, nguồn tiếng có giấy phép | ADR | Trước khi code |
-| 2 | Giá trị `W` và âm lượng tương đối (dB) | Playtest, trộn âm | Khi playtest MVP |
+| 2 | Âm lượng tương đối (dB) | Playtest, trộn âm | Khi playtest MVP |
 | 3 | Tiếng trung tính khi ván kết thúc (một tiếng cho mọi kết quả)? MVP: không | Playtest | Sau MVP |
 | 4 | Ở `check`, tiếng `correct` từng câu có gây áp lực không? MVP: có (Trình chạy đã hiện "Đúng") | Playtest với trẻ | Khi playtest MVP |
 | 5 | Mặc định bật tiếng khi nhiều máy dùng chung phòng CLB | Người dùng / CLB | Trước đợt đo |

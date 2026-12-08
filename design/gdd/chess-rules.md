@@ -211,7 +211,9 @@ trên**.
 | Phát hiện chủ đề lỗi | ra | Nước hợp lệ, bản sao để thử nước, có chiếu hết không và loại kết thúc, quân trên bàn, cờ bắt quân của nước | Luật cờ |
 | Xem hậu quả & tua lại | ra | Bản sao ván, áp nước và kiểm tra nước trên bản sao, FEN theo từng khung (không lùi nước) | Luật cờ |
 | Tích hợp Stockfish | ra và vào | Ra: FEN và `moves` tùy chọn (nước UCI từ lần bắt quân/đi tốt gần nhất), đã được kiểm tra. Vào: nước UCI và PV từ engine, được Luật cờ kiểm tra lại trước khi áp dụng | Luật cờ (định dạng); Stockfish (nội dung) |
-| Đấu với AI | vào và ra | Vào: chế độ hòa, sự kiện xin thua, hết giờ, yêu cầu hòa. Ra: kết quả ván, `drawClaimable` | Luật cờ |
+| Đấu với AI | vào và ra | Vào: chế độ hòa, sự kiện xin thua, yêu cầu hòa, lùi nước (chỉ sau "Thử lại", `ai-opponent.md` Core Rule 7). Ra: kết quả ván, `drawClaimable` | Luật cờ |
+| Trình chạy bài học (`lesson-runner.md`) | ra | Tạo ván từ `fen` (chế độ hòa `auto` hoặc `free-move`); áp và kiểm tra nước; chiếu, chiếu hết, kết quả ván, hết nước hợp lệ; dựng lại vị trí của lượt (cross-review 2026-12-08, C-09) | Luật cờ |
+| Phân tích sau ván (`post-game-analysis.md`) | ra | Phát lại `moves` trên bản sao để dựng `P_before` và số nước; đổi UCI sang SAN (cross-review 2026-12-08, C-09) | Luật cờ |
 | Nhật ký lỗi & đo kiểm chứng | ra | PGN và FEN để xuất dữ liệu | Luật cờ |
 | *(Alpha)* Kho bài tập | ra | Kiểm tra FEN và nước UCI của puzzle | Luật cờ |
 | *(Alpha)* Đấu online | ra | Cùng bộ luật, chế độ hòa `fide` | Luật cờ |
@@ -330,7 +332,9 @@ code (Open Questions).
 | Phát hiện chủ đề lỗi | **Cứng** | Nước hợp lệ, bản sao để thử nước, có chiếu hết không và loại kết thúc, quân trên bàn, cờ bắt quân của nước (`mistake-detection.md`) | MVP |
 | Xem hậu quả & tua lại | **Cứng** | Bản sao ván, áp nước và kiểm tra nước trên bản sao, FEN theo từng khung (không lùi nước) | MVP |
 | Tích hợp Stockfish | **Cứng** | Kiểm tra FEN và `moves` trước khi gửi, kiểm tra lại nước và PV engine trả về, danh sách nước hợp lệ, loại kết thúc | MVP |
-| Đấu với AI | **Cứng** | Tạo ván với chế độ hòa, kết quả ván, phân xử hết giờ, `drawClaimable` | MVP |
+| Đấu với AI | **Cứng** | Tạo ván với chế độ hòa, kết quả ván, `drawClaimable`; lùi nước (chỉ sau "Thử lại", `ai-opponent.md` Core Rule 7) | MVP |
+| Trình chạy bài học (`lesson-runner.md`) | **Cứng** | Tạo ván từ `fen` (chế độ hòa `auto`, chế độ `free-move`), áp và kiểm tra nước, chiếu, chiếu hết, kết quả ván, hết nước hợp lệ | MVP |
+| Phân tích sau ván (`post-game-analysis.md`) | **Cứng** | Phát lại `moves` để dựng `P_before` và số nước; đổi UCI sang SAN | MVP |
 | Nhật ký lỗi & đo kiểm chứng | **Mềm** | Xuất PGN và FEN | MVP |
 | Kho bài tập | **Cứng** | Kiểm tra FEN và nước UCI của puzzle | Alpha |
 | Đấu online & ghép cặp | **Cứng** | Cùng bộ luật, chế độ hòa `fide` | Alpha |
@@ -339,8 +343,9 @@ code (Open Questions).
 qua Bàn cờ** chứ không đọc trực tiếp, nên không ghi ở đây.
 
 **Kiểm tra hai chiều:** `curriculum.md` đã ghi "Luật cờ — Cứng", khớp với bảng trên.
-Các hệ còn lại chưa có GDD; khi viết GDD của chúng thì phải ghi Luật cờ vào phần
-Dependencies.
+Các hệ còn lại trong bảng đều đã có GDD và ghi Luật cờ ở phần Dependencies (rà chéo
+2026-12-08). Đấu với AI ở MVP không có đồng hồ nên không dùng phân xử hết giờ; luật
+hết giờ giữ cho đấu online sau này.
 
 ## Visual/Audio Requirements
 
@@ -362,7 +367,8 @@ quân. Ngân sách thời gian cụ thể nằm ở Open Questions.
 Hệ này không có màn hình. Nó cung cấp dữ liệu cho giao diện như sau:
 
 - **Mã lý do kết quả** (quy tắc 7): Luật cờ định nghĩa các mã, còn chữ hiển thị là
-  khóa i18n dạng `result.reason.<mã>`, do i18n và màn hình kết thúc ván sở hữu.
+  khóa i18n dạng `result.reason.<mã>`, do i18n và màn hình kết thúc ván sở hữu
+  (Đấu với AI dùng `game.result.*`; cross-review 2026-12-08, C-10).
 - **`drawClaimable`**: để chế độ chơi hiện nút "yêu cầu hòa" ở chế độ `fide` (từ
   Alpha).
 - **Lý do từ chối FEN hoặc nước đi**: chỉ dành cho tác giả bài học và log khi build.

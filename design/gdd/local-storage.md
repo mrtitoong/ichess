@@ -22,8 +22,8 @@ chuyển lên tài khoản ở Alpha.
 Lưu dữ liệu trên máy là lớp hạ tầng giữ dữ liệu của ứng dụng trong trình duyệt của người
 học, để tiến độ và lịch sử ván còn nguyên sau khi tải lại trang hay tắt máy. Hệ cung cấp một
 **kho chung chia theo không gian tên**: mỗi hệ gọi đọc và ghi bản ghi của mình theo cặp
-(không gian tên, khóa). MVP có `mastery` (Kiểm tra thành thạo) và `mistakelog` (Nhật ký lỗi).
-Hình dạng từng bản ghi do hệ gọi sở hữu. Hệ này sở hữu: phong bì quanh bản ghi (phiên bản
+(không gian tên, khóa). MVP có `mastery` (Kiểm tra thành thạo), `mistakelog` (Nhật ký lỗi) và
+`settings` (Âm thanh phản hồi, `feedback-audio.md`). Hình dạng từng bản ghi do hệ gọi sở hữu. Hệ này sở hữu: phong bì quanh bản ghi (phiên bản
 lược đồ, thời điểm ghi); việc phát hiện kho không dùng được hoặc dữ liệu hỏng và báo lại cho
 hệ gọi; cách xử lý khi ghi thất bại; và một định dạng đủ rõ để ở tầng Alpha, Tài khoản & đồng
 bộ chuyển toàn bộ dữ liệu lên tài khoản mà không phải đoán. Dữ liệu không rời thiết bị trừ khi
@@ -128,6 +128,7 @@ Trạng thái kho trong một tab:
 |---|---|---|---|
 | Kiểm tra thành thạo | vào và ra | `loadAll('mastery')` khi khởi động; `put` theo `lessonId` khi bản ghi đổi; khai báo phiên bản và bước nâng cấp | Hệ này |
 | Nhật ký lỗi & đo kiểm chứng | vào và ra | `loadAll('mistakelog')`; `put` theo `gameId` (hoặc khóa riêng); `remove` khi vượt `max_games`; danh sách khóa hỏng (cho `corruptEntries`); `status()` (cho cảnh báo "chưa lưu lâu dài" trong tệp xuất) | Hệ này |
+| Âm thanh phản hồi (`feedback-audio.md`) | vào và ra | Không gian tên `settings`, khóa `audio` (cờ `muted`; `feedback-audio.md` quy tắc 7) (cross-review 2026-12-08, C-09) | Hệ này |
 | Màn hình chính & điều hướng (`home-navigation.md`) | ra | `status()` và cờ `read-only` để hiện dòng báo nhẹ; màn chặn `other-tab` | Hệ này (nội dung), Màn hình chính (vị trí) |
 | i18n (`i18n.md`) | vào | Chữ của dòng báo và màn chặn | i18n |
 | Ôn tập ngắt quãng *(VS)*, Tài khoản & đồng bộ *(Alpha)* | ra | Không gian tên mới (tự đăng ký); đọc toàn bộ kho để chuyển lên tài khoản | Hệ này |
@@ -214,6 +215,7 @@ Không phụ thuộc cứng hệ nào: đây là tầng nền.
 |---|---|---|
 | Kiểm tra thành thạo | **Cứng** | Không gian tên `mastery`: `loadAll`, `put`, bước nâng cấp |
 | Nhật ký lỗi & đo kiểm chứng | **Cứng** | Không gian tên `mistakelog`: `loadAll`, `put`, `remove`, danh sách khóa hỏng, `status()` |
+| Âm thanh phản hồi (`feedback-audio.md`) | Mềm | Không gian tên `settings`, khóa `audio` (`muted`). Thiếu thì `muted` chỉ nhớ trong phiên (cross-review 2026-12-08, C-09) |
 | Màn hình chính & điều hướng (`home-navigation.md`) | Mềm | `status()`, cờ `read-only`, màn chặn `other-tab` |
 | Ôn tập ngắt quãng *(VS)* | Cứng (dự kiến) | Không gian tên mới |
 | Tài khoản & đồng bộ *(Alpha)* | Cứng (dự kiến) | Đọc toàn bộ kho để chuyển lên tài khoản (quy tắc 12) |

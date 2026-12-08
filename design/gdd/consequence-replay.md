@@ -340,12 +340,13 @@ sai, và nhớ cách nhìn đó cho lần sau.
 | Giáo trình | vào | `refutations` (`turn`, `path`, `move`, `line`; không có chú thích), khóa gợi ý thói quen của bài tập, `material_balance` (F2, chỉ nguồn `exercise`) | Giáo trình |
 | Bàn cờ tương tác | ra | Mỗi khung qua `showFrame`: FEN, tô sáng theo vai trò (`threat`/`safe`; MVP không dùng `idea`), `lastMove` (dấu `m` ở khung 0), `checkSquare`, `motion` (Core Rules 6); chế độ `view` | Bàn cờ (`interactive-board.md`) |
 | Trình chạy bài học (`lesson-runner.md`) | vào và ra | Vào: yêu cầu `exercise`. Ra: `dismissed`, `retry-requested`, `cancelled` | Hệ này |
-| Đấu với AI *(chưa có GDD)* | vào và ra | Vào: yêu cầu `coached-move` kèm `gameMode` (bắt buộc, Core Rules 1); khi nào mở phiên do Đấu với AI quyết. Ra: sự kiện kết thúc | Hệ này |
-| Phân tích sau ván *(chưa có GDD)* | vào và ra | Vào: yêu cầu `post-game` cho từng lỗi. Ra: sự kiện kết thúc, kèm `themes` | Hệ này |
+| Đấu với AI (`ai-opponent.md`) | vào và ra | Vào: yêu cầu `coached-move` kèm `gameMode` (bắt buộc, Core Rules 1); khi nào mở phiên do Đấu với AI quyết. Ra: sự kiện kết thúc | Hệ này |
+| Phân tích sau ván (`post-game-analysis.md`) | vào và ra | Vào: yêu cầu `post-game` cho từng lỗi. Ra: sự kiện kết thúc, kèm `themes` | Hệ này |
 | i18n (`i18n.md`) | vào | Chữ cho khóa câu hỏi và thói quen | i18n |
 
-*Giả định tạm cho các hệ chưa có GDD: các nút điều khiển (quy tắc 5) thuộc UI
-Requirements của hệ này; hệ gọi quyết thời điểm mở phiên và mở lại bàn sau phiên.*
+*Các nút điều khiển (quy tắc 5) thuộc UI Requirements của hệ này; hệ gọi quyết thời điểm mở
+phiên và mở lại bàn sau phiên bằng một phiên `play` mới (`ai-opponent.md` quy tắc 6,
+`lesson-runner.md` quy tắc 7; cross-review 2026-12-08, C-03).*
 
 *`game-designer`, `ux-designer`, `ui-programmer`, `art-director`, `technical-artist`
 không được tham vấn: Lean mode. Xem lại thủ công trước khi vào production.*
@@ -600,8 +601,8 @@ hay tiến độ.
   tại, hủy yêu cầu engine nếu có, gửi `cancelled` (Core Rules 8).
 - **If `coached-move` được mở khi bot đã đi hoặc đang nghĩ**: hệ chạy trên bản sao từ
   `P_before`, không phụ thuộc bàn cờ trực tiếp, và **không điều khiển bot hay đồng
-  hồ**. Đấu với AI quyết có tạm dừng bot và đồng hồ trong lúc xem hay không (Open
-  Questions).
+  hồ**. Đấu với AI giữ bot trong lúc xem (`ai-opponent.md` quy tắc 6; MVP không có đồng
+  hồ; Open Questions 8 đã trả lời).
 - **If `post-game` có nhiều lỗi trong một ván**: mỗi lỗi một phiên riêng; mở phiên mới
   thay phiên cũ (Core Rules 11). Hệ không tự đi qua danh sách lỗi.
 
@@ -931,24 +932,24 @@ dụng bằng lens của vai này ở Lean mode.*
 |---|---|---|---|
 | 1 | Có nên diễn ra cả các loại lỗi khớp khác (`types`), hay chỉ loại chính như hiện nay (Core Rules 3) | Chơi thử MVP | Sau lần chơi thử đầu |
 | 2 | Người học có cần trả lời câu hỏi gợi mở (có ô trả lời, có chấm) hay chỉ là lời nhắc như MVP (Core Rules 7) | Chủ dự án, dựa trên chơi thử | Vertical Slice |
-| 3 | Xem lại các nước **trước** `P_before` (duyệt cả ván) thuộc hệ nào: hệ này chỉ có khung từ `P_before` | GDD Phân tích sau ván | Khi viết GDD đó |
-| 4 | Trong ván có thầy kèm, ai hiện liên kết "học bài về chủ đề này" (Pillar 2): Đấu với AI hay hệ này; hệ này hiện chỉ trả `themes` (Core Rules 8) | GDD Đấu với AI | Khi viết GDD đó |
+| 3 | ~~Xem lại các nước **trước** `P_before` (duyệt cả ván) thuộc hệ nào: hệ này chỉ có khung từ `P_before`~~ **Đã trả lời 2026-12-08:** MVP chỉ xem từng lỗi từ `P_before`, không duyệt cả ván (`post-game-analysis.md`, ghi chú cuối Open Questions) | GDD Phân tích sau ván | Xong |
+| 4 | ~~Trong ván có thầy kèm, ai hiện liên kết "học bài về chủ đề này" (Pillar 2): Đấu với AI hay hệ này; hệ này hiện chỉ trả `themes` (Core Rules 8)~~ **Đã trả lời 2026-12-08:** liên kết bài học chỉ ở Phân tích sau ván (`ai-opponent.md` và `post-game-analysis.md`, ghi chú cuối Open Questions) | GDD Đấu với AI | Xong |
 | 5 | Định dạng dữ liệu `refutation`: hình dạng đã chốt ở Giáo trình Core Rules 7 là (`turn`, `path`, `move`, `line`) với `line` là dòng nước UCI từ vị trí sau `m`, không có chú thích (Core Rules 3, 6, F1); còn lại là định dạng lưu trữ | ADR dữ liệu Giáo trình (Open Questions 5 của Giáo trình) | Trước khi code Giáo trình |
 | 6 | Hiệu chỉnh nhịp (`start_pause_ms` 600, `ply_delay_ms` 1000, `auto_play_max_ms` 6000, `replay_max_plies` 4) với học viên nhỏ tuổi; ngưỡng 4/5 ở AC 44 | Chơi thử MVP | Khi chơi thử MVP |
 | 7 | ~~Chuyển động quân ≤ `ply_delay_ms`; hình dạng của từng vai trò; "tua về khung 0" đổi tức thì hay phát ngược~~ **Đã giải quyết 2026-12-04** (`interactive-board.md`): trượt ≤ `ply_delay_ms` (F2, `view` = 600 ms), hình dạng từng vai trò (Visual/Audio §2), "tua về khung 0" đặt vị trí tức thì (Core Rule 10). **Chốt thêm 2026-12-04 (Core Rules 6):** bước tiến = `slide`; bước lùi, tua về khung 0 và bỏ qua = `instant`; dấu `m` qua `lastMove`, chỉ ở khung 0 (và khung 1 của `punishment`), không giữ qua các khung; cách gán vai trò `threat`/`safe` thuộc hệ này | — | Đã xong; board OQ 13 cần đóng ở lần rà lại Bàn cờ |
-| 8 | Trong ván có thầy kèm: có tạm dừng bot và đồng hồ khi đang xem hậu quả không; có giới hạn số lần mở phiên mỗi ván để không gián đoạn khi mắc nhiều lỗi liên tiếp không (gắn với Open Questions 6 của Phát hiện lỗi) | GDD Đấu với AI | Khi viết GDD đó |
+| 8 | ~~Trong ván có thầy kèm: có tạm dừng bot và đồng hồ khi đang xem hậu quả không; có giới hạn số lần mở phiên mỗi ván để không gián đoạn khi mắc nhiều lỗi liên tiếp không (gắn với Open Questions 6 của Phát hiện lỗi)~~ **Đã trả lời 2026-12-08:** bot đã chờ trong lúc phiên mở nên không cần tạm dừng, MVP không có đồng hồ; không giới hạn số phiên mỗi ván (`ai-opponent.md` Core Rules 1, 6 và ghi chú cuối Open Questions) | GDD Đấu với AI | Xong |
 | 9 | Giảm chuyển động (`prefers-reduced-motion`): **NOT SOURCEABLE** trong `docs/engine-reference/web/`; cần nguồn và chính sách (ví dụ không tự phát, người học bước từng nửa nước) | UX spec (`/ux-design`) | Trước khi khóa MVP |
 | 10 | Bài tập có quân đã bị treo từ trước `m` làm dòng Stockfish diễn ra sai nhân quả (Edge Cases): kiểm khi soạn bài, hay thêm phân tích `P_before` (thêm một yêu cầu engine) | Giáo trình / Công cụ soạn bài | Trước khi soạn nội dung MVP |
 | 11 | Phím tắt và kích thước vùng chạm: **chưa có nguồn** trong `docs/engine-reference/web/`, chưa có `design/accessibility-requirements.md` | UX spec (`/ux-design`) | Trước khi viết epic UI |
 | 12 | Đo thật các ước lượng: độ trễ mở phiên ≤ 100 ms, phản hồi điều khiển ≤ 100 ms, ngưỡng chờ 300 ms (AC 45, UI Requirements) trên máy tính bảng của CLB | Chủ dự án, đo trên máy thật | Trước khi khóa MVP |
-| 13 | Hệ có ghi nhận số lần xem hoặc phát lại cho Nhật ký lỗi không (hiện: không, Edge Cases) | GDD Nhật ký lỗi | Khi viết GDD đó |
-| 14 | Đấu với AI phải điền `gameMode` đúng (`real-play` / `coached` / `none`) cho mọi yêu cầu; và có tính nước thử lại sau kiểu bỏ lỡ cơ hội (đã thấy đáp án, Core Rules 3) vào kết quả hay không | GDD Đấu với AI, Trình chạy bài học | Khi viết các GDD đó |
-| 15 | Phân tích sau ván cần PV của `b` và `r` cho từng lỗi (Phát hiện lỗi Core Rules 8): ai lưu kết quả này sau ván và lưu bao lâu; không lưu được thì `post-game` không mở được (`unavailable`) | GDD Phân tích sau ván, Nhật ký lỗi | Khi viết các GDD đó |
+| 13 | ~~Hệ có ghi nhận số lần xem hoặc phát lại cho Nhật ký lỗi không (hiện: không, Edge Cases)~~ | GDD Nhật ký lỗi | **Đã trả lời 2026-12-08:** không; Nhật ký lỗi đếm lượt xem từ sự kiện `replay-opened` của Phân tích sau ván (`mistake-log.md` quy tắc 6; `post-game-analysis.md` quy tắc 13) |
+| 14 | ~~Đấu với AI phải điền `gameMode` đúng (`real-play` / `coached` / `none`) cho mọi yêu cầu; và có tính nước thử lại sau kiểu bỏ lỡ cơ hội (đã thấy đáp án, Core Rules 3) vào kết quả hay không~~ **Đã trả lời 2026-12-08:** Đấu với AI tự điền `gameMode` từ chế độ của ván; nước đã thử lại vẫn được ghi là lỗi (mục `flagged` với `retried = true`) (`ai-opponent.md` Core Rules 6–7 và ghi chú cuối Open Questions) | GDD Đấu với AI, Trình chạy bài học | Xong |
+| 15 | ~~Phân tích sau ván cần PV của `b` và `r` cho từng lỗi (Phát hiện lỗi Core Rules 8): ai lưu kết quả này sau ván và lưu bao lâu; không lưu được thì `post-game` không mở được (`unavailable`)~~ **Đã trả lời 2026-12-08:** ở MVP Phân tích sau ván giữ kết quả quét kèm PV của ván gần nhất trong bộ nhớ; ván cũ ở `post-game-analysis.md` OQ 1 (ghi chú cuối Open Questions của GDD đó) | GDD Phân tích sau ván, Nhật ký lỗi | Xong |
 | 16 | Chú thích của tác giả trên `refutation` (vai trò theo từng nửa nước): **đã cắt khỏi MVP 2026-12-04** vì hình dạng `refutations` của Giáo trình (Core Rules 7) chỉ có `turn`, `path`, `move`, `line`; thêm lại cần mở rộng Giáo trình | Chủ dự án, sau chơi thử | Sau MVP |
 | 17 | Bàn cờ: thêm AC cho `instant` với `lastMove` không khớp FEN (khung 0 gửi `m` trên vị trí chưa đi `m`) để bàn không ghi log thừa | Lần rà lại GDD Bàn cờ | Khi rà lại Bàn cờ |
 | 18 | ~~Danh mục thói quen có tên (`habit.*`) thuộc Giáo trình nhưng `curriculum.md` chưa có~~ **Đã giải quyết 2026-12-04:** `curriculum.md` Core Rule 6 có danh mục (khóa `habit.<slug>` + `.desc`, `habitHints` của bài tập chỉ lấy từ danh mục, build kiểm, AC 51 của Giáo trình); AC 60 hết bị chặn | — | Xong |
 | 19 | Yêu cầu Stockfish của `exercise` không có `refutation` gửi FEN `P_after` **không kèm `moves`** (Core Rules 9) vì yêu cầu không mang lịch sử; engine không thấy lặp vị trí trước `fen`. ~~`stockfish-integration.md` còn ghi "kèm `moves`"~~ **Đã đồng bộ 2026-12-04** (Interactions, Dependencies) | Chơi thử nếu bài tập có lặp vị trí | Sau lần chơi thử đầu |
-| 20 | Bản sao dựng từ `fen` (chế độ hòa `auto`, không lịch sử): với `coached-move` và `post-game` hệ gọi có ván thật với lịch sử đầy đủ, nhưng hệ này không đếm lặp vị trí trước `fen`. Hậu quả nhỏ (dòng chỉ 2–4 nửa nước). Nếu chơi thử thấy sai, đổi sang để hệ gọi truyền đối tượng `game` (sao chép theo Luật cờ Core Rule 4) | Chơi thử MVP; GDD Đấu với AI, Phân tích sau ván | Khi viết các GDD đó |
+| 20 | ~~Bản sao dựng từ `fen` (chế độ hòa `auto`, không lịch sử): với `coached-move` và `post-game` hệ gọi có ván thật với lịch sử đầy đủ, nhưng hệ này không đếm lặp vị trí trước `fen`. Hậu quả nhỏ (dòng chỉ 2–4 nửa nước). Nếu chơi thử thấy sai, đổi sang để hệ gọi truyền đối tượng `game` (sao chép theo Luật cờ Core Rule 4)~~ **Đã trả lời 2026-12-08:** giữ `fen`, không truyền đối tượng `game`; chấp nhận cho MVP (`post-game-analysis.md`, ghi chú cuối Open Questions) | Chơi thử MVP; GDD Đấu với AI, Phân tích sau ván | Xong (xem lại nếu chơi thử thấy sai) |
 | 21 | Trường `mates` của `result` (Core Rules 1, F1) không phải tên trường trong `mistake-detection.md`: GDD đó chỉ gọi là "danh sách nước chiếu hết bị bỏ lỡ" (Interactions), các trường có tên là `verdict`, `types`, `primary`, `themes`. Hệ gọi phải tự ánh xạ. Cần đặt tên trường ở Phát hiện lỗi, hoặc ghi rõ ánh xạ ở đây | Lần rà lại `mistake-detection.md` | Trước khi viết epic Phát hiện lỗi / Xem hậu quả |
 | 22 | Trong khoảng `ply_delay_ms` cuối của `autoplay` (khung cuối đã hiện, chưa tới `T_auto`), quy tắc "hai đầu chuỗi" (Core Rules 5) vô hiệu hóa **Phát**, mà **Phát** cũng là nút tạm dừng: người học không tạm dừng được bằng nút này trong khoảng đó (các điều khiển khác vẫn tạm dừng). Giữ nguyên, hay để **Phát** dùng được khi đang tự phát | UX spec (`/ux-design`) | Trước khi viết epic UI |
 

@@ -2,8 +2,8 @@
 
 > **Status**: Designed
 > **Author**: mrtitoong + Claude
-> **Last Updated**: 2026-12-07
-> **Last Verified**: 2026-12-03
+> **Last Updated**: 2026-12-08
+> **Last Verified**: 2026-12-08
 > **Implements Pillar**: Pillar 2 — Mọi lỗi có đường về bài học; Pillar 1 — Hậu quả dạy tốt hơn lời nói (cung cấp lỗi cho Xem hậu quả)
 
 ## Summary
@@ -161,11 +161,16 @@ làm đúng, người học có cảm giác có một người thầy nhìn th�
       - `submitMove(m)`: người học đi (quy tắc 10.2–10.4); kết quả trả về khi đủ dữ
         liệu. Nước của người học làm ván kết thúc (chiếu hết, hòa) cũng đi qua lời gọi
         này và có kết quả như thường (Edge Cases).
-      - `endGame(reason)`: ván kết thúc **không** bởi nước của người học (xin thua, hết
-        giờ, nước của bot). Hệ hủy yêu cầu `live` đang chờ, không tạo kết quả cho nước
-        chưa kiểm tra.
-      - `takeBack(toPly)`: lùi nước (xem Edge Cases, Vòng đời).
-    - Sau `submitMove` làm ván kết thúc hoặc sau `endGame`, hệ gọi tự gọi `scanGame`
+      - `endGame(reason)`: ván kết thúc **không** bởi nước của người học. `reason` là một
+        trong `resign` (xin thua), `abandoned` (rời ván), `bot-move` (nước của bot kết
+        thúc ván) hoặc `aborted` (engine của bot hỏng); MVP không có đồng hồ nên không có
+        hết giờ. Mọi `reason` xử lý như nhau: hệ hủy yêu cầu `live` đang chờ, không tạo kết
+        quả cho nước chưa kiểm tra.
+      - `takeBack(toPly)`: lùi nước (xem Edge Cases, Vòng đời). Chỉ **đặt lại**: hủy yêu
+        cầu đang chờ và bỏ kết quả của các nước bị lùi; **không** gửi phân tích nào. Phân
+        tích trước cho vị trí mới chỉ bắt đầu khi hệ gọi gọi `beginTurn` (cross-review
+        2026-12-08, C-01).
+    - Sau `submitMove` làm ván kết thúc hoặc sau `endGame`, hệ gọi gọi `scanGame`
       (quy tắc 12).
 11. **Đấu thật:** trong ván, hệ **không gửi yêu cầu nào** cho engine (Pillar 5). Mọi
     phân tích dời đến lúc quét sau ván.
@@ -187,8 +192,10 @@ làm đúng, người học có cảm giác có một người thầy nhìn th�
     - **Kết quả trả về:** một kết quả cho mỗi nước của người học, kèm `unassessedCount`.
       Phân tích sau ván nhận các lỗi không bị ẩn kèm chủ đề; Nhật ký lỗi nhận đủ,
       gồm `unclassified` và số nước `unassessed`.
-    - **Tiến độ và hủy:** hệ báo tiến độ i/n (n là số nước của người học); hệ gọi có
-      thể hủy (bảng trạng thái).
+    - **Tiến độ và hủy:** hệ báo tiến độ i/n (n là số nước của người học). Hệ gọi hủy
+      bằng lời gọi `cancelScan()`; hệ giữ các kết quả đã có và trả về kết quả từng phần
+      kèm `unassessedCount` và cờ lần quét chưa đủ (để hệ gọi đặt `scanComplete = false`).
+      Chữ ký cuối cùng của lời gọi này chốt cùng Open Questions 10.
 
 ### States and Transitions
 
@@ -205,17 +212,18 @@ Kiểm tra trong ván có thầy kèm, với mỗi nước:
 
 | Trạng thái | Ý nghĩa | Chuyển sang |
 |---|---|---|
-| `pre-analysing` | Đang phân tích `P_before` trong lúc người học suy nghĩ | `awaiting-move` khi phân tích xong; `checking` nếu người học đi trước khi xong |
+| `pre-analysing` | Đang phân tích `P_before` trong lúc người học suy nghĩ | `awaiting-move` khi phân tích xong, hoặc ngay lập tức khi `P_before` chỉ có một nước hợp lệ (không gửi gì, Core Rule 10.1); `checking` nếu người học đi trước khi xong |
 | `awaiting-move` | Đã có phân tích `P_before`, chờ người học đi | `checking` khi người học đi |
 | `checking` | Xét chiếu hết, chờ `P_before` xong nếu cần, phân tích `P_after` | `reported` khi có kết quả |
 | `reported` | Đã trả kết quả | `pre-analysing` khi đến lượt người học lần sau |
 
-Từ mọi trạng thái trên: ván kết thúc (xin thua, hết giờ, hoặc kết thúc bởi nước của bot)
+Từ mọi trạng thái trên: ván kết thúc (`endGame` với `resign`, `abandoned`, `bot-move` hoặc `aborted`)
 → hủy yêu cầu đang chờ của owner `live`, không tạo kết quả cho nước chưa kiểm tra, rồi
 chuyển sang quét sau ván. **Ngoại lệ:** nước của người học làm ván kết thúc (chiếu hết,
 hòa) không thuộc dòng này; nó đi hết `checking` → `reported` như thường và có kết quả
-(Edge Cases, "Ván kết thúc ngay sau nước của người học"), rồi mới quét; lùi nước → hủy yêu cầu đang chờ, bỏ kết quả của nước bị lùi,
-quay về `pre-analysing` cho vị trí mới (xem Edge Cases, Vòng đời).
+(Edge Cases, "Ván kết thúc ngay sau nước của người học"), rồi mới quét; lùi nước (`takeBack`) → hủy yêu cầu đang chờ, bỏ kết quả của nước bị lùi,
+rồi chờ không gửi gì cho tới `beginTurn`, khi đó mới vào `pre-analysing` cho vị trí mới (xem
+Edge Cases, Vòng đời).
 
 ### Interactions with Other Systems
 
@@ -224,13 +232,10 @@ quay về `pre-analysing` cho vị trí mới (xem Edge Cases, Vòng đời).
 | Luật cờ | ra và vào | Bản sao ván; danh sách nước hợp lệ; áp nước trên bản sao; có chiếu hết không; quân trên bàn (để đếm quân); cờ bắt quân của nước | Luật cờ |
 | Tích hợp Stockfish | ra và vào | Ra: `analyse` k = 1, owner `mistake-detection:live` hoặc `mistake-detection:scan`, kèm `moves`. Vào: nước tốt nhất, điểm, PV, `truncated`, độ sâu đạt | Stockfish |
 | Giáo trình | vào và ra | Vào: danh mục mã chủ đề, giá trị quân, công thức `material_balance`. Ra: bảng loại lỗi → chủ đề, cho kiểm tra lúc build | Giáo trình (danh mục, giá trị quân); hệ này (bảng ánh xạ) |
-| Đấu với AI *(chưa có GDD)* | vào và ra | Vào: chế độ ván (có thầy kèm hay đấu thật), bốn lời gọi `beginTurn` / `submitMove` / `endGame` / `takeBack` (Core Rule 10), `scanGame` (Core Rule 12). Ra: kết quả từng nước khi có thầy kèm; kết quả quét cả ván kèm tiến độ i/n | Hệ này |
+| Đấu với AI | vào và ra | Vào: chế độ ván (có thầy kèm hay đấu thật), bốn lời gọi `beginTurn` / `submitMove` / `endGame` / `takeBack` (Core Rule 10), `scanGame` (Core Rule 12). Ra: kết quả từng nước khi có thầy kèm; kết quả quét cả ván kèm tiến độ i/n | Hệ này |
 | Xem hậu quả & tua lại | ra | Kết quả của nước: loại chính, `r` kèm PV, `b`, các nước chiếu hết bị bỏ lỡ (nguồn `coached-move` và `post-game`) | Hệ này |
-| Phân tích sau ván *(chưa có GDD)* | ra | Kết quả cả ván (chỉ các lỗi không bị ẩn) kèm chủ đề | Hệ này |
-| Nhật ký lỗi & đo kiểm chứng *(chưa có GDD)* | ra | Kết quả cả ván, gồm cả `unclassified` và số nước `unassessed` | Hệ này |
-
-*Giả định tạm cho các hệ chưa có GDD: Đấu với AI báo cho hệ này chế độ ván và từng
-nước; Xem hậu quả dùng lại PV trong kết quả mà không hỏi engine lần nữa.*
+| Phân tích sau ván | ra | Kết quả cả ván (chỉ các lỗi không bị ẩn) kèm chủ đề | Hệ này |
+| Nhật ký lỗi & đo kiểm chứng | ra | Kết quả cả ván, gồm cả `unclassified` và số nước `unassessed` | Hệ này |
 
 *`game-designer`, `ai-programmer`, `systems-designer` không được tham vấn — Lean mode.
 Xem lại thủ công trước khi vào production.*
@@ -432,12 +437,13 @@ Không có vòng phản hồi dương (positive feedback loop).
 - **If người học đi trước khi phân tích `P_before` xong**: chờ nó xong, không hủy và
   không gửi yêu cầu mới (Core Rules 2, 10).
 - **If nước bị lùi trong ván có thầy kèm** (nếu Đấu với AI cho lùi): hệ hủy yêu cầu
-  đang chờ của nó, bỏ kết quả của các nước đã lùi, rồi bắt đầu `pre-analysing` cho vị
-  trí mới. Quét sau ván chỉ xét chuỗi nước cuối cùng của ván.
+  đang chờ của nó, bỏ kết quả của các nước đã lùi, và **không** tự gửi phân tích. Hệ gọi
+  gọi `beginTurn` cho vị trí mới (`ai-opponent.md` quy tắc 7(d)), khi đó hệ mới vào
+  `pre-analysing`. Quét sau ván chỉ xét chuỗi nước cuối cùng của ván.
 - **If ván rất dài**: thời gian quét xấu nhất ≈ 2 × số nước người học × 1500 ms, ví
   dụ 60 nước mất khoảng 3 phút trên máy yếu. Hệ báo tiến độ i/n. Hệ gọi có thể hủy;
   kết quả đã có được giữ, quét lại thì bỏ qua các nước đã có (bảng trạng thái).
-- **If ván kết thúc vì xin thua hoặc hết giờ khi đang đến lượt người học**: không có
+- **If ván kết thúc vì xin thua hoặc rời ván khi đang đến lượt người học**: không có
   nước mới nào để kiểm tra. Phân tích `P_before` đang chờ (nếu có) bị hủy.
 - **If một ván có thầy kèm mới bắt đầu trong lúc một lần quét đang chạy**: hai việc dùng
   hai owner khác nhau (Core Rule 2) nên không hủy nhau. Yêu cầu `live` xếp sau yêu cầu
@@ -507,15 +513,15 @@ trước khi vào production.*
   - Mục tiêu: ≤ 500 ms trên PC. Đây là **ước lượng**: độ sâu 14 trên PC mất khoảng
     100–200 ms theo GDD Stockfish.
   - Trường hợp xấu nhất: 1500 ms (giới hạn của engine) cộng 50 ms.
-  - Hàng đợi Stockfish là FIFO dùng chung: nếu bot cũng đang tìm nước trên `P_after`,
-    độ trễ cộng thêm thời gian tìm của bot. Thứ tự giữa kết quả kiểm tra và nước của
-    bot do Đấu với AI quyết (Open Questions 6).
-  - Bot có chờ kết quả rồi mới đi hay không là việc của Đấu với AI quyết.
+  - Hàng đợi Stockfish là FIFO dùng chung, nhưng bot không tranh hàng đợi với lần kiểm
+    tra: Đấu với AI chỉ gửi `play` sau khi kết quả kiểm tra về (`ai-opponent.md` Core
+    Rule 5; Open Questions 6 đã trả lời).
+  - Bot chờ kết quả kiểm tra rồi mới đi (`ai-opponent.md` Core Rule 5).
 - **Lòng tin quan trọng hơn tốc độ:** người học phải cảm thấy "thầy chỉ nói khi chắc
   chắn". Vì vậy hệ thà im lặng (`unassessed`, hoặc không báo) còn hơn đưa ra một lỗi
   sai.
-- **Quét sau ván không làm đứng màn hình:** hệ báo tiến độ i/n để Phân tích sau ván
-  hiện thanh tiến độ.
+- **Quét sau ván không làm đứng màn hình:** hệ báo tiến độ i/n để Đấu với AI hiện thanh
+  tiến độ (trạng thái `scanning`, `ai-opponent.md`; cross-review 2026-12-08, C-11).
 
 ## UI Requirements
 
@@ -524,7 +530,7 @@ Hệ này không có màn hình riêng. Nó cung cấp cho giao diện của cá
 - **Khóa i18n cho tên và mô tả ngắn của từng loại lỗi** (ví dụ
   `mistake.hanging-piece.name`), do hệ này sở hữu. Tên chủ đề vẫn do Giáo trình sở
   hữu.
-- **Tiến độ quét i/n**, cho Phân tích sau ván.
+- **Tiến độ quét i/n**, cho Đấu với AI (trạng thái `scanning`; cross-review 2026-12-08, C-11).
 - **Số nước `unassessed`**, để Phân tích sau ván có thể hiện "x nước chưa phân tích
   được" thay vì im lặng.
 - Lỗi `unclassified` không bao giờ xuất hiện trên giao diện người học.
@@ -538,6 +544,9 @@ Hệ này không có màn hình riêng. Nó cung cấp cho giao diện của cá
 | `design/gdd/curriculum.md` | Core Rules 3–5 (danh mục chủ đề, tra cứu chủ đề → bài); Formula 1 `material_balance`; Formula 2 (đo sau nước đáp); Open Question 8 | Core Rules 4, 7; F3; AC 30 |
 | `design/gdd/stockfish-integration.md` | Core Rules 4–6, 8 (`analyse`, ngân sách tìm, quy ước điểm, hàng đợi theo owner); F2 (`cmp`, `MATE_CP`); Edge Cases (cắt PV, `truncated`); Open Question 5 | Core Rules 2, 9; F1, F2; Edge Cases |
 | `design/gdd/chess-rules.md` | Core Rules 3–5 (truy vấn, bản sao, kết thúc ván); Open Question 2 | Core Rule 4; Dependencies |
+| `design/gdd/ai-opponent.md` | Core Rules 7, 11–12 (bốn lời gọi, lý do `endGame`, `scanGame`, `scan-finished`); OQ 5, 13 | Core Rules 10, 12; Open Questions 10 |
+| `design/gdd/mistake-log.md` | Core Rule 2 (hình dạng kết quả, `unassessedCount`) | Core Rules 8, 12 |
+| `design/gdd/post-game-analysis.md` | Lỗi không bị ẩn kèm chủ đề | Core Rule 12; AC 12 |
 
 ## Acceptance Criteria
 
@@ -610,8 +619,8 @@ vị trí cụ thể nằm trong bộ test vị trí (AC 28), do tác giả so�
 
 35. **[Unit]** **GIVEN** `scanGame({ startFen, moves, learner = b, result })` với 40 nửa nước, **WHEN** quét, **THEN** chỉ 20 nửa nước của Đen có kết quả (n = 20), mỗi nước dùng đúng `P_before` và `moves` kể từ lần bắt quân hoặc đi Tốt gần nhất, và mọi yêu cầu mang owner `mistake-detection:scan`.
 36. **[Unit]** **GIVEN** chế độ có thầy kèm tạo kết quả `unassessed` cho nước 5 (engine giả báo `engine-unavailable`) và `ok`/`mistake` cho các nước khác, **WHEN** ván kết thúc và quét chạy với engine đã hoạt động lại, **THEN** engine giả nhận đúng các yêu cầu cho nước 5 (owner `scan`) và không nhận yêu cầu nào cho các nước còn lại; nước 5 có kết quả mới và `unassessedCount` được tính lại.
-37. **[Unit]** **GIVEN** trạng thái `checking`, **WHEN** nước `m` của người học là nước chiếu hết, **THEN** `submitMove` trả kết quả `verdict = ok` và quét chạy sau đó. **GIVEN** trạng thái `pre-analysing` hoặc `checking`, **WHEN** `endGame(reason)` với `reason` là xin thua, hết giờ hoặc nước của bot, **THEN** yêu cầu `live` đang chờ bị hủy, không có kết quả nào cho nước chưa kiểm tra, và nước đó được kiểm tra khi quét.
-38. **[Unit]** **GIVEN** đã có kết quả cho nước ở nửa nước 3 và 5 và một yêu cầu `live` đang chờ, **WHEN** `takeBack(2)`, **THEN** yêu cầu đang chờ bị hủy, kết quả của nửa nước 3 và 5 bị bỏ, và hệ gửi phân tích trước (`pre-analysing`) cho vị trí mới nếu có hơn một nước hợp lệ.
+37. **[Unit]** **GIVEN** trạng thái `checking`, **WHEN** nước `m` của người học là nước chiếu hết, **THEN** `submitMove` trả kết quả `verdict = ok` và quét chạy sau đó. **GIVEN** trạng thái `pre-analysing` hoặc `checking`, **WHEN** `endGame(reason)` với `reason` là `resign`, `abandoned`, `bot-move` hoặc `aborted`, **THEN** yêu cầu `live` đang chờ bị hủy, không có kết quả nào cho nước chưa kiểm tra, và nước đó được kiểm tra khi quét.
+38. **[Unit]** **GIVEN** đã có kết quả cho nước ở nửa nước 3 và 5 và một yêu cầu `live` đang chờ, **WHEN** `takeBack(2)`, **THEN** yêu cầu đang chờ bị hủy, kết quả của nửa nước 3 và 5 bị bỏ, và engine giả nhận 0 yêu cầu mới; **WHEN** sau đó `beginTurn` cho vị trí mới, **THEN** hệ gửi đúng một yêu cầu phân tích trước (`pre-analysing`) nếu có hơn một nước hợp lệ.
 39. **[Unit]** **GIVEN** quét một ván có n = 20 nước của người học, **WHEN** quét chạy, **THEN** tiến độ báo i/20 tăng dần và kết thúc ở 20/20, và `unassessedCount` bằng số nước `unassessed` trong kết quả.
 40. **[Unit]** **GIVEN** các loại `hanging-piece`, `missed-capture`, `missed-mate-in-1`, **WHEN** lấy dữ liệu tô sáng, **THEN** nhận lần lượt: ô đi và ô đến của `r`; ô đi và ô đến của `b`; ô đi và ô đến của mọi nước chiếu hết bị bỏ lỡ; `unclassified` không có dữ liệu tô sáng. **GIVEN** danh sách loại lỗi không bị ẩn, **THEN** mỗi loại có khóa i18n `mistake.<loại>.name` và `mistake.<loại>.description` (`[Build]` kiểm tra khóa tồn tại).
 41. **[Unit]** **GIVEN** Stockfish trả `invalid-fen` cho một yêu cầu, **WHEN** kiểm tra nước đó, **THEN** `verdict = unassessed` (trừ khi bỏ lỡ chiếu hết 1 nước) và hệ ghi log `invalid-fen`.
@@ -625,8 +634,8 @@ vị trí cụ thể nằm trong bộ test vị trí (AC 28), do tác giả so�
 | 3 | Ngân sách 50 ms cho phần luật và thời gian quét một ván trên máy tính bảng của CLB | Chủ dự án, đo trên máy thật | Trước khi khóa MVP |
 | 4 | k = 1 bỏ sót `missed-capture` khi nước bắt quân lời không phải nước tốt nhất; có cần k = 3 không | Kết quả bộ test | Sau khi có bộ test |
 | 5 | Thêm loại lỗi mới từ dữ liệu `unclassified` (bắt đôi, ghim, không thấy bị chiếu hết, đổi quân thiệt → `piece-value`) | GDD này, dựa trên Nhật ký lỗi | Vertical Slice |
-| 6 | Đấu với AI có cho lùi nước ở chế độ có thầy kèm không; bot có chờ kết quả kiểm tra rồi mới đi không | GDD Đấu với AI | Khi viết GDD đó |
+| 6 | ~~Đấu với AI có cho lùi nước ở chế độ có thầy kèm không; bot có chờ kết quả kiểm tra rồi mới đi không~~ **Đã trả lời 2026-12-08:** chỉ lùi nước qua "Thử lại"; bot chờ kết quả kiểm tra rồi mới đi (`ai-opponent.md` Core Rules 5, 7) | GDD Đấu với AI | Xong |
 | 7 | Kết quả phân tích chỉ giữ trong bộ nhớ hay lưu qua phiên | GDD Nhật ký lỗi, Lưu trên máy | **Đã trả lời:** không lưu kết quả đầy đủ; Nhật ký lỗi lưu bản tối giản (`mistake-log.md` quy tắc 8, `local-storage.md` quy tắc 13) |
 | 8 | Cửa sổ 2 nửa nước của F5 (`gain_b`) có thể ước lượng cao khi đối thủ đáp bằng chiếu rồi lấy lại quân; có cần đo hết chuỗi bắt quân trong PV (đến nước yên đầu tiên) không | Kết quả bộ test (vị trí mồi, AC 28) | Sau khi có bộ test |
 | 9 | Đường dẫn và định dạng file dữ liệu (bảng loại lỗi → chủ đề và bốn hằng số) | Kiến trúc (ADR hoặc `/create-architecture`) | Trước khi code hệ này |
-| 10 | Chữ ký cuối cùng của `beginTurn`, `submitMove`, `endGame`, `takeBack` và `scanGame` (Core Rules 10, 12) | GDD Đấu với AI | Khi viết GDD đó |
+| 10 | Chữ ký cuối cùng của `beginTurn`, `submitMove`, `endGame`, `takeBack`, `scanGame` và `cancelScan` (Core Rules 10, 12). Ngữ nghĩa và các lý do `endGame` đã khớp ai-opponent.md (OQ 5, 13); còn lại là kiểu dữ liệu cụ thể | Kiến trúc, cùng GDD Đấu với AI | Trước khi code hệ này |

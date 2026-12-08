@@ -320,6 +320,8 @@ thành thạo. Bản thân bài chỉ có trạng thái nội dung:
 | Bàn cờ tương tác | ra | Từ vựng vai trò chú thích (`threat`, `safe`, `idea`); bàn không đọc dữ liệu bài học | Bàn cờ (`interactive-board.md`) |
 | Kiểm tra thành thạo | ra | Thứ tự bài, `checkExercises`, `version`, `status`, `replacedBy`, `CHECK_MIN` (`mastery-check.md`) | Giáo trình |
 | Phân tích sau ván | ra | Tra cứu chủ đề → bài (quy tắc 5) | Giáo trình |
+| Nhật ký lỗi (`mistake-log.md`) | ra | Tra bài dạy chủ đề `T` ở bậc nhỏ nhất (quy tắc 5) làm mốc học | Giáo trình |
+| Màn hình chính (`home-navigation.md`) | ra | Lộ trình: bậc, bài `published`, thứ tự, tên bài | Giáo trình |
 | Bản đồ thành thạo *(VS)* | ra | Danh mục chủ đề, các bậc | Giáo trình |
 | Kho bài tập *(Alpha)* | vào | Bài tập nhập từ kho, gắn mã chủ đề, cùng định dạng | Giáo trình |
 | Công cụ soạn bài *(VS)* | vào | Ghi file đúng định dạng này | Giáo trình |
@@ -539,6 +541,8 @@ khó cần ~16 nước.
 | Trình chạy bài học | Cứng | Bài, intro, bài tập, cách chấm theo 4 dạng | MVP |
 | Kiểm tra thành thạo & mở khóa | Cứng | Thứ tự bài, `checkExercises`, `version`, `status`, `replacedBy`, `CHECK_MIN` (`mastery-check.md`) | MVP |
 | Phân tích sau ván | Cứng | Tra cứu chủ đề → bài (quy tắc 5), cờ `aboveLevel`. Trạng thái khóa lấy riêng từ Kiểm tra thành thạo | MVP |
+| Nhật ký lỗi & đo kiểm chứng | Cứng | Tra bài dạy chủ đề `T` ở bậc nhỏ nhất (quy tắc 5) làm mốc học; thiếu thì vẫn ghi ván nhưng không đo được (`mistake-log.md` quy tắc 5; cross-review 2026-12-08, C-09) | MVP |
+| Màn hình chính & điều hướng | Cứng | Lộ trình (bậc, bài `published`, thứ tự, khóa tên bài) để dựng danh sách bài (`home-navigation.md`; cross-review 2026-12-08, C-09) | MVP |
 | Bản đồ thành thạo | Cứng | Danh mục chủ đề, các bậc | VS |
 | Công cụ soạn bài | Cứng | Ghi file đúng định dạng, qua kiểm tra lúc build | VS |
 | Bàn cờ tương tác | Mềm | Từ vựng vai trò chú thích (`threat`, `safe`, `idea`) để chọn màu và hình dạng; bàn không đọc dữ liệu bài học (`interactive-board.md`) | MVP |

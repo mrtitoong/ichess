@@ -1,10 +1,10 @@
 # Kiểm tra thành thạo & mở khóa (Mastery Check)
 
-> **Status**: Designed (pending review)
+> **Status**: Approved (review 2026-12-08, lần 2)
 > **Creative Director Review (CD-GDD-ALIGN)**: skipped — Lean mode
 > **Author**: mrtitoong + Claude
-> **Last Updated**: 2026-12-07
-> **Last Verified**: 2026-12-07
+> **Last Updated**: 2026-12-08
+> **Last Verified**: 2026-12-08
 > **Implements Pillar**: 3 — Lộ trình là xương sống
 
 ## Summary
@@ -76,8 +76,9 @@ không phải "mình đã gom đủ điểm".
      `checkReady` giữ nguyên.
 
    Hệ phát `check-graded` mang `lessonId`, `verdict`, số câu đúng, số câu chấm được,
-   `requiredCorrect` (Formulas 2) và `unlockedLessonId` (bài vừa mở lần đầu, hoặc
-   rỗng). Người học không được phép kiểm tra thì sự kiện bị bỏ qua và ghi log.
+   `requiredCorrect` (Formulas 2) và `unlockedLessonId`: bài đứng ngay sau `X` trong lộ
+   trình nếu nó `locked` trước lần chấm này và `open` sau đó; rỗng nếu không có (đã mở
+   sẵn, ví dụ nó đã đạt, hoặc `X` là bài cuối, hoặc kết quả không phải `pass`). Người học không được phép kiểm tra thì sự kiện bị bỏ qua và ghi log.
 6. **`abandoned`.** Bỏ qua hoàn toàn. Phiên bỏ dở không phải một lần luyện tập hay một
    lần kiểm tra (`lesson-runner.md` Edge Cases). `version` trong các sự kiện không ảnh
    hưởng việc chấm hay giữ đạt (Giáo trình OQ 1: bài bị sửa vẫn giữ đạt).
@@ -95,13 +96,22 @@ không phải "mình đã gom đủ điểm".
 10. **Bài kế tiếp** `nextLesson()`: bài đầu tiên trong lộ trình đang mở mà chưa đạt;
     rỗng nếu đã đạt hết. Màn hình chính dùng cho "Học tiếp".
 11. **Mốc đã học** `learnedTimestamps(X)`: `firstPracticedAt` và `passedAt` của bài hiệu
-    lực (tính cả bài `retired` thay thế). Nhật ký lỗi quyết mốc nào nghĩa là "đã học".
+    lực (tính cả bài `retired` thay thế). Mỗi mốc lấy thời điểm **sớm hơn** giữa bản ghi
+    của `X` và của các bài `retired` lần theo `replacedBy` tới `X`, bỏ qua mốc rỗng. Đây là
+    phép **suy ra lúc đọc**, không ghi vào kho (quy tắc 2, 3). Nhật ký lỗi quyết mốc nào
+    nghĩa là "đã học".
 
 **Lưu trữ**
 
-12. Mỗi khi bản ghi đổi, hệ ghi nó qua Lưu dữ liệu trên máy; khi khởi động thì đọc toàn
-    bộ bản ghi. *Hợp đồng tạm:* không gian tên `mastery`, khóa theo `lessonId`. Hệ không
-    biết định dạng hay vị trí lưu.
+12. **Lưu trữ** (hợp đồng theo `local-storage.md` quy tắc 3, 6).
+    - Mỗi khi bản ghi đổi, hệ gọi `put('mastery', lessonId, bản ghi)`; khi khởi động gọi
+      `loadAll('mastery')` một lần.
+    - Hệ khai báo phiên bản lược đồ của không gian tên `mastery` là **1** (phiên bản đầu
+      tiên, chưa có bước nâng cấp). Thêm hay đổi trường sau này thì tăng phiên bản và viết
+      bước `upgrade(từ v, data) → data`.
+    - Hệ không biết định dạng hay vị trí lưu.
+    - Không gian tên `read-only` (bản ghi từ bản ứng dụng mới hơn, `local-storage.md` quy
+      tắc 6) hoặc `put` trả `failed`: xem Edge Cases, Lưu trữ.
 
 ### States and Transitions
 
@@ -123,18 +133,17 @@ Trạng thái theo từng bài, luôn suy ra từ bản ghi và lộ trình (quy
 | Trình chạy bài học | ra | `check-graded` (`verdict`, đúng / chấm được, `requiredCorrect`, `unlockedLessonId`) cho màn tổng kết `check` | Hệ này |
 | Lưu dữ liệu trên máy (`local-storage.md`) | ra và vào | `loadAll('mastery')`, `put` theo `lessonId`, khai báo phiên bản lược đồ và bước nâng cấp | Lưu trên máy |
 | Màn hình chính (`home-navigation.md`) | ra | `canPractice`, `canTakeCheck`, `getLessonState`, `nextLesson` | Hệ này |
-| Phân tích sau ván *(chưa có GDD)* | ra | `getLessonState` (bài khóa: chỉ hiện tên), `L` | Hệ này |
+| Phân tích sau ván (`post-game-analysis.md`) | ra | `getLessonState` (bài khóa: chỉ hiện tên), `L` | Hệ này |
 | Giáo trình (tra cứu lỗi → bài) | ra | `L` (hệ gọi tra cứu truyền vào) | Hệ này |
-| Nhật ký lỗi *(chưa có GDD)* | ra | `learnedTimestamps` | Hệ này |
+| Nhật ký lỗi (`mistake-log.md`) | ra | `learnedTimestamps` | Hệ này |
+| Âm thanh phản hồi (`feedback-audio.md`) | ra | `check-graded` (`verdict`) | Hệ này |
 | Bản đồ thành thạo *(VS)*, Ôn tập *(VS)*, Bài xếp lớp *(FV)* | ra | Trạng thái bài; Bài xếp lớp có thể cần ghi đạt (GDD đó quyết) | Hệ này |
 
 **→ becomes an ADR:** định dạng bản ghi và cách lưu, thuộc ADR của Lưu trên máy.
 
-*Tạm (provisional): chuỗi `replacedBy` phụ thuộc Giáo trình OQ 12; so sánh bậc cho `L`
-phụ thuộc Giáo trình OQ 13; màn tổng kết `check` của Trình chạy cần nhận `check-graded`
-(đồng bộ ở Phase 5, đóng Trình chạy OQ 4). `game-designer`, `systems-designer`,
-`economy-designer` không được tham vấn — Lean mode. Xem lại thủ công trước khi vào
-production.*
+*Tạm (provisional): chuỗi `replacedBy` phụ thuộc Giáo trình OQ 12 (còn mở); so sánh bậc
+cho `L` phụ thuộc Giáo trình OQ 13 (còn mở). Giáo trình OQ 1 đã đóng (giữ đạt khi `version` tăng). `game-designer`, `systems-designer`, `economy-designer`
+không được tham vấn — Lean mode. Xem lại thủ công trước khi vào production.*
 
 ## Formulas
 
@@ -151,7 +160,7 @@ The `check_verdict` formula is defined as:
 | wrong | int | 0–5 | calculated | Số kết quả `wrong` |
 | gradable | int | 0–5 | calculated | `correct + wrong`; câu `unavailable` không tính (lỗi kỹ thuật không phải lỗi người học) |
 | CHECK_MIN | int | 3 | registry `check_exercises_min` (Giáo trình Formulas 3) | Số câu chấm được tối thiểu để ra kết quả. Dùng lại hằng số của Giáo trình, không thêm knob |
-| pass_pct | int | 51–100, mặc định 80 | data file | Ngưỡng đạt theo phần trăm; so sánh bằng số nguyên để tránh lỗi làm tròn số thực |
+| pass_pct | int | 51–100, mặc định 80 | registry `pass_pct` (một giá trị **toàn cục** cho cả giáo trình, không theo từng bài) | Ngưỡng đạt theo phần trăm; so sánh bằng số nguyên để tránh lỗi làm tròn số thực |
 
 **Output Range:** `pass` / `fail` / `ungraded`. `gradable = 0` rơi vào nhánh
 `ungraded` trước, nên không có phép chia. `pass_pct` ngoài 51–100 → build thất bại
@@ -181,7 +190,7 @@ The `required_correct` formula is defined as:
 **Variables:**
 | Variable | Type | Range | Source | Description |
 |----------|------|-------|--------|-------------|
-| pass_pct | int | 51–100 | data file | Như Formulas 1 |
+| pass_pct | int | 51–100 | registry `pass_pct` | Như Formulas 1 |
 | gradable | int | 3–5 | calculated | Như Formulas 1; chỉ tính khi kết quả không phải `ungraded` |
 
 **Output Range:** 2–5. Là số câu đúng nhỏ nhất thỏa `correct × 100 ≥ pass_pct ×
@@ -218,9 +227,10 @@ div 100 = 4; 5 → (400 + 99) div 100 = 4.
   lại; người học có thể bỏ qua `X`.
 - **If thứ tự đổi khiến bài chưa đạt đứng trước bài đã đạt**: bài đã đạt vẫn mở (quy tắc
   3, "chính nó đã đạt"). Không khóa lại.
-- **If bài đã đạt bị `retired`**: `passedAt` và `firstPracticedAt` chuyển sang bài
-  `replacedBy` (lấy thời điểm sớm hơn nếu cả hai có). `checkReady` **không** chuyển: bài
-  mới có nội dung khác, người học chưa đạt phải luyện bài mới trước khi thi.
+- **If bài đã đạt bị `retired`**: `passedAt` và `firstPracticedAt` của nó được tính cho bài
+  `replacedBy` (lấy thời điểm sớm hơn nếu cả hai có) bằng phép **suy ra lúc đọc**: không ghi
+  gì vào kho, bản ghi của bài `retired` giữ nguyên. `checkReady` **không** được tính sang:
+  bài mới có nội dung khác, người học chưa đạt phải luyện bài mới trước khi thi.
 - **If chuỗi `replacedBy` có vòng hoặc dừng ở bài không `published`**: không chuyển gì;
   bản ghi cũ giữ nguyên trong kho; ghi log lỗi. Hệ dừng lần theo sau tối đa (số bài
   trong giáo trình) bước.
@@ -241,6 +251,11 @@ div 100 = 4; 5 → (400 + 99) div 100 = 4.
   bộ nhớ đến hết phiên; tiến độ mất khi tải lại trang. Phát hiện và cảnh báo người học
   thuộc Lưu trên máy (`local-storage.md` quy tắc 10: dòng báo nhẹ ở Màn hình chính).
 - **If ghi thất bại giữa phiên**: giữ trong bộ nhớ, thử ghi lại ở lần đổi kế tiếp.
+- **If không gian tên `mastery` là `read-only`** (`loadAll` trả `newer-version`, không có
+  bản ghi nào; người dùng quay về bản ứng dụng cũ): hệ chạy trong bộ nhớ như lúc kho không
+  dùng được, tiến độ cũ không hiện (mọi bài trừ bài đầu là `locked`). Hệ **không** gọi `put`
+  (sẽ luôn `failed(read-only)`) và không thử lại; dòng báo thuộc Màn hình chính
+  (`local-storage.md` quy tắc 10).
 - **If bản ghi đọc lên thiếu trường hoặc sai kiểu**: trường thời điểm coi là rỗng,
   `checkReady` coi là false; không ném lỗi, ghi log.
 - **If đồng hồ máy sai hoặc lùi giờ**: ghi nguyên thời điểm đồng hồ trả về.
@@ -279,6 +294,7 @@ Hệ không cần i18n: không có chuỗi nào; chữ kết quả thuộc màn 
 | Màn hình chính & điều hướng | **Cứng** | `canPractice`, `canTakeCheck`, `getLessonState`, `nextLesson` | MVP |
 | Trình chạy bài học | **Mềm** | `check-graded` để màn tổng kết `check` hiện đạt / chưa đạt. Thiếu thì chỉ hiện số câu đúng | MVP |
 | Phân tích sau ván | **Cứng** | `getLessonState` (bài khóa chỉ hiện tên, Giáo trình Core Rule 5), `L` cho tra cứu lỗi → bài | MVP |
+| Âm thanh phản hồi | **Mềm** | `check-graded` (`verdict`) cho tiếng `feedback.complete` khi `pass` (`feedback-audio.md` quy tắc 5–6) | MVP |
 | Nhật ký lỗi & đo kiểm chứng | **Cứng** | `learnedTimestamps` để chia ván trước / sau khi học bài | MVP |
 | Bản đồ thành thạo | **Cứng** | `getLessonState` theo chủ đề và bậc | VS |
 | Ôn tập ngắt quãng | **Cứng** | Bài đã đạt và `passedAt` (lịch ôn do GDD đó quyết) | VS |
@@ -291,15 +307,10 @@ Hệ không cần i18n: không có chuỗi nào; chữ kết quả thuộc màn 
 - Giáo trình (tra cứu lỗi → bài) không gọi hệ này; hệ gọi tra cứu (Phân tích sau ván)
   lấy `L` ở đây rồi truyền vào.
 
-**Đồng bộ hai chiều** (việc cho Phase 5):
-
-- `systems-index.md`: #10 Phân tích sau ván và #14 Màn hình chính thêm "Kiểm tra thành
-  thạo" vào Depends On; #8 cập nhật trạng thái.
-- `lesson-runner.md`: dòng Kiểm tra thành thạo bỏ "*(chưa có GDD)*", thêm hướng vào
-  `check-graded` cho màn tổng kết; đóng OQ 4.
-- `curriculum.md`: OQ 1 đã giải quyết (giữ đạt khi `version` tăng; đạt chuyển theo
-  `replacedBy`); OQ 12 ghi chú hệ này lần theo chuỗi và chặn vòng; OQ 10 giữ cho Phân
-  tích sau ván.
+**Đồng bộ hai chiều:** đã ghi hệ này ở `systems-index.md` (#10, #14), `lesson-runner.md`
+(`check-graded`, OQ 4 đã đóng), `curriculum.md` (OQ 1, 12), `local-storage.md`,
+`home-navigation.md`, `post-game-analysis.md`, `mistake-log.md` và `feedback-audio.md`
+(kiểm tra ở review 2026-12-08).
 
 ## Visual/Audio Requirements
 
@@ -322,7 +333,8 @@ Chưa có art bible; giọng điệu lấy từ concept và anti-pillar.
 - Cảm giác đích: "mình đã hiểu bài này", không phải máy đánh bạc.
 - Chấm là đồng bộ: `check-graded` phát ngay khi xử lý `check-complete`, không có hoạt
   ảnh chờ hay "đang chấm…". Sau câu cuối, người học thấy kết quả ở màn tổng kết mà không
-  có độ trễ do hệ này gây ra.
+  có độ trễ do hệ này gây ra. Vì vậy màn tổng kết `check` của Trình chạy hiện kết quả ngay,
+  không chờ verdict (đóng `lesson-runner.md` OQ 11).
 - Không đếm ngược, không hẹn giờ thi lại, không giới hạn số lần.
 
 ## UI Requirements
@@ -330,15 +342,19 @@ Chưa có art bible; giọng điệu lấy từ concept và anti-pillar.
 Hệ không có màn hình riêng; nó cung cấp dữ liệu cho màn hình của hệ khác.
 
 1. **Màn tổng kết `check`** (trạng thái `complete` của Trình chạy bài học), theo
-   `check-graded`:
-   - **`pass`:** "Đạt — đúng {correct}/{gradable}", tên bài vừa mở (nếu có
-     `unlockedLessonId`), nút **Học bài tiếp** (không có khi đã đạt hết lộ trình).
+   `check-graded`. `check-graded` phát đồng bộ ngay khi xử lý `check-complete` (Game Feel),
+   nên màn không phải chờ verdict. **Màn chỉ có thông điệp kết quả và nút rời đi** (do
+   Trình chạy sở hữu, `lesson-runner.md` UI Requirements). Bước kế tiếp do Màn hình chính
+   quyết sau khi rời đi: nút chính theo `home-navigation.md` quy tắc 4 (ngay sau phiên bài
+   học là "Thử một ván có thầy kèm") và danh sách bài cho học bài mới, luyện lại hoặc thi lại.
+   - **`pass`:** "Đạt — đúng {correct}/{gradable}" và tên bài vừa mở (nếu có
+     `unlockedLessonId`).
    - **`fail`:** "Đúng {correct}/{gradable} — cần {requiredCorrect}/{gradable}. Luyện lại
-     rồi thử lại nhé", nút **Luyện lại** (mở phiên `practice`). Không liệt kê câu sai, vì
-     bộ câu cố định sẽ lộ đáp án.
+     rồi thử lại nhé". Không liệt kê câu sai, vì bộ câu cố định sẽ lộ đáp án.
    - **`fail` trên bài đã đạt:** như trên, kèm "Bài này vẫn được tính là đã đạt".
-   - **`ungraded`:** "Chưa chấm được lần này vì một số câu không chạy được", nút **Làm
-     lại bài kiểm tra** (không cần luyện lại). Không hiện chữ kỹ thuật.
+   - **`ungraded`:** "Chưa chấm được lần này vì một số câu không chạy được". Không hiện chữ
+     kỹ thuật. `checkReady` giữ nguyên nên bài vẫn `check-ready` và danh sách bài của Màn hình chính vẫn có
+     nút **Làm bài kiểm tra**.
 2. **Danh sách bài** (Màn hình chính): mỗi bài hiện một trong `locked` / `open` /
    `check-ready` / `passed` bằng biểu tượng kèm chữ. Nút **Làm bài kiểm tra** chỉ có khi
    `canTakeCheck` là true. Bố cục do Màn hình chính quyết.
@@ -354,6 +370,11 @@ Hệ không có màn hình riêng; nó cung cấp dữ liệu cho màn hình c�
 |---|---|---|
 | `curriculum.md` | Cấu trúc bậc / bài (Core Rules 1–2): `order`, `level`, `status`, `replacedBy`, `checkExercises` tách riêng; tra cứu lỗi → bài cần `L` và trạng thái khóa (Core Rule 5); `CHECK_MIN` (Formulas 3); OQ 1, 10, 12, 13 | Core Rules 1, 3, 9; Formulas 1; Edge Cases |
 | `lesson-runner.md` | Sự kiện kết thúc phiên và kết quả thô (Core Rules 10–11); không kiểm tra mở khóa (Core Rule 1); màn tổng kết và nút **Làm bài kiểm tra** (Core Rule 12); phiên `check` bỏ dở không tính (Edge Cases); OQ 4 | Core Rules 4–7; UI Requirements; AC 26 |
+| `local-storage.md` | Core Rules 3, 6, 10 (không gian tên `mastery`, phiên bản lược đồ, `read-only`, cảnh báo ở Màn hình chính) | Core Rule 12; Edge Cases, Lưu trữ |
+| `home-navigation.md` | Quy tắc 4 (nút chính sau bài học); hỏi `canPractice` / `canTakeCheck` / `getLessonState` / `nextLesson` trước khi mở phiên | Core Rules 7–10; UI Requirements |
+| `post-game-analysis.md` | Core Rule 6 (`getLessonState`, `L`; bài khóa chỉ hiện tên) | Core Rules 8–9 |
+| `mistake-log.md` | Core Rule 11 (`learnedTimestamps`) | Core Rule 11 |
+| `feedback-audio.md` | Quy tắc 5–6 (`check-graded` `pass` → `feedback.complete`) | Visual/Audio; Open Questions 5 |
 | `consequence-replay.md` | Giọng điệu không phạt (không tiếng thất bại, không "SAI") | Visual/Audio |
 | `game-concept.md` | Pillar 3; Flow State ("ngưỡng là tuning knob", "thất bại là để học, không mất gì"); Retention Hooks ("bài tiếp theo bị khóa đến khi thành thạo"); anti-pillar (điểm số, chuỗi ngày); Tiêu chí kiểm chứng MVP; Visual Identity Anchor | Overview; Formulas 1; Visual/Audio; Core Rule 11 |
 
@@ -410,15 +431,17 @@ lưu giả ghi lại mọi lần đọc / ghi. `pass_pct = 80` trừ khi ghi kh�
 24. **[Unit]** **GIVEN** kho ném lỗi khi ghi, **WHEN** `A1` đạt, **THEN** trong phiên `A1` = `passed`, `A2` = `open`; **WHEN** lần đổi kế tiếp và kho đã ghi được, **THEN** kho có bản ghi của cả `A1` lẫn lần đổi mới.
 25. **[Unit]** **GIVEN** sự kiện mang `lessonId` = `Ad` (`draft`) hoặc id không tồn tại, **THEN** bỏ qua, log có 1 dòng.
 
+26b. **[Unit]** **GIVEN** `loadAll('mastery')` trả `newer-version` (không gian tên `read-only`), **THEN** `A1` = `open`, `A2` = `locked`, `B1` = `locked`; **WHEN** `A1` đạt trong phiên, **THEN** trong phiên `A1` = `passed` và `A2` = `open`, kho giả nhận 0 lần `put` và không có lần thử lại; log có 1 dòng.
+
 **Liên hệ**
 
-26. **[Integration]** **GIVEN** Trình chạy bài học thật chạy bài fixture `A1`, **WHEN** người học luyện xong (bỏ qua mọi bài tập) rồi làm kiểm tra đúng cả 3 câu, **THEN** hệ này nhận `practice-complete` rồi `check-complete`, phát `check-graded` với `pass`, và `A2` = `open`.
+26. **[Integration]** **GIVEN** Trình chạy bài học thật chạy bài fixture `A1`, **WHEN** người học luyện (sai một lần rồi **Bỏ qua bài tập** ở mọi bài tập, bấm **Tiếp** ở bài cuối) rồi làm kiểm tra đúng cả 3 câu, **THEN** hệ này nhận `practice-complete` rồi `check-complete`, phát `check-graded` với `pass`, và `A2` = `open`.
 
 **Màn tổng kết** (ảnh chụp lưu ở `production/qa/evidence/`)
 
-27. **[UI]** **GIVEN** `check-graded` = {`pass`, 3, 3, `unlockedLessonId` = `A2`}, **THEN** màn tổng kết hiện "Đạt — đúng 3/3", tên bài `A2` và nút **Học bài tiếp**; không có pháo giấy hay điểm.
-28. **[UI]** **GIVEN** `check-graded` = {`fail`, 3, 4, `requiredCorrect` = 4}, **THEN** màn hiện "Đúng 3/4 — cần 4/4" và nút **Luyện lại**; không có chữ "TRƯỢT", không màu đỏ, không liệt kê câu sai.
-29. **[UI]** **GIVEN** `check-graded` = `ungraded`, **THEN** màn hiện "Chưa chấm được…" và nút **Làm lại bài kiểm tra**, không có chữ kỹ thuật; bấm nút thì mở phiên `check` mà không phải luyện lại.
+27. **[UI]** **GIVEN** `check-graded` = {`pass`, 3, 3, `unlockedLessonId` = `A2`}, **THEN** màn tổng kết hiện "Đạt — đúng 3/3" và tên bài `A2`; chỉ có nút rời đi; không có pháo giấy hay điểm.
+28. **[UI]** **GIVEN** `check-graded` = {`fail`, 3, 4, `requiredCorrect` = 4}, **THEN** màn hiện "Đúng 3/4 — cần 4/4"; không có chữ "TRƯỢT", không màu đỏ, không liệt kê câu sai, chỉ có nút rời đi.
+29. **[UI]** **GIVEN** `check-graded` = `ungraded`, **THEN** màn hiện "Chưa chấm được…" không có chữ kỹ thuật, chỉ có nút rời đi. **[Unit]** Sau đó `canTakeCheck(A1)` vẫn true và `getLessonState(A1)` vẫn `check-ready` (người học thi lại ngay không cần luyện lại).
 30. **[Unit]** **GIVEN** `pass_pct = 80`, **THEN** `requiredCorrect`: `gradable` 3 → 3, 4 → 4, 5 → 4.
 
 > `qa-lead` lens applied: Core Rules 1–12 và `check_verdict` đều có AC, công thức test
@@ -437,3 +460,4 @@ lưu giả ghi lại mọi lần đọc / ghi. `pass_pct = 80` trừ khi ghi kh�
 | 6 | Ôn tập ngắt quãng có làm bài đã đạt "phai" đi không (hiện đạt là vĩnh viễn) | GDD Ôn tập | Vertical Slice |
 | 7 | Chuỗi `replacedBy` (Giáo trình OQ 12) và kiểu của `level` (Giáo trình OQ 13) ảnh hưởng quy tắc 3 và 9 | Giáo trình | Trước khi viết ADR định dạng file |
 | 8 | Định dạng bản ghi và cách lưu (không gian tên `mastery`) | ADR của Lưu trên máy | Trước khi code hệ này. *Một phần đã trả lời:* hợp đồng (phong bì, phiên bản, nâng cấp) chốt ở `local-storage.md`; cơ chế cụ thể → `local-storage.md` OQ 4 |
+| 9 | Có cần nút **Học bài tiếp** / **Luyện lại** / **Làm lại bài kiểm tra** ngay trên màn tổng kết `check` để vòng ngắn mượt hơn (hiện người học rời đi rồi chọn ở Màn hình chính: nút chính ngay sau bài học là ván có thầy kèm, còn học bài mới / luyện lại / thi lại nằm ở danh sách bài; quyết định review 2026-12-08)? | `/ux-design` + chơi thử MVP | Pre-Production |

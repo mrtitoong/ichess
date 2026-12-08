@@ -317,6 +317,15 @@ constants:
     unit: exercises per lesson
     added: 2026-11-30
     revised: ""
+  - name: pass_pct
+    status: active
+    source: design/gdd/mastery-check.md
+    referenced_by:
+      - design/gdd/mastery-check.md  # global pass threshold, integer compare; valid 51-100
+    value: 80
+    unit: percent of gradable check answers
+    added: 2026-12-08
+    revised: ""
   - name: practice_exercises_min
     status: active
     source: design/gdd/curriculum.md

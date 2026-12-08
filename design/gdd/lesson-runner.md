@@ -1,9 +1,9 @@
 # Trình chạy bài học (Lesson Runner)
 
-> **Status**: In Design
+> **Status**: Approved (review 2026-12-08, lần 2)
 > **Author**: mrtitoong + Claude
-> **Last Updated**: 2026-12-04
-> **Last Verified**: 2026-12-04
+> **Last Updated**: 2026-12-08
+> **Last Verified**: 2026-12-08
 > **Implements Pillar**: 1 — Hậu quả dạy tốt hơn lời nói; 3 — Lộ trình là xương sống; 4 — Thói quen tư duy có tên
 
 ## Summary
@@ -62,8 +62,9 @@ Pillar 4 (gợi ý nhắc thói quen, không đưa đáp án).
      bàn hiện vị trí đầu của bài tập đầu tiên, không chú thích.
    - Người học bấm **Tiếp** / **Lùi** để qua từng bước. **Bỏ qua giới thiệu** luôn có,
      vì hệ không biết người học đã xem intro chưa: đó là dữ liệu tiến độ.
-   - `orientation` của cả phiên là bên đi trước ở FEN của bài tập đầu tiên. Bên đi
-     trước luôn là người học (Giáo trình, Edge Cases).
+   - `orientation` của phần giới thiệu là bên đi trước ở FEN của bài tập đầu tiên. Từ
+     bài tập 1 trở đi, `orientation` theo **từng bài tập** (quy tắc 4). Bên đi trước luôn
+     là người học (Giáo trình, Edge Cases).
 
 **Một bài tập**
 
@@ -76,13 +77,20 @@ Pillar 4 (gợi ý nhắc thói quen, không đưa đáp án).
      chế độ `select` thay cho `play`.
    - `movableSide` là bên của người học, và `showLegalMoves` bật ở cả hai `mode`: chấm
      ô hợp lệ là luật cờ, không phải gợi ý.
+   - `orientation` của bàn là bên đi trước ở FEN của **bài tập đó**, nên bài tập 1 Trắng
+     đi trước rồi bài tập 4 Đen đi trước thì người học luôn ở phía dưới bàn. Giáo trình
+     không buộc cả bài cùng một bên (chỉ buộc người học đi trước ở từng bài tập). Bàn đổi
+     hướng giữa hai bài tập bằng một phiên bàn mới cho mỗi bài tập (`interactive-board.md`
+     Core Rule 1; Open Questions 10). Dựng lại bài tập hay vị
+     trí của lượt (quy tắc 7) giữ nguyên hướng của bài tập đó.
    - Hệ hiện khóa đề bài. Gợi ý thói quen **ẩn** lúc đầu.
 5. **Chấm theo dạng.** Hệ cài đúng luật chấm của Giáo trình (Core Rules 7–8, Formulas
    2 và 4); hệ không thêm luật nào.
    - **`find-move`**: hệ giữ `turn` và `path`, tức các nước được chấp nhận đã đi. Nhận
      `move-played` thì xét theo thứ tự:
      1. Nước nằm trong danh sách chấp nhận của lượt (tại `path`): lượt đúng. Nếu đây là
-        lượt cuối và `goal` thỏa thì bài tập **đạt**. Nếu không, hệ gọi
+        lượt cuối thì `goal` luôn thỏa (build đã kiểm mọi đường đi chấp nhận, Giáo trình
+        Core Rules 10) và bài tập **đạt**. Nếu chưa phải lượt cuối, hệ gọi
         `applyExternalMove(nước đáp)` ngay; bàn tự xếp hàng sau hoạt ảnh của nước vừa
         đi. Sau đó hệ tăng `turn` và thêm nước vào `path`. Với `material-gain` ở lượt
         cuối, hệ chơi nước đáp xong mới xét `goal`.
@@ -114,8 +122,9 @@ Pillar 4 (gợi ý nhắc thói quen, không đưa đáp án).
        sách rỗng;
      - `habit_hint_keys` = `habitHints` của bài tập.
    - Khi phiên báo kết thúc, dù là `retry-requested`, `dismissed` hay `cancelled` do
-     chính hệ này hủy, hệ dựng lại vị trí của lượt và mở lại bàn ở `play`
-     (`setGame(game, instant)`). Ván được dựng lại từ `fen` bằng cách áp các nước chấp
+     chính hệ này hủy, hệ dựng lại vị trí của lượt, mở một **phiên bàn `play` mới**
+     (`orientation`, `movableSide`, `showLegalMoves` như quy tắc 4) rồi gọi
+     `setGame(game, instant)` (cross-review 2026-12-08, C-03). Ván được dựng lại từ `fen` bằng cách áp các nước chấp
      nhận theo `path` cùng các nước đáp, nên dấu nước vừa đi vẫn đúng. Người học đi
      lại lượt đó.
    - Nếu phiên kết thúc với `shown = false` (lý do `nothing-to-show` hoặc
@@ -148,8 +157,11 @@ Pillar 4 (gợi ý nhắc thói quen, không đưa đáp án).
     - `wrongTries` đếm một cho mỗi nước sai (`find-move`, mọi lượt) hoặc mỗi lần thất
       bại của các dạng khác.
 11. **Sự kiện kết thúc phiên**, đúng một sự kiện cho mỗi phiên:
-    - `practice-complete` / `check-complete`: mang `lessonId`, `version`, `mode` và
-      danh sách kết quả theo thứ tự bài tập. `version` giúp Kiểm tra thành thạo xử lý
+    - `practice-complete` / `check-complete`: phát **khi người học bấm Tiếp ở bài tập
+      cuối** (vào `complete`), không phải lúc bài tập cuối vừa có kết quả. Người học
+      đóng tab hoặc rời bài ở màn "Đúng" / "Chưa đúng" của bài cuối thì phiên là
+      `abandoned` và kết quả mất (quy tắc 6: người học quyết nhịp). Mang `lessonId`,
+      `version`, `mode` và danh sách kết quả theo thứ tự bài tập. `version` giúp Kiểm tra thành thạo xử lý
       bài bị sửa (Giáo trình OQ 1).
     - `abandoned`: người học rời bài, hệ gọi đóng phiên, hoặc một phiên mới thay phiên
       này. Mang các kết quả đã có. Kèm theo đó hệ hủy yêu cầu Stockfish đang chờ (cùng
@@ -172,7 +184,7 @@ Pillar 4 (gợi ý nhắc thói quen, không đưa đáp án).
 | `learner-turn` | Bàn ở `play` (hoặc `select`), chờ người học | `opponent-turn` sau nước đúng còn lượt hoặc nước của `play-to-goal`; `replay` khi `find-move` sai; `exercise-done` khi đạt, khi sai ở `check` (dạng khác `find-move`) hoặc khi **Bỏ qua bài tập**; ở lại `learner-turn` (dựng lại) khi sai ở `practice` (dạng khác `find-move`); `ended` (`abandoned`) |
 | `opponent-turn` | Nước đáp theo kịch bản đang trượt, hoặc đang chờ Stockfish; `movableSide = none` | `learner-turn` khi nước đáp đã áp; `exercise-done` khi nước đáp làm bài kết thúc (đo `material-gain`, hết ván, hết `maxMoves`) hoặc engine báo `unavailable`; `ended` (`abandoned`) |
 | `replay` | Phiên Xem hậu quả đang mở; bàn thuộc phiên đó | `learner-turn` (vị trí của lượt) khi phiên kết thúc ở `practice`; `exercise-done` (`wrong`) ở `check`; `ended` (`abandoned`, hủy phiên Xem hậu quả) |
-| `exercise-done` | Bài tập đã có kết quả; hiện "Đúng" / "Chưa đúng" / thông báo `unavailable` và nút **Tiếp** | `learner-turn` (bài tập kế); `complete` sau bài tập cuối; `ended` (`abandoned`) |
+| `exercise-done` | Bài tập đã có kết quả; hiện "Đúng" / "Chưa đúng" / thông báo `unavailable` và nút **Tiếp** | `learner-turn` (bài tập kế); `complete` khi bấm **Tiếp** ở bài tập cuối (phát `practice-complete` / `check-complete`); `ended` (`abandoned`) |
 | `complete` | Đã phát `practice-complete` / `check-complete`; màn tổng kết | `ended` khi rời đi hoặc khi bấm **Làm bài kiểm tra**: phiên này kết thúc, hệ gọi mở phiên `check` mới |
 | `ended` | Phiên đã đóng; đã phát đúng một sự kiện kết thúc | `idle` |
 
@@ -182,9 +194,10 @@ Pillar 4 (gợi ý nhắc thói quen, không đưa đáp án).
 |---|---|---|---|
 | Giáo trình | vào | Bài (`intro`, `exercises`, `checkExercises`, `version`), luật chấm theo 4 dạng, tra `refutations` theo (`turn`, `path`, `move`), `habitHints` và danh mục thói quen | Giáo trình |
 | Luật cờ | ra và vào | Tạo ván từ `fen` (chế độ hòa `auto` hoặc `free-move`); áp và kiểm tra nước; chiếu, chiếu hết, kết quả ván; dựng lại vị trí của lượt | Luật cờ |
-| Bàn cờ tương tác | ra và vào | Ra: `play` / `view` / `select` (mới), `setGame`, `applyExternalMove`, `showFrame` (intro), `movableSide`, `orientation`, tập ô đang chọn. Vào: `move-played`, `square-tapped` (mới) | Bàn cờ (cần thêm chế độ `select`, xem Dependencies) |
+| Bàn cờ tương tác | ra và vào | Ra: `play` / `view` / `select` (mới), `setGame`, `applyExternalMove`, `showFrame` (intro), `movableSide`, `orientation` (theo từng bài tập), tập ô đang chọn. Vào: `move-played`, `square-tapped` | Bàn cờ |
 | Xem hậu quả & tua lại | ra và vào | Ra: yêu cầu `exercise` (`fen`, `m`, `allowRetry`, `gameMode = none`, `author_line`, `habit_hint_keys`). Vào: `retry-requested`, `dismissed`, `cancelled` kèm `shown` | Xem hậu quả |
 | Tích hợp Stockfish | ra và vào | `play` theo tên mức, owner `lesson-runner`, kèm `moves`; hủy khi bỏ phiên. Vào: nước của bot hoặc `engine-unavailable` | Stockfish |
+| Âm thanh phản hồi (`feedback-audio.md`) | ra | `exercise-result` (mỗi lần vào `exercise-done`), `practice-complete` | Âm thanh phản hồi |
 | Kiểm tra thành thạo | ra | `practice-complete` / `check-complete` / `abandoned` kèm kết quả thô và `version` | Trình chạy bài học |
 | Kiểm tra thành thạo | vào | `check-graded` (`verdict`, đúng / chấm được, `requiredCorrect`, `unlockedLessonId`) để màn tổng kết `check` hiện đạt / chưa đạt (`mastery-check.md` Core Rule 5, UI Requirements) | Kiểm tra thành thạo |
 | Màn hình chính (`home-navigation.md`) | vào | Mở phiên (`lessonId`, `mode`); nhận sự kiện kết thúc để điều hướng | Trình chạy bài học |
@@ -193,10 +206,10 @@ Pillar 4 (gợi ý nhắc thói quen, không đưa đáp án).
 **→ becomes an ADR:** cách nạp dữ liệu bài học (gói sẵn hay theo bậc), thuộc ADR định
 dạng file của Giáo trình.
 
-*Tạm (provisional): chế độ `select` và sự kiện `square-tapped` của Bàn cờ chưa có; sẽ
-thêm vào `interactive-board.md` ở Phase 5 (Bàn cờ quay lại In Review). `game-designer`,
-`ux-designer`, `ui-programmer` không được tham vấn — Lean mode. Xem lại thủ công trước
-khi vào production.*
+*Chế độ `select`, `square-tapped` và `setSelection` đã có trong `interactive-board.md`
+(Core Rule 2, AC 47). Cách đổi `orientation` giữa hai bài tập đã chốt: mỗi bài tập một phiên
+bàn mới (Open Questions 10 đã trả lời). `game-designer`, `ux-designer`, `ui-programmer` không được tham vấn — Lean mode. Xem
+lại thủ công trước khi vào production.*
 
 ## Formulas
 
@@ -221,6 +234,11 @@ sẽ thành công thức và tuning knob ở đây.
 - **If FEN của một bước intro bị Luật cờ từ chối**: hiện chữ của bước, giữ vị trí trước
   đó và ghi log cho tác giả. Lý do: kiểm tra lúc build của Giáo trình chỉ ghi FEN của
   bài tập (xem Open Questions).
+
+**Bài tập**
+
+- **If hai bài tập liên tiếp có bên đi trước khác nhau** (bài 3 Trắng, bài 4 Đen): bàn đổi
+  `orientation` sang Đen khi dựng bài tập 4 (Core Rules 4); người học luôn ở phía dưới.
 
 **`find-move`**
 
@@ -284,8 +302,8 @@ sẽ thành công thức và tuning knob ở đây.
 |---|---|---|---|
 | Giáo trình & dữ liệu bài học | **Cứng** | Bài (`intro`, `exercises`, `checkExercises`, `version`, `status`), luật chấm 4 dạng và mục tiêu (Core Rules 7–8, Formulas 2, 4), tra `refutations` theo (`turn`, `path`, `move`), `habitHints` | `curriculum.md` |
 | Luật cờ | **Cứng** | Tạo ván từ `fen` (chế độ hòa `auto`, chế độ `free-move`), áp và kiểm tra nước, chiếu, chiếu hết, kết quả ván, hết nước hợp lệ | `chess-rules.md` |
-| Bàn cờ tương tác | **Cứng** | `play` (`setGame`, `applyExternalMove`, `move-played`, `movableSide`, `orientation`, `showLegalMoves`), `view` (`showFrame` cho intro), **`select` + `square-tapped` + dấu ô đang chọn (chưa có, thêm ở Phase 5)** | `interactive-board.md` |
-| Xem hậu quả & tua lại | **Cứng** (Pillar 1) | Phiên `exercise` cho `find-move` sai; sự kiện kết thúc kèm `shown`. Thiếu hoặc bị từ chối thì hệ chỉ hiện "Chưa đúng" (Edge Cases), nên bài vẫn chạy được | `consequence-replay.md` |
+| Bàn cờ tương tác | **Cứng** | `play` (`setGame`, `applyExternalMove`, `move-played`, `movableSide`, `orientation`, `showLegalMoves`), `view` (`showFrame` cho intro), `select` + `square-tapped` + `setSelection` (đã có); đổi `orientation` giữa hai bài tập bằng phiên bàn mới mỗi bài tập (Open Questions 10, đã trả lời) | `interactive-board.md` |
+| Xem hậu quả & tua lại | **Cứng** (Pillar 1; suy giảm được) | Phiên `exercise` cho `find-move` sai; sự kiện kết thúc kèm `shown`. Gọi là Cứng vì thiếu nó là mất Pillar 1, nhưng bài vẫn chạy: thiếu hoặc bị từ chối thì hệ chỉ hiện "Chưa đúng" (Edge Cases) | `consequence-replay.md` |
 | Tích hợp Stockfish | **Mềm** | `play` theo tên mức, owner `lesson-runner`, kèm `moves`; chỉ cho `play-to-goal`. Thiếu engine thì bài tập đó là `unavailable` (Core Rules 9) | `stockfish-integration.md` |
 | i18n | **Cứng** | Chữ của đề bài, intro, thói quen, phản hồi | `i18n.md` |
 | Kiểm tra thành thạo & mở khóa | **Mềm** | `check-graded` cho màn tổng kết `check`. Thiếu thì chỉ hiện kết quả từng bài tập | `mastery-check.md` |
@@ -296,24 +314,29 @@ sẽ thành công thức và tuning knob ở đây.
 |---|---|---|---|
 | Kiểm tra thành thạo & mở khóa | **Cứng** | `practice-complete` / `check-complete` / `abandoned` kèm kết quả thô và `version` (`mastery-check.md`) | MVP |
 | Màn hình chính & điều hướng | **Cứng** | Mở phiên (`lessonId`, `mode`), sự kiện kết thúc để điều hướng, nút **Làm bài kiểm tra** | MVP |
+| Âm thanh phản hồi | **Mềm** | `exercise-result` (mỗi lần vào `exercise-done`), `practice-complete` (`feedback-audio.md` quy tắc 5–6) | MVP |
 | Bài xếp lớp | **Cứng** | Chạy bài tập ở chế độ kiểm tra (cách dùng chính xác do GDD đó quyết) | Full Vision |
 
 **Không phụ thuộc trực tiếp:**
 
 - Phát hiện lỗi: bài tập dùng chấm của Giáo trình, không dùng Phát hiện lỗi.
-- Âm thanh phản hồi (`feedback-audio.md`): tiếng đi quân đến từ `move-landed` của Bàn cờ; tiếng làm đúng từ `exercise-result`, `practice-complete`.
+- Âm thanh phản hồi cho **tiếng đi quân**: đến từ `move-landed` của Bàn cờ, không qua hệ này (tiếng làm đúng thì có, xem bảng trên).
 - Lưu trên máy: hệ không lưu gì; Kiểm tra thành thạo lưu kết quả.
+- Phân tích sau ván: nút mở bài của nó gửi yêu cầu cho Màn hình chính (`home-navigation.md`
+  quy tắc 10), Màn hình chính mở phiên `practice` ở hệ này như mọi lần mở bài; hệ này không
+  nhận gì trực tiếp từ Phân tích sau ván (`post-game-analysis.md` OQ 7).
 
-**Đồng bộ hai chiều** (việc cho Phase 5):
+**Đồng bộ hai chiều:**
 
-- `interactive-board.md`: thêm chế độ `select`, `square-tapped` và dấu ô đang chọn;
-  cập nhật dòng Trình chạy bài học. Bàn cờ quay lại In Review.
-- `stockfish-integration.md`: chưa nhắc tới hệ này; thêm dòng `play` (owner
-  `lesson-runner`, kèm `moves`) ở Interactions và Dependencies.
-- `chess-rules.md`: OQ 4 (`free-move` hết nước) đã có câu trả lời ở Giáo trình và ở hệ
-  này; đánh dấu đã giải quyết.
-- `curriculum.md` và `consequence-replay.md`: đã ghi hệ này, chỉ cần bỏ chữ "*(chưa có
-  GDD)*".
+- `stockfish-integration.md`, `curriculum.md`, `consequence-replay.md`, `mastery-check.md`,
+  `home-navigation.md`, `feedback-audio.md`: đã ghi hệ này (kiểm tra ở review 2026-12-08).
+- `interactive-board.md`: chế độ `select` đã có. Cách đổi `orientation` giữa hai bài tập đã
+  chốt: mở một phiên bàn mới cho mỗi bài tập (`interactive-board.md` Core Rule 1, OQ 14;
+  cross-review 2026-12-08, C-12).
+- `feedback-audio.md`: giả định `practice-complete` đến trong khoảng W≈300ms sau
+  `exercise-result` của bài cuối không còn đúng, vì `practice-complete` chỉ phát sau khi
+  người học bấm **Tiếp** (Core Rules 11). Nhánh "thay `correct` bằng `complete`" thực tế
+  không bao giờ chạy ở `practice`; đã ghi ở `feedback-audio.md` quy tắc 5–6 và AC 7.
 
 ## Visual/Audio Requirements
 
@@ -424,7 +447,7 @@ refutation `line` [Y].
 
 1. **[Unit]** **GIVEN** `L1`, **WHEN** mở phiên `practice`, **THEN** trạng thái `intro`, bước 1 hiện qua `showFrame` với đúng FEN, `motion = instant`, không có `lastMove`; **WHEN** mở `check`, **THEN** trạng thái `learner-turn` ở `checkExercises[0]`, không gọi `showFrame` cho intro.
 2. **[Unit]** **GIVEN** `lessonId` của bài `draft`, `retired` hoặc không tồn tại, **WHEN** mở phiên, **THEN** trả lỗi `lesson-unavailable`, trạng thái vẫn `idle`, không phát sự kiện kết thúc nào.
-3. **[Unit]** **GIVEN** `L1` ở bước 1, **WHEN** bấm Tiếp, **THEN** bước 2 (không FEN) giữ nguyên vị trí của bước 1; **WHEN** bấm Bỏ qua giới thiệu ở bước 1, **THEN** vào `learner-turn` ở bài tập 1. **GIVEN** bài tập đầu tiên có FEN Đen đi trước, **THEN** `orientation = b` cho cả phiên.
+3. **[Unit]** **GIVEN** `L1` ở bước 1, **WHEN** bấm Tiếp, **THEN** bước 2 (không FEN) giữ nguyên vị trí của bước 1; **WHEN** bấm Bỏ qua giới thiệu ở bước 1, **THEN** vào `learner-turn` ở bài tập 1. **GIVEN** một bài có bài tập 1 Trắng đi trước và bài tập 2 Đen đi trước, **THEN** `orientation = w` ở bài tập 1 và `orientation = b` ở bài tập 2; **GIVEN** bài tập 1 Đen đi trước, **THEN** `orientation = b` từ bài tập 1 và ở các bước intro.
 4. **[Unit]** **GIVEN** bài tập `free-move`, `select-square`, `find-move`, **WHEN** dựng từng bài, **THEN** ván `free-move` tạo ở chế độ `free-move`, hai bài còn lại ở chế độ hòa `auto`; bàn nhận `setGame(…, instant)` (với `select-square`: chế độ `select`); `movableSide` = bên đi trước; `showLegalMoves` bật ở cả `practice` lẫn `check`; gợi ý thói quen chưa hiện.
 
 **Chấm**
@@ -451,7 +474,7 @@ refutation `line` [Y].
 **Engine, kết quả, sự kiện**
 
 17. **[Unit]** **GIVEN** `play-to-goal` và Stockfish giả trả `engine-unavailable` lúc dựng, **hoặc** ở nước 2, **hoặc** trả `unknown-level`, **THEN** kết quả `unavailable`, hiện Tiếp, bài tập kế vẫn chạy; trường hợp `unknown-level` ghi đúng 1 dòng log lỗi.
-18. **[Unit]** **GIVEN** `L1` ở `practice`, **WHEN** làm xong 5 bài tập, **THEN** phát đúng 1 `practice-complete` mang `lessonId`, `version`, `mode = practice` và 5 kết quả theo thứ tự; trạng thái `complete`, hiện Làm bài kiểm tra. **WHEN** bấm Làm bài kiểm tra, **THEN** phiên kết thúc và hệ gọi nhận yêu cầu mở `check`; hệ này không tự vào bài tập kiểm tra nào.
+18. **[Unit]** **GIVEN** `L1` ở `practice`, **WHEN** làm 5 bài tập rồi bấm **Tiếp** ở bài cuối, **THEN** phát đúng 1 `practice-complete` mang `lessonId`, `version`, `mode = practice` và 5 kết quả theo thứ tự; trạng thái `complete`, hiện Làm bài kiểm tra. **WHEN** bấm Làm bài kiểm tra, **THEN** phiên kết thúc và hệ gọi nhận yêu cầu mở `check`; hệ này không tự vào bài tập kiểm tra nào. **GIVEN** bài tập cuối vừa có kết quả và chưa bấm Tiếp, **WHEN** hệ gọi đóng phiên, **THEN** phát `abandoned` (không `practice-complete`) kèm kết quả có tới bài cuối.
 19. **[Unit]** **GIVEN** đang chờ Stockfish trong `opponent-turn`, **WHEN** hệ gọi đóng phiên, **THEN** phát đúng 1 `abandoned` kèm kết quả đã có, Stockfish giả nhận lệnh hủy cho owner `lesson-runner`, và nước trả về sau đó không được áp. **GIVEN** đang ở `replay`, **WHEN** mở phiên mới, **THEN** phiên cũ phát `abandoned` và phiên Xem hậu quả bị hủy **trước khi** phiên mới vào `intro`.
 20. **[Unit]** **GIVEN** phiên `check` đã làm 2/3 bài, **WHEN** bỏ phiên, **THEN** phát `abandoned`, không bao giờ phát `check-complete`. **GIVEN** mọi bài tập đều `unavailable`, **THEN** vẫn phát `practice-complete` với toàn `unavailable`.
 21. **[Unit]** **GIVEN** cả một phiên `practice` lẫn một phiên `check` có nước sai `find-move`, **THEN** mọi yêu cầu gửi Xem hậu quả đều có `gameMode = none`.
@@ -462,8 +485,12 @@ refutation `line` [Y].
 23. **[Int]** **GIVEN** Bàn cờ và Luật cờ thật, `F2`, **WHEN** người học kéo-thả A, **THEN** R trượt sau khi A xong (hàng đợi của bàn), và thao tác của người học trong lúc R trượt bị bỏ qua; **WHEN** đi B, **THEN** hiện "Đúng".
 24. **[UI]** Giữ lại ảnh chụp cho: bước intro có chú thích; `learner-turn` có gợi ý thói quen và nút Bỏ qua bài tập; `exercise-done` "Đúng" và "Chưa đúng"; chỉ báo chờ của `play-to-goal`; màn tổng kết `practice` có Làm bài kiểm tra.
 
+**Sự kiện cho Âm thanh phản hồi**
+
+25. **[Unit]** **GIVEN** `L1` ở `practice` và một phiên `check`, **WHEN** mỗi bài tập vào `exercise-done` (đạt, sai, bỏ qua, `unavailable`), **THEN** phát đúng 1 `exercise-result` mang `lessonId`, `mode`, chỉ số bài tập và kết quả thô (quy tắc 10); không phát lúc vào `learner-turn`, `replay` hay `complete`; bấm Tiếp không phát thêm `exercise-result`.
+
 **Ghi chú:** không có tiêu chí cho công thức vì hệ không có công thức (Formulas). AC 8 và
-phần `select-square` của AC 4, 15, 16 phụ thuộc chế độ `select` của Bàn cờ (chưa có).
+phần `select-square` của AC 4, 15, 16 dùng chế độ `select` của Bàn cờ (đã có, AC 47 của Bàn cờ).
 Không có ngưỡng thời gian hay cảm giác vì chưa có nguồn; xem Open Questions.
 
 > `qa-lead` lens applied in-session (Lean mode: no agent spawned).
@@ -474,10 +501,12 @@ Không có ngưỡng thời gian hay cảm giác vì chưa có nguồn; xem Open
 |---|---|---|---|
 | 1 | Có cần khoảng dừng trước nước đáp theo kịch bản hay nước của bot không? Nếu có, nó thành công thức và tuning knob | Chơi thử MVP | Sau lần chơi thử đầu tiên |
 | 2 | Kiểm tra lúc build của Giáo trình (Core Rule 10) chỉ nói tới FEN của bài tập; FEN của bước intro có được kiểm không? | Giáo trình | Trước khi soạn nội dung MVP |
-| 3 | Bàn cờ cần chế độ `select`, sự kiện `square-tapped` và dấu ô đang chọn | Bàn cờ | Phase 5 của phiên viết GDD này |
+| 3 | ~~Bàn cờ cần chế độ `select`, sự kiện `square-tapped` và dấu ô đang chọn~~ **Đã giải quyết:** `interactive-board.md` Core Rule 2, AC 47 | Bàn cờ | Xong |
 | 4 | ~~Kiểm tra thành thạo xử lý `not-solved`, `unavailable`, `wrongTries` thế nào; thông điệp đạt / chưa đạt trên màn tổng kết `check`~~ **Đã giải quyết 2026-12-07:** xem `mastery-check.md` Core Rules 4–5, Formulas, UI Requirements | GDD Kiểm tra thành thạo | Xong |
 | 5 | Tiếp tục bài dở sau MVP | Lưu trên máy / hệ này | Vertical Slice |
 | 6 | Tiếng cho "Đúng", "Chưa đúng", hết bài | GDD Âm thanh phản hồi | **Đã trả lời 2026-12-08:** `feedback-audio.md` quy tắc 5–6; sự kiện `exercise-result` (quy tắc 11) |
 | 7 | Điều khiển bằng bàn phím và trình đọc màn hình cho màn hình bài học | `/ux-design` + yêu cầu tiếp cận | Pre-Production |
 | 8 | Bài xếp lớp dùng hệ này thế nào (chế độ riêng hay `check`) | GDD Bài xếp lớp | Full Vision |
 | 9 | Ngân sách thời gian từ nước đi tới phản hồi "Đúng" / "Chưa đúng" | Chơi thử MVP | Sau lần chơi thử đầu tiên |
+| 10 | ~~Bàn đổi `orientation` giữa hai bài tập bằng cách nào: mở phiên bàn mới mỗi bài tập hay lệnh `setOrientation` (Bàn cờ Core Rules 1, 13 chỉ đặt hướng lúc mở phiên)~~ **Đã trả lời 2026-12-08:** mở một phiên bàn mới cho mỗi bài tập, phiên mới mang `orientation` của bài tập đó; không có `setOrientation` (`interactive-board.md` Core Rule 1; cross-review 2026-12-08, C-12) | Bàn cờ | Xong |
+| 11 | ~~Màn tổng kết `check` hiện ngay rồi cập nhật khi `check-graded` đến, hay chờ verdict mới hiện~~ **Đã giải quyết 2026-12-08:** `check-graded` phát đồng bộ ngay khi xử lý `check-complete` (`mastery-check.md` Game Feel), nên màn hiện kết quả luôn, không chờ. Màn tổng kết `check` chỉ có thông điệp và nút rời đi (`mastery-check.md` UI Requirements) | Kiểm tra thành thạo | Xong |

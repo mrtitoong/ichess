@@ -138,13 +138,13 @@ chỉ yêu cầu **đang chạy** thất bại; yêu cầu đang chờ được 
 | Xem hậu quả & tua lại | ra | `analyse` k = 1, owner `consequence-replay`, **không kèm `moves`** (hệ này không có lịch sử nước đi); chỉ cho bài tập không có `refutation` | Stockfish |
 | Phát hiện chủ đề lỗi | ra | `analyse` k = 1 trước và sau nước của người học, owner `mistake-detection:live` (kiểm tra trong ván) hoặc `mistake-detection:scan` (quét sau ván), kèm `moves`; gửi tuần tự trong từng owner; không dùng `evaluate` | Stockfish |
 | Trình chạy bài học | ra | `play` theo tên mức của bài `play-to-goal`, owner `lesson-runner`, kèm `moves` (các nước từ FEN đầu bài tập); hủy khi bỏ phiên; `engine-unavailable` thì bài tập đó là `unavailable` (`lesson-runner.md` Core Rules 5, 9) | Stockfish |
-| Đấu với AI *(chưa có GDD)* | ra | `play` theo tên mức, kèm `moves`. Thời gian "giả vờ nghĩ" của bot do Đấu với AI quyết, không phải hệ này | Stockfish |
+| Đấu với AI (`ai-opponent.md`) | ra | `play` theo tên mức, owner `ai-opponent`, kèm `moves`; danh sách tên mức (màn thiết lập ván) và trạng thái engine (khóa nút Bắt đầu khi `failed`) (`ai-opponent.md` Core Rules 1–2; Màn hình chính đọc trạng thái engine qua Đấu với AI để khóa lối vào, `home-navigation.md` quy tắc 7). Thời gian "giả vờ nghĩ" của bot do Đấu với AI quyết, không phải hệ này | Stockfish |
 
 **Pillar 5:** hệ này không có API "gợi ý" cho người học. Ở chế độ đấu thật, việc
 không gọi `analyse` cho người học là trách nhiệm của hệ gọi.
 
-*Giả định tạm cho các hệ chưa có GDD: Phát hiện lỗi cần k nước tốt nhất kèm điểm;
-Phân tích sau ván không gọi engine trực tiếp. Sửa lại khi các GDD đó được viết.*
+*Phát hiện lỗi dùng `analyse` k = 1 kèm điểm (`mistake-detection.md`); Phân tích sau ván
+không gọi engine trực tiếp (`post-game-analysis.md` quy tắc 10).*
 
 *`systems-designer`, `gameplay-programmer`, `engine-programmer` không được tham vấn —
 Lean mode. Xem lại thủ công trước khi vào production.*
@@ -338,7 +338,7 @@ với Vite 8, không dùng được với `build:single`) sẽ thành ADR trư�
 | Phát hiện chủ đề lỗi | **Cứng** cho 2 loại lỗi dựa vào engine (thiếu engine thì chỉ còn `missed-mate-in-1`) | `analyse` k = 1, kèm `moves`; điểm, PV, `truncated`, độ sâu đạt (`mistake-detection.md`) | MVP |
 | Xem hậu quả & tua lại | **Mềm** (chỉ `exercise` không có `refutation`) | `analyse` k = 1, owner `consequence-replay`, **không kèm `moves`** (hệ này không có lịch sử nước đi); `coached-move` và `post-game` dùng lại PV của Phát hiện lỗi, không gọi engine | MVP |
 | Trình chạy bài học | **Mềm** (chỉ `play-to-goal`) | `play` theo tên mức, owner `lesson-runner`, kèm `moves`; thiếu engine thì riêng bài tập đó `unavailable` | MVP |
-| Đấu với AI | **Cứng** | `play` theo tên mức, kèm `moves` | MVP |
+| Đấu với AI (`ai-opponent.md`) | **Cứng** | `play` theo tên mức, owner `ai-opponent`, kèm `moves`; danh sách tên mức; trạng thái engine (`ai-opponent.md` Core Rules 1–2; `home-navigation.md` quy tắc 7) | MVP |
 
 Phân tích sau ván không gọi engine trực tiếp; nó dùng kết quả của Phát hiện lỗi. Không
 có hệ Alpha nào dùng trực tiếp. Đấu online và ván xếp hạng không dùng engine (Pillar 5).
@@ -469,4 +469,4 @@ GIVEN/WHEN/THEN: kiểm tra bằng code review.
 | 6 | Khi nâng `stockfish` khỏi 19.0.1, phải chạy lại các AC [Int] (điểm, tính tái lập, các tùy chọn) | Chủ dự án | Mỗi lần nâng phiên bản |
 | 7 | **Giấy phép GPL-3.0 và phát hành thương mại.** Đóng gói Stockfish vào app phát hành rộng buộc phải đáp ứng GPL (cung cấp mã nguồn). Chưa quyết: công khai mã, tự viết engine, hay cách khác. Cần tư vấn pháp lý, không tự suy diễn | Chủ dự án + ADR | Trước khi hệ khác phụ thuộc thêm vào Stockfish đóng gói |
 | 8 | Chỉ số hiệu chỉnh "hay treo quân": tỉ lệ bot treo quân không bị ép (P(treo quân \| vị trí yên tĩnh)) cho từng mức, vì F4 chỉ mô hình ca có đúng một nước trong ngưỡng | Chơi thử MVP | Khi hiệu chỉnh bảng mức |
-| 9 | Hàng đợi dùng chung: một lần kiểm tra `mistake-detection:live` gồm 2 `analyse` tuần tự (mỗi lần tới 1500 ms) có thể làm bot chờ khoảng 3 s trong ván có thầy kèm. Có cần ưu tiên `play` hoặc phân tích trước trong lúc người học nghĩ không | GDD Đấu với AI | Khi viết GDD Đấu với AI |
+| 9 | ~~Hàng đợi dùng chung: một lần kiểm tra `mistake-detection:live` gồm 2 `analyse` tuần tự (mỗi lần tới 1500 ms) có thể làm bot chờ khoảng 3 s trong ván có thầy kèm. Có cần ưu tiên `play` hoặc phân tích trước trong lúc người học nghĩ không~~ **Đã trả lời 2026-12-08:** `ai-opponent.md` Core Rule 5: `play` chỉ được gửi sau khi kết quả kiểm tra trong ván về, nên bot không tranh hàng đợi FIFO với lần kiểm tra; thời gian chờ hàng đợi chỉ còn trong lúc quét sau ván | GDD Đấu với AI | Xong |

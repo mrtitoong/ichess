@@ -40,7 +40,7 @@ CLB, những người cần biết giả thuyết có đứng vững để quy�
 1. **Mỗi ván kết thúc tạo một mục.** Khi nhận `game-ended` từ Đấu với AI, hệ tạo ngay một
    **mục ván** cho mọi chế độ và mọi kết quả (kể cả `abandoned`, `aborted`), để không mất dữ
    liệu; ván có đủ điều kiện đo hay không là việc của quy tắc 5. Bản ghi mang `gameId` do Đấu
-   với AI cấp *(tạm: cần thêm `gameId` vào bản ghi và vào `scan-finished`)*. Nhận lại cùng
+   với AI cấp (có trong bản ghi và trong `scan-finished`, `ai-opponent.md` quy tắc 11). Nhận lại cùng
    `gameId` thì không tạo mục thứ hai: phần bản ghi được thay, `scan` và `engagement` đã có
    được giữ.
 2. **Mục ván lưu gì.**
@@ -135,10 +135,11 @@ Trạng thái của **một mục ván** (`scan.status`):
 | Lưu dữ liệu trên máy (`local-storage.md`) | ra và vào | `loadAll('mistakelog')`, `put`, `remove`, danh sách khóa hỏng, `status()` | Lưu trên máy |
 | Màn hình chính & điều hướng (`home-navigation.md`) | ra | Lối vào thao tác "Xuất dữ liệu" (màn `coach`) | Hệ này |
 
-**Giả định tạm cho hệ chưa có GDD:** (a) `gameId` do Đấu với AI cấp và có trong `game-ended`,
-`scan-finished` và hai sự kiện của Phân tích sau ván; (b) giao diện đọc/ghi của Lưu trên máy;
-(c) chỗ đặt thao tác "Xuất dữ liệu"; (d) `themes` của một kết quả liệt kê **mọi** chủ đề khớp
-của nước đó (Phân tích sau ván OQ 3).
+**Đã chốt ở GDD khác:** (a) `gameId` có trong `game-ended`, `scan-finished`
+(`ai-opponent.md` quy tắc 11) và hai sự kiện của Phân tích sau ván (`post-game-analysis.md`
+quy tắc 13); (b) giao diện đọc/ghi của Lưu trên máy (`local-storage.md`); (c) chỗ đặt thao tác
+"Xuất dữ liệu" (màn `coach`, `home-navigation.md` quy tắc 8). **Còn giả định:** (d) `themes`
+của một kết quả liệt kê **mọi** chủ đề khớp của nước đó (Phân tích sau ván OQ 3).
 
 *`systems-designer`, `gameplay-programmer` và `engine-programmer` không được tham vấn — Lean
 mode. Xem lại thủ công trước khi vào production.*
@@ -356,10 +357,11 @@ của `coached-move`; lần mở `post-game` đến qua Phân tích sau ván).
 | *(VS)* Phân tích sau ván | Mềm | Ván cũ đã lưu (bản ghi) để xem lại / quét lại (Phân tích sau ván OQ 1) | Vertical Slice |
 | *(FV)* Màn hình HLV | Cứng | Dữ liệu lỗi theo học viên và chỉ số | Full Vision |
 
-**Giả định tạm cho hệ chưa có GDD:** (a) *(đã chốt ở `local-storage.md`)*; (b) *(đã chốt: màn `coach`, `home-navigation.md` quy tắc 8)*; (c) `gameId` do Đấu với AI cấp. **Hệ
-khác phải ghi quan hệ ngược về hệ này:** Phân tích sau ván (phát hai sự kiện, và bỏ câu
-"không phụ thuộc Nhật ký lỗi"), Giáo trình (là nguồn tra bài cho hệ này), Đấu với AI (thêm
-`gameId`), Ôn tập ngắt quãng khi có GDD.
+Các giả định trước đây đã chốt: (a) `local-storage.md`; (b) màn `coach`, `home-navigation.md`
+quy tắc 8; (c) `gameId` do Đấu với AI cấp (`ai-opponent.md` quy tắc 11). Quan hệ ngược đã ghi ở
+`post-game-analysis.md` (quy tắc 13, Dependencies), `curriculum.md` (Downstream) và
+`ai-opponent.md` (cross-review 2026-12-08, C-05, C-09). **Còn phải ghi:** Ôn tập ngắt quãng khi
+có GDD.
 
 ## Visual/Audio Requirements
 
@@ -377,7 +379,7 @@ giờ chờ nó).
 Hệ này không có màn hình riêng. Nó chỉ cần: một thao tác "Xuất dữ liệu", một cảnh báo "dữ
 liệu chưa được lưu lâu dài" và một thông báo lỗi tải xuống (AC 33), mỗi cái là một khóa i18n
 do hệ này sở hữu; thiếu khóa thì ẩn chữ. Vị trí thao tác thuộc Màn hình chính & điều hướng
-*(chưa có GDD)*. Yêu cầu tiếp cận chờ `design/accessibility-requirements.md`. Không cần UX
+(`home-navigation.md`, màn `coach`). Yêu cầu tiếp cận chờ `design/accessibility-requirements.md`. Không cần UX
 flag riêng: thao tác này nằm trong UX spec của Màn hình chính.
 
 ## Cross-References
@@ -474,7 +476,7 @@ này.
 | 8 | Công cụ gộp nhiều thiết bị (áp F3–F4 ngoài ứng dụng): ai viết, đặt ở đâu | Producer | Trước đợt thử nghiệm |
 | 9 | Bài dạy chủ đề `T` lấy ở bậc nhỏ nhất (MVP: bậc 1); khi giáo trình thêm bậc, cần ánh xạ rõ chủ đề → bài dùng làm mốc | GDD Giáo trình | Khi thêm bậc 2 |
 | 10 | Dùng dữ liệu `unclassified` đã lưu để tìm loại lỗi mới (Phát hiện lỗi OQ 5): hệ không lưu `loss` hay FEN nên cần quét lại từ bản ghi | GDD Phát hiện lỗi | Vertical Slice |
-| 11 | **Đồng bộ GDD khác**: Đấu với AI thêm `gameId` vào `game-ended` và `scan-finished`; Phân tích sau ván phát `lesson-link-opened`, `replay-opened` kèm `gameId` và bỏ câu "không phụ thuộc Nhật ký lỗi"; Giáo trình liệt kê hệ này là hệ phụ thuộc; hàng #12 của systems-index thêm Giáo trình, Phân tích sau ván, Màn hình chính, i18n | Lần rà lại các GDD đó | Khi rà lại |
+| 11 | ~~**Đồng bộ GDD khác**: Đấu với AI thêm `gameId` vào `game-ended` và `scan-finished`; Phân tích sau ván phát `lesson-link-opened`, `replay-opened` kèm `gameId` và bỏ câu "không phụ thuộc Nhật ký lỗi"; Giáo trình liệt kê hệ này là hệ phụ thuộc; hàng #12 của systems-index thêm Giáo trình, Phân tích sau ván, Màn hình chính, i18n~~ | Lần rà lại các GDD đó | **Đã trả lời 2026-12-08:** `ai-opponent.md` quy tắc 11 (`gameId`); `post-game-analysis.md` quy tắc 13, Dependencies (hai sự kiện, hệ phụ thuộc mềm); `curriculum.md` Downstream; hàng #12 của systems-index đã có đủ (cross-review 2026-12-08, C-05, C-09) |
 
 **Câu hỏi của hệ khác đã chốt ở GDD này (cần ghi lại ở đó):** Đấu với AI OQ 2 (bỏ trùng theo
 (`ply`, `m`), kết quả quét thắng; mỗi điểm quyết định chỉ đếm một lần cho mỗi chủ đề) và OQ 3

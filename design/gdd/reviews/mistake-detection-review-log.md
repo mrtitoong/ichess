@@ -53,3 +53,31 @@ Reviewed-Content-Hash: design/gdd/stockfish-integration.md bc2de890dcd48e2dba7f1
 Reviewed-Content-Hash: design/gdd/curriculum.md 30f3def323f9c28c890aea8fcd32d7f0f84d4ce1
 Reviewed-Content-Hash: design/gdd/consequence-replay.md 5b976fee04b95910fa8c50228c8609d8ecd80cfc
 Reviewed-Content-Hash: design/gdd/game-concept.md 529924926db19ba939f093d00f3ae7b0fced71d5
+
+## Review — 2026-12-08 — Verdict: APPROVED
+Review mode: lean · Workflow: standard
+Scope signal: L
+Specialists: none (lean)
+Blocking items: 0 | Recommended: 6
+Summary: The 2026-12-07 blocker (scan/live call contract) is closed and callers in ai-opponent.md can implement every call. Registry values (200/3/3/8, depth 14, 1500 ms) match, 0 conflicts. Remaining items are contract-vocabulary housekeeping; recommended 1–5 were applied the same day (not re-reviewed). Receipt stamps the pre-edit text that was reviewed.
+Prior verdict resolved: Yes (2026-12-07 NEEDS REVISION: blocker closed)
+Findings:
+- [RECOMMENDED] Core Rule 10 / States / AC 37: endGame reasons listed "hết giờ" (no clock in MVP) and lacked abandoned/aborted used by ai-opponent — fixed: resign/abandoned/bot-move/aborted
+- [RECOMMENDED] Core Rule 12: scan cancel had no named call — fixed: cancelScan(), partial results + unassessedCount; signature in OQ 10
+- [RECOMMENDED] Interactions / Cross-References: stale "chưa có GDD" tags, stale assumption note, missing refs to ai-opponent, mistake-log, post-game-analysis — fixed
+- [RECOMMENDED] States: one-legal-move shortcut missing from pre-analysing row — fixed
+- [RECOMMENDED] Header: Last Verified stale — fixed
+- [RECOMMENDED] stockfish-integration.md OQ 9 (shared queue makes bot wait) only partly answered here — not changed, cross-link only
+- [ADVISORY at standard] Player Fantasy and Tuning Knobs sections absent — not changed
+Reviewed-Content-Hash: design/gdd/mistake-detection.md 9169d4fa9ad8e0ece9da51988e48062ab2f1d361
+Reviewed-Content-Hash: design/registry/entities.yaml 2626bb74d7f130f81c272c1abef4946b25d6c43e
+Reviewed-Content-Hash: .claude/skills/design-review/SKILL.md 4dcc8b81162613c757144532f1b72708ab3ba27f
+Reviewed-Content-Hash: design/gdd/chess-rules.md 6389bba3926eaa33d2035001456c75ae099e82a4
+Reviewed-Content-Hash: design/gdd/stockfish-integration.md bc2de890dcd48e2dba7f11826f2a246a5b6808c6
+Reviewed-Content-Hash: design/gdd/curriculum.md d3f183e8d1275a521a980a6019c64e859f189147
+Reviewed-Content-Hash: design/gdd/consequence-replay.md 47bad768d03436449baf7f96098534c57e5f9512
+Reviewed-Content-Hash: design/gdd/game-concept.md 529924926db19ba939f093d00f3ae7b0fced71d5
+Reviewed-Content-Hash: design/gdd/ai-opponent.md ae09ceedf2351773d6699b995877534ab665f93d
+Reviewed-Content-Hash: design/gdd/mistake-log.md 47bbb0eeddcff18522d65ded9695996b095a8274
+Reviewed-Content-Hash: design/gdd/post-game-analysis.md f5c5874578fc6b30f5b87549539d42bb347f8dc8
+Reviewed-Content-Hash: design/gdd/i18n.md eb06c5af212e9351120e3eae61866a455273bb4d

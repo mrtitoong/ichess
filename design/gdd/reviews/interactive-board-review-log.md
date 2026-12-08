@@ -78,3 +78,33 @@ Reviewed-Content-Hash: design/gdd/curriculum.md 2d376467faa59e1f239624fb6eb0bdda
 Reviewed-Content-Hash: design/gdd/consequence-replay.md f456f4b2a083c67ee48f46ef302a3a4f1df7f0f0
 Reviewed-Content-Hash: design/gdd/game-concept.md 529924926db19ba939f093d00f3ae7b0fced71d5
 Reviewed-Content-Hash: design/gdd/systems-index.md 5cf8ebe50f184dd124261248b092d4b5e3a25722
+
+## Review — 2026-12-08 — Verdict: APPROVED
+Review mode: lean · Workflow: standard
+Scope signal: L
+Specialists: none (lean)
+Blocking items: 0 | Recommended: 9
+Summary: Re-review after the select mode (2026-12-04) and move-landed (2026-12-08) additions. Registry values match (0 conflicts); contracts with lesson-runner, ai-opponent, consequence-replay and feedback-audio are implementable as written. Remaining items are bookkeeping and testability gaps; the move-landed ACs are the one worth closing before the first story.
+Prior verdict resolved: Yes (APPROVED 2026-12-04; prior recommended items 1, 3, 5, 7, 8, 9 still partly open and restated)
+Findings:
+- [RECOMMENDED] Interactions/Dependencies/OQ 10: Đấu với AI and Trình chạy bài học GDDs now exist; "chưa có GDD" / "(tạm)" labels stale
+- [RECOMMENDED] Acceptance Criteria: no board-side AC for move-landed (drop right after move-played; tap/external at slide end; instant silent; cut slide silent; castling/promotion flags from lastMove on old position)
+- [RECOMMENDED] Core Rules 1/2 + States: Rule 1 lists play/view only, Rule 2 titled "two modes" has three; idle row has no selecting target
+- [RECOMMENDED] select mode: no layer slot for the selected-square border; invalid setSelection squares undefined; selection across setGame undefined; no AC for orientation b
+- [RECOMMENDED] Core Rules 1, 13: orientation change between exercises (new session vs setOrientation) open in runner, no board OQ
+- [RECOMMENDED] F3: claim a drag to another square always exceeds the threshold is false (min_px 10 on a 20 px cell; drag starting at a cell edge)
+- [RECOMMENDED] States / Core Rule 14: no board trigger for ended on external game end (resign); caller must set movableSide none or board re-asks Luật cờ
+- [RECOMMENDED] Acceptance Criteria: AC 34 stale note; AC 33 flicker not provable by screenshot; AC 12 mode; no AC for resize during drag, showLegalMoves mid-session, no-legal-move piece, movableSide both, bot promotion without picker
+- [RECOMMENDED] Header: Status/Last Updated say 2026-12-04, last edit 2026-12-08
+- [NOTE] Rendering ADR (SVG vs Canvas, pointer events) is a critical-ADR candidate and blocks code for this system
+Reviewed-Content-Hash: design/gdd/interactive-board.md e4db6d79f8ad61da358c17eebf35b821a5281e92
+Reviewed-Content-Hash: design/registry/entities.yaml 2626bb74d7f130f81c272c1abef4946b25d6c43e
+Reviewed-Content-Hash: .claude/skills/design-review/SKILL.md 4dcc8b81162613c757144532f1b72708ab3ba27f
+Reviewed-Content-Hash: design/gdd/chess-rules.md 6389bba3926eaa33d2035001456c75ae099e82a4
+Reviewed-Content-Hash: design/gdd/curriculum.md d3f183e8d1275a521a980a6019c64e859f189147
+Reviewed-Content-Hash: design/gdd/consequence-replay.md 47bad768d03436449baf7f96098534c57e5f9512
+Reviewed-Content-Hash: design/gdd/lesson-runner.md 5cc8f353bdb8b3a998e2ee2b6cd47b24614677b9
+Reviewed-Content-Hash: design/gdd/ai-opponent.md ae09ceedf2351773d6699b995877534ab665f93d
+Reviewed-Content-Hash: design/gdd/feedback-audio.md b75a3e7fb6fb406f110ca5aed0207df260916193
+Reviewed-Content-Hash: design/gdd/game-concept.md 529924926db19ba939f093d00f3ae7b0fced71d5
+Reviewed-Content-Hash: design/gdd/systems-index.md 5e1df1576f089928af5c40e6bfcb66d0e552942c

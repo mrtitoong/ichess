@@ -125,8 +125,8 @@ bài" (Pillar 2, 3) bị đứt.
 | Kiểm tra thành thạo | vào | `getLessonState`, `canPractice`, `canTakeCheck`, `nextLesson` | Kiểm tra thành thạo |
 | Giáo trình | vào | Lộ trình (bậc, bài `published`, thứ tự, khóa tên bài) để dựng danh sách | Giáo trình |
 | Trình chạy bài học | ra / vào | Ra: mở phiên (`lessonId`, `mode`). Vào: `practice-complete`, `check-complete`, `abandoned`, "Làm bài kiểm tra", rời màn tổng kết | Trình chạy bài học |
-| Đấu với AI | ra / vào | Ra: mở màn thiết lập kèm chế độ chọn sẵn (`coached` hoặc không). Vào: trạng thái engine, `game-ended`, "Xem phân tích", rời đi | Đấu với AI (chế độ chọn sẵn: *tạm*, cần Đấu với AI nhận) |
-| Phân tích sau ván | ra / vào | Vào: `hasAnalysis()`, yêu cầu mở bài `lessonId`, rời đi. Ra: mở màn phân tích | Phân tích sau ván (chốt hợp đồng tạm, Phân tích sau ván OQ 6) |
+| Đấu với AI | ra / vào | Ra: mở màn thiết lập kèm chế độ chọn sẵn (`coached` hoặc không). Vào: trạng thái engine, `game-ended`, `scan-finished` (cross-review 2026-12-08, C-06), "Xem phân tích", rời đi | Đấu với AI (chế độ chọn sẵn: `ai-opponent.md` Core Rule 1) |
+| Phân tích sau ván | ra / vào | Vào: `hasAnalysis()`, yêu cầu mở bài `lessonId`, rời đi. Ra: mở màn phân tích | Phân tích sau ván (`post-game-analysis.md` quy tắc 2, 6; OQ 6 đã trả lời) |
 | Nhật ký lỗi & đo kiểm chứng | ra | Thao tác "Xuất dữ liệu" ở màn `coach` | Nhật ký lỗi |
 | Lưu dữ liệu trên máy | vào | `status()`, cờ `read-only`; màn chặn `other-tab` | Lưu trên máy |
 | i18n | vào | Khóa `home.*` | i18n |
@@ -184,14 +184,23 @@ tham vấn — Lean mode. Xem lại thủ công trước khi vào production.*
 | Kiểm tra thành thạo & mở khóa | **Cứng** | `getLessonState`, `canPractice`, `canTakeCheck`, `nextLesson` |
 | Giáo trình & dữ liệu bài học | **Cứng** | Lộ trình, tên bài |
 | Trình chạy bài học | **Cứng** | Mở phiên (`lessonId`, `mode`), sự kiện kết thúc |
-| Đấu với AI | **Cứng** | Màn thiết lập (kèm chế độ chọn sẵn), ván, kết quả; trạng thái engine; `game-ended` |
-| Lưu dữ liệu trên máy | **Cứng** | Chờ kho mở xong; `status()`, cờ `read-only`, màn chặn `other-tab` |
+| Đấu với AI | **Cứng** | Màn thiết lập (kèm chế độ chọn sẵn), ván, kết quả; trạng thái engine; `game-ended`, `scan-finished` |
+| Lưu dữ liệu trên máy | Mềm | Chờ kho mở xong; `status()`, cờ `read-only`, màn chặn `other-tab` (khớp `local-storage.md` Dependencies; cross-review 2026-12-08, C-09) |
 | i18n | **Cứng** | Khóa `home.*` |
 | Phân tích sau ván | Mềm | `hasAnalysis()`, yêu cầu mở bài. Thiếu thì chỉ vào phân tích từ màn kết quả ván |
 | Nhật ký lỗi & đo kiểm chứng | Mềm | "Xuất dữ liệu" ở màn `coach`. Thiếu thì ẩn màn `coach` |
 
-**Hệ phụ thuộc vào hệ này:** không có ở MVP. Tầng sau: Bản đồ thành thạo (VS), Ôn tập ngắt quãng
-(VS), Bài xếp lớp (FV) thêm lối vào từ Màn hình chính.
+**Hệ phụ thuộc vào hệ này** (cross-review 2026-12-08, C-09):
+
+| Hệ | Mức | Dùng gì |
+|---|---|---|
+| Âm thanh phản hồi (`feedback-audio.md`) | Mềm | Chỗ đặt nút loa (tắt / bật tiếng). Thiếu thì chỉ tắt tiếng được ở màn có bàn cờ |
+| Phân tích sau ván (`post-game-analysis.md`) | Mềm | Điều hướng tới bài học (yêu cầu mở bài `lessonId`); lối vào lại từ `hasAnalysis()`. Thiếu thì chỉ vào được từ màn kết quả ván |
+| Lưu dữ liệu trên máy (`local-storage.md`) | Mềm | Chỗ đặt dòng báo nhẹ; màn chặn `other-tab`. Thiếu thì kho vẫn chạy, người học không thấy cảnh báo |
+| Nhật ký lỗi & đo kiểm chứng (`mistake-log.md`) | Mềm | Lối vào thao tác "Xuất dữ liệu" (màn `coach`) |
+
+Tầng sau: Bản đồ thành thạo (VS), Ôn tập ngắt quãng (VS), Bài xếp lớp (FV) thêm lối vào từ Màn
+hình chính.
 
 **Không phụ thuộc:** Luật cờ, Bàn cờ tương tác, Tích hợp Stockfish (chỉ đọc trạng thái engine qua
 Đấu với AI), Phát hiện chủ đề lỗi, Xem hậu quả & tua lại, Âm thanh phản hồi (chỉ đặt nút loa;
