@@ -169,3 +169,7 @@ Reviewed-Content-Hash: design/gdd/systems-index.md abb8fc192504dd3f669f0ff1da055
 ## Sync note — 2026-12-04 — status unchanged: APPROVED
 Not a review. After the curriculum second review, three user-approved sync edits: Core Rule 7 note now points to curriculum.md Core Rule 6 (habit catalog), AC 60 no longer Blocked, OQ 18 closed. No contract change for callers.
 Reviewed-Content-Hash: design/gdd/consequence-replay.md de5e581d322db1ee5ac4aad069400cd1fd9e8731
+
+## Sync note — 2026-12-08 — status unchanged: APPROVED
+Not a review. User-approved sync from the i18n GDD (#13): two "i18n (chưa có GDD)" labels now point to i18n.md. No content or contract change.
+Reviewed-Content-Hash: design/gdd/consequence-replay.md 47bad768d03436449baf7f96098534c57e5f9512

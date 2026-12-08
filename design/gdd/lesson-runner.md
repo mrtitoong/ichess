@@ -185,7 +185,7 @@ Pillar 4 (gợi ý nhắc thói quen, không đưa đáp án).
 | Kiểm tra thành thạo | ra | `practice-complete` / `check-complete` / `abandoned` kèm kết quả thô và `version` | Trình chạy bài học |
 | Kiểm tra thành thạo | vào | `check-graded` (`verdict`, đúng / chấm được, `requiredCorrect`, `unlockedLessonId`) để màn tổng kết `check` hiện đạt / chưa đạt (`mastery-check.md` Core Rule 5, UI Requirements) | Kiểm tra thành thạo |
 | Màn hình chính *(chưa có GDD)* | vào | Mở phiên (`lessonId`, `mode`); nhận sự kiện kết thúc để điều hướng | Trình chạy bài học *(tạm)* |
-| i18n *(chưa có GDD)* | vào | Chữ của đề bài, intro, thói quen và chữ phản hồi ("Đúng", "Chưa đúng") | i18n *(tạm)* |
+| i18n (`i18n.md`) | vào | Chữ của đề bài, intro, thói quen và chữ phản hồi ("Đúng", "Chưa đúng") | i18n |
 
 **→ becomes an ADR:** cách nạp dữ liệu bài học (gói sẵn hay theo bậc), thuộc ADR định
 dạng file của Giáo trình.
@@ -284,7 +284,7 @@ sẽ thành công thức và tuning knob ở đây.
 | Bàn cờ tương tác | **Cứng** | `play` (`setGame`, `applyExternalMove`, `move-played`, `movableSide`, `orientation`, `showLegalMoves`), `view` (`showFrame` cho intro), **`select` + `square-tapped` + dấu ô đang chọn (chưa có, thêm ở Phase 5)** | `interactive-board.md` |
 | Xem hậu quả & tua lại | **Cứng** (Pillar 1) | Phiên `exercise` cho `find-move` sai; sự kiện kết thúc kèm `shown`. Thiếu hoặc bị từ chối thì hệ chỉ hiện "Chưa đúng" (Edge Cases), nên bài vẫn chạy được | `consequence-replay.md` |
 | Tích hợp Stockfish | **Mềm** | `play` theo tên mức, owner `lesson-runner`, kèm `moves`; chỉ cho `play-to-goal`. Thiếu engine thì bài tập đó là `unavailable` (Core Rules 9) | `stockfish-integration.md` |
-| i18n | **Cứng** | Chữ của đề bài, intro, thói quen, phản hồi | Chưa có, hợp đồng tạm |
+| i18n | **Cứng** | Chữ của đề bài, intro, thói quen, phản hồi | `i18n.md` |
 | Kiểm tra thành thạo & mở khóa | **Mềm** | `check-graded` cho màn tổng kết `check`. Thiếu thì chỉ hiện kết quả từng bài tập | `mastery-check.md` |
 
 **Các hệ phụ thuộc vào hệ này:**
@@ -383,8 +383,8 @@ thuộc Xem hậu quả; bàn thuộc Bàn cờ.
   kiểm tra** và nút rời đi; ở `check`: chỉ nút rời đi. Đạt hay chưa đạt kiểm tra là thông
   điệp của Kiểm tra thành thạo, hiện theo `check-graded` (`mastery-check.md` UI
   Requirements).
-- **Chữ:** mọi chuỗi qua i18n (khóa của hệ này dạng `runner.<phần>`, theo hợp đồng tạm
-  của i18n).
+- **Chữ:** mọi chuỗi qua i18n (khóa của hệ này dạng `runner.<phần>`, theo `i18n.md`; gồm cả
+  chữ màn tổng kết `check`).
 - **NOT SOURCEABLE:** bố cục trên điện thoại và máy tính, kích thước vùng chạm, điều
   khiển bằng bàn phím và trình đọc màn hình. `docs/engine-reference/web/` không có trang
   về UI, và chưa có `design/accessibility-requirements.md`.

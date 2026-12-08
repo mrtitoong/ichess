@@ -312,7 +312,7 @@ thành thạo. Bản thân bài chỉ có trạng thái nội dung:
 | Hệ | Hướng | Dữ liệu | Ai sở hữu hợp đồng |
 |---|---|---|---|
 | Luật cờ | vào | Kiểm tra FEN, nước hợp lệ, nhận ra chiếu hết khi build và khi chấm mục tiêu | Luật cờ (`chess-rules.md`) |
-| i18n | vào | Tra khóa → chữ | i18n *(tạm)* |
+| i18n | vào | Tra khóa → chữ | i18n (`i18n.md`) |
 | Tích hợp Stockfish | tham chiếu | Tên mức sức mạnh cho `play-to-goal` | Stockfish |
 | Phát hiện lỗi | ra và vào | Ra: danh mục chủ đề, `material_balance`, giá trị quân. Vào: bảng loại lỗi → chủ đề, đọc lúc build (quy tắc 10) | Giáo trình (danh mục, giá trị quân); Phát hiện lỗi (bảng ánh xạ) |
 | Trình chạy bài học | ra | Bài, các bước intro, bài tập, cách chấm | Giáo trình |
@@ -505,8 +505,9 @@ khó cần ~16 nước.
 
 **Nội dung và phiên bản**
 
-- **If runtime gặp khóa i18n bị thiếu**: hiện nguyên khóa và ghi log lỗi. Chỉ xảy ra
-  khi kiểm tra lúc build bị bỏ qua.
+- **If runtime gặp khóa i18n bị thiếu**: theo `i18n.md` quy tắc 6: bản production trả chuỗi
+  rỗng (giao diện ẩn chữ), bản dev hiện `⟦khóa⟧`; ghi log. Chỉ xảy ra khi kiểm tra lúc build
+  bị bỏ qua. *(Sync 2026-12-08 từ i18n; trước đây: hiện nguyên khóa.)*
 - **If `version` của bài tăng sau khi người học đã đạt bài**: `lessonId` giữ nguyên
   nên tiến độ vẫn đọc được; giữ trạng thái đạt hay bắt làm lại do **Kiểm tra thành
   thạo** quyết (Open Questions).
@@ -525,7 +526,7 @@ khó cần ~16 nước.
 | Hệ | Loại | Giao diện | GDD |
 |---|---|---|---|
 | Luật cờ | **Cứng** | Kiểm tra FEN/nước đi lúc build; nhận ra chiếu hết, hết nước, hòa khi chấm mục tiêu; hỗ trợ vị trí `free-move` (không có Vua đối thủ, người học đi liên tiếp) | `chess-rules.md` |
-| i18n | **Cứng** | Khóa `lesson.<lessonId>.<phần>.<n>`; build kiểm tra khóa tồn tại | Chưa có — hợp đồng tạm |
+| i18n | **Cứng** | Khóa `lesson.<lessonId>.<phần>.<n>`; build kiểm tra khóa tồn tại | `i18n.md` |
 | Tích hợp Stockfish | **Mềm** | Chỉ tham chiếu *tên* mức sức mạnh (`beginner-1…4`); build kiểm tra tên tồn tại; thiếu engine thì riêng `play-to-goal` không chạy, 3 dạng còn lại vẫn chạy | `stockfish-integration.md` |
 | Phát hiện chủ đề lỗi | **Cứng (lúc build)** | Bảng loại lỗi → chủ đề, để kiểm tra mỗi chủ đề trong bảng có bài `published` ở bậc 1 (quy tắc 10) | `mistake-detection.md` |
 
@@ -600,7 +601,7 @@ Phân tích sau ván và Màn hình chính.
 | `design/gdd/game-concept.md` | Visual Identity Anchor | Visual/Audio Requirements |
 | `design/gdd/systems-index.md` | Cắt vòng phụ thuộc: Giáo trình sở hữu danh mục chủ đề | Core Rules 3–5 |
 | `chess-rules.md` | Kiểm tra FEN/nước đi, vị trí `free-move` (Core Rules 10–12); chế độ hòa `auto` (Core Rules 6); ký pháp UCI (Core Rules 8) | Dependencies, Core Rules 10–11, Edge Cases |
-| i18n *(chưa có GDD)* | Định dạng khóa chuỗi | Core Rules 9 — hợp đồng tạm |
+| `i18n.md` | Định dạng khóa, bảng tiền tố, kiểm tra build, thiếu khóa lúc chạy | Core Rules 9, 10; Edge Cases |
 | `stockfish-integration.md` | Tên mức sức mạnh `beginner-1…4` (Formulas, bảng mức); `unknown-level` (Core Rule 11) | Core Rules 7, 10; AC 47 |
 
 ## Acceptance Criteria
@@ -660,7 +661,7 @@ Loại: **[Unit]** Vitest tự động (Stockfish giả qua dependency injection
 30. **[Unit]** **GIVEN** chủ đề `T` có một bài `retired` ở bậc 1 và một bài `published` ở bậc 2, người học bậc 1, **WHEN** tra cứu `T`, **THEN** trả về bài bậc 2 với `aboveLevel = true`, không bao giờ trả bài `retired`.
 31. **[Build]** **GIVEN** bài đã xuất bản, **WHEN** chỉ sửa chú thích mũi tên, `intro`, khóa gợi ý hoặc `refutations`, **THEN** build qua và `version` giữ nguyên; **WHEN** đổi `maxMoves` (của bài `play-to-goal`) hoặc thứ tự bài tập mà không tăng `version`, **THEN** build thất bại.
 32. **[Unit]** **GIVEN** hai lần băm cùng dữ liệu bài với thứ tự khóa JSON khác nhau, **WHEN** tính hash đáp án, **THEN** hai hash giống nhau.
-33. **[Unit]** **GIVEN** một khóa i18n bị thiếu lúc chạy, **WHEN** giao diện tra khóa, **THEN** hiện nguyên khóa và ghi đúng một dòng log lỗi.
+33. **[Unit]** **GIVEN** một khóa i18n bị thiếu lúc chạy, **WHEN** giao diện tra khóa, **THEN** bản production không hiện khóa (chữ bị ẩn), bản dev hiện `⟦khóa⟧`, và ghi đúng một dòng log lỗi (`i18n.md` quy tắc 6).
 
 **Bổ sung sau design-review 2026-12-02**
 

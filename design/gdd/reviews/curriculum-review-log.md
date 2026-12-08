@@ -134,3 +134,7 @@ Reviewed-Content-Hash: design/gdd/mistake-detection.md 36bbfa363296abe6434fdb868
 Reviewed-Content-Hash: design/gdd/stockfish-integration.md a07ca19eed5ea61b9a83b0965b649dd864d32708
 Reviewed-Content-Hash: design/gdd/consequence-replay.md d7dd74cd3beb428bd46d1cdaec43ba6930c56a0f
 Reviewed-Content-Hash: design/gdd/interactive-board.md ea5f0aafc48fda2c6da7e540375d37e0e0a7166b
+
+## Sync note — 2026-12-08 — status unchanged: APPROVED
+Not a review. User-approved sync from the i18n GDD (#13): missing-key-at-runtime edge case and AC 33 changed from "show raw key" to i18n.md Core Rule 6 (production: empty string, UI hides text; dev: ⟦key⟧; log once). i18n rows in Interactions, Dependencies, Cross-References now point to i18n.md (no longer provisional). No other contract change.
+Reviewed-Content-Hash: design/gdd/curriculum.md d3f183e8d1275a521a980a6019c64e859f189147

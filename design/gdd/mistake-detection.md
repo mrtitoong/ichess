@@ -456,6 +456,7 @@ Không có vòng phản hồi dương (positive feedback loop).
 | Luật cờ | **Cứng** | Bản sao ván; danh sách nước hợp lệ; áp nước trên bản sao; có chiếu hết không và loại kết thúc; quân trên bàn (để đếm quân); cờ bắt quân của nước; kiểm tra và cắt PV (qua Stockfish) | MVP |
 | Tích hợp Stockfish | **Cứng** cho 2 loại lỗi dựa vào engine; **mềm** cho cả hệ | `analyse` k = 1, kèm `moves`, owner `mistake-detection:live` / `mistake-detection:scan`; điểm, PV, `truncated`, độ sâu đạt. Không có engine thì hệ vẫn chạy nhưng chỉ nhận `missed-mate-in-1` (Core Rule 9) | MVP |
 | Giáo trình & dữ liệu bài học | **Cứng** | Danh mục mã chủ đề (bảng ánh xạ chỉ được trỏ tới mã có trong danh mục); công thức `material_balance` và bảng giá trị quân | MVP |
+| i18n | **Mềm** | Khóa `mistake.*` (đề xuất, `i18n.md`) cho tên và mô tả ngắn từng loại lỗi; họ khóa động theo loại, khai báo danh sách đóng | MVP |
 
 **Các hệ phụ thuộc vào hệ này:**
 

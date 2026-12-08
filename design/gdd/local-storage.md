@@ -128,7 +128,7 @@ Trạng thái kho trong một tab:
 | Kiểm tra thành thạo | vào và ra | `loadAll('mastery')` khi khởi động; `put` theo `lessonId` khi bản ghi đổi; khai báo phiên bản và bước nâng cấp | Hệ này |
 | Nhật ký lỗi & đo kiểm chứng | vào và ra | `loadAll('mistakelog')`; `put` theo `gameId` (hoặc khóa riêng); `remove` khi vượt `max_games`; danh sách khóa hỏng (cho `corruptEntries`); `status()` (cho cảnh báo "chưa lưu lâu dài" trong tệp xuất) | Hệ này |
 | Màn hình chính & điều hướng *(chưa có GDD)* | ra | `status()` và cờ `read-only` để hiện dòng báo nhẹ; màn chặn `other-tab` | Hệ này (nội dung), Màn hình chính (vị trí) |
-| i18n *(chưa có GDD)* | vào | Chữ của dòng báo và màn chặn | i18n |
+| i18n (`i18n.md`) | vào | Chữ của dòng báo và màn chặn | i18n |
 | Ôn tập ngắt quãng *(VS)*, Tài khoản & đồng bộ *(Alpha)* | ra | Không gian tên mới (tự đăng ký); đọc toàn bộ kho để chuyển lên tài khoản | Hệ này |
 
 **→ becomes an ADR:** cơ chế lưu của trình duyệt, cách bảo đảm ghi trọn vẹn từng bản ghi, cách
@@ -202,7 +202,7 @@ mức). `max_games` thuộc Nhật ký lỗi; hạn mức dung lượng thật *
 
 | Hệ | Mức | Dùng gì | Thiếu thì |
 |---|---|---|---|
-| i18n *(chưa có GDD)* | Mềm | Chữ của dòng báo nhẹ và màn chặn `other-tab` | Hiện chữ tiếng Việt mặc định |
+| i18n (`i18n.md`) | Mềm | Chữ của dòng báo nhẹ và màn chặn `other-tab` | Hiện chữ tiếng Việt mặc định |
 | Màn hình chính & điều hướng *(chưa có GDD)* | Mềm | Chỗ đặt dòng báo nhẹ | Kho vẫn chạy; người học không thấy cảnh báo |
 
 Không phụ thuộc cứng hệ nào: đây là tầng nền.
@@ -241,7 +241,7 @@ gói trong ứng dụng, không nằm trong kho này).
 
 - **Hai bề mặt**, nội dung do hệ này sở hữu, vị trí do Màn hình chính quyết: (1) dòng báo nhẹ,
   khóa i18n `storage.warning.unsaved`; (2) màn chặn `other-tab`, khóa `storage.otherTab.message`.
-- Không nút, không mã lỗi kỹ thuật; câu ngắn, dễ đọc cho trẻ; tiếng Việt và tiếng Anh qua i18n.
+- Không nút, không mã lỗi kỹ thuật; câu ngắn, dễ đọc cho trẻ; qua i18n (MVP chỉ tiếng Việt).
 - Màn chặn che toàn bộ ứng dụng để không thao tác nào trong tab đó dẫn tới ghi.
 - **UX:** gộp hai bề mặt này vào spec `/ux-design` của Màn hình chính, không viết spec riêng.
 

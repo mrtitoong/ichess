@@ -342,7 +342,7 @@ sai, và nhớ cách nhìn đó cho lần sau.
 | Trình chạy bài học (`lesson-runner.md`) | vào và ra | Vào: yêu cầu `exercise`. Ra: `dismissed`, `retry-requested`, `cancelled` | Hệ này |
 | Đấu với AI *(chưa có GDD)* | vào và ra | Vào: yêu cầu `coached-move` kèm `gameMode` (bắt buộc, Core Rules 1); khi nào mở phiên do Đấu với AI quyết. Ra: sự kiện kết thúc | Hệ này |
 | Phân tích sau ván *(chưa có GDD)* | vào và ra | Vào: yêu cầu `post-game` cho từng lỗi. Ra: sự kiện kết thúc, kèm `themes` | Hệ này |
-| i18n *(chưa có GDD)* | vào | Chữ cho khóa câu hỏi và thói quen | i18n |
+| i18n (`i18n.md`) | vào | Chữ cho khóa câu hỏi và thói quen | i18n |
 
 *Giả định tạm cho các hệ chưa có GDD: các nút điều khiển (quy tắc 5) thuộc UI
 Requirements của hệ này; hệ gọi quyết thời điểm mở phiên và mở lại bàn sau phiên.*
@@ -631,7 +631,7 @@ trước khi vào production.*
 | Phát hiện chủ đề lỗi | **Cứng** cho `coached-move` và `post-game`; không cần cho `exercise` | Kết quả một nước: `primary`, `themes`, `r` kèm PV, `b` kèm PV, danh sách nước chiếu hết bị bỏ lỡ (do hệ gọi chuyển vào). Hệ này không gọi Phát hiện lỗi trực tiếp | MVP |
 | Giáo trình & dữ liệu bài học | **Mềm** | `refutations` (`turn`, `path`, `move`, `line`), khóa gợi ý thói quen của bài tập, công thức `material_balance` (F2, để tính `Δmat`); thiếu `refutation` thì dùng Stockfish, thiếu khóa gợi ý thì không hiện thói quen | MVP |
 | Tích hợp Stockfish | **Mềm** | `analyse` k = 1, owner `consequence-replay`, FEN của `P_after`, không kèm `moves`; chỉ cho `exercise` không có `refutation`. Thiếu engine: nguồn đó vào `unavailable`, hai nguồn còn lại không bị ảnh hưởng | MVP |
-| i18n *(chưa có GDD)* | **Mềm** | Chữ cho khóa câu hỏi và thói quen; thiếu khóa lúc chạy thì ẩn câu hỏi, phiên vẫn chạy (Edge Cases) | MVP |
+| i18n (`i18n.md`) | **Mềm** | Chữ cho khóa câu hỏi và thói quen; thiếu khóa lúc chạy thì ẩn câu hỏi, phiên vẫn chạy (Edge Cases) | MVP |
 
 **Các hệ phụ thuộc vào hệ này:**
 
