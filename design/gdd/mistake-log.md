@@ -14,7 +14,7 @@ xem sau khi học một bài, người học có ít mắc lại đúng loại l
 phẩm và CLB gộp lại và quyết định tiếp tục, đổi hướng hay bỏ giả thuyết cốt lõi. Hệ tồn tại
 vì Pillar 1 và 2 chỉ đáng đầu tư nếu bài học thực sự làm giảm lỗi lặp lại.
 
-> **Quick reference** — Layer: `Feature` · Priority: `MVP` · Key deps: `Đấu với AI, Phát hiện chủ đề lỗi, Kiểm tra thành thạo, Giáo trình, Lưu dữ liệu trên máy (tạm), Phân tích sau ván (mềm), Luật cờ (mềm), Màn hình chính (mềm), i18n (mềm)`
+> **Quick reference** — Layer: `Feature` · Priority: `MVP` · Key deps: `Đấu với AI, Phát hiện chủ đề lỗi, Kiểm tra thành thạo, Giáo trình, Lưu dữ liệu trên máy, Phân tích sau ván (mềm), Luật cờ (mềm), Màn hình chính (mềm), i18n (mềm)`
 
 ## Overview
 
@@ -91,7 +91,7 @@ CLB, những người cần biết giả thuyết có đứng vững để quy�
    quy tắc 5. Kết luận F4 chỉ tính trên dữ liệu **đã gộp** nhiều thiết bị (cần `min_learners`
    học viên), nên nằm ngoài ứng dụng. Hệ chỉ tính **khi xuất** (và trong kiểm thử), không
    chạy nền, và **không hiện con số nào cho người học**.
-8. **Lưu trữ.** Lưu qua Lưu dữ liệu trên máy *(tạm)* trong một không gian tên riêng
+8. **Lưu trữ.** Lưu qua Lưu dữ liệu trên máy (`local-storage.md`) trong một không gian tên riêng
    (`mistakelog`); ghi sau mỗi lần thay đổi; ghi lỗi thì giữ trong bộ nhớ và thử lại ở lần
    thay đổi kế tiếp. Chỉ giữ `max_games` ván mới nhất; vượt thì bỏ ván cũ nhất và tăng bộ đếm
    `droppedGames` (xuất kèm). Định dạng và dung lượng thật do ADR của Lưu trên máy quyết.
@@ -132,7 +132,7 @@ Trạng thái của **một mục ván** (`scan.status`):
 | Kiểm tra thành thạo | ra | `learnedTimestamps` (`firstPracticedAt`, `passedAt`) | Kiểm tra thành thạo |
 | Giáo trình | ra | Tra bài dạy chủ đề `T` ở bậc nhỏ nhất | Giáo trình |
 | Luật cờ | ra (mềm) | Tạo `pgn` cho mỗi ván khi xuất | Luật cờ |
-| Lưu dữ liệu trên máy *(chưa có GDD)* | ra và vào | Đọc/ghi không gian tên `mistakelog` | *(tạm)* Hệ này |
+| Lưu dữ liệu trên máy (`local-storage.md`) | ra và vào | `loadAll('mistakelog')`, `put`, `remove`, danh sách khóa hỏng, `status()` | Lưu trên máy |
 | Màn hình chính & điều hướng *(chưa có GDD)* | ra | Lối vào thao tác "Xuất dữ liệu" | *(tạm)* Hệ này |
 
 **Giả định tạm cho hệ chưa có GDD:** (a) `gameId` do Đấu với AI cấp và có trong `game-ended`,
@@ -318,7 +318,7 @@ Questions).
 - **If tải xuống bị chặn hoặc lỗi**: báo lỗi ở thao tác xuất; dữ liệu không đổi. Xuất
   **không xóa** gì; MVP không có thao tác xóa (Open Questions).
 - **If hai tab cùng mở**: MVP không hỗ trợ; ghi sau cùng thắng, và một mục `pending` của tab
-  kia có thể bị đánh `interrupted` sớm. Chờ Lưu trên máy chốt (Open Questions).
+  kia có thể bị đánh `interrupted` sớm. *Đã chốt:* chỉ một tab ghi; tab mở sau bị chặn và không ghi (`local-storage.md` quy tắc 8).
 
 **Chiến lược lệch hướng**
 
@@ -339,7 +339,7 @@ Questions).
 | Phát hiện chủ đề lỗi | **Cứng** (qua Đấu với AI) | Hình dạng kết quả một nước: `types`, `primary`, `themes`, `hidden`, `truncated`; `unassessedCount`. Không gọi trực tiếp | MVP |
 | Kiểm tra thành thạo & mở khóa | **Cứng** | `learnedTimestamps` (`firstPracticedAt`, `passedAt`). Thiếu thì vẫn ghi ván nhưng không đo được | MVP |
 | Giáo trình & dữ liệu bài học | **Cứng** | Tra bài dạy chủ đề `T` ở bậc nhỏ nhất. Thiếu thì vẫn ghi ván nhưng không đo được | MVP |
-| Lưu dữ liệu trên máy *(chưa có GDD)* | **Cứng** (tạm) | Đọc/ghi không gian tên `mistakelog`. Thiếu thì chỉ giữ trong bộ nhớ của phiên (Edge Cases) | MVP |
+| Lưu dữ liệu trên máy (`local-storage.md`) | **Cứng** | Đọc/ghi không gian tên `mistakelog`. Thiếu thì chỉ giữ trong bộ nhớ của phiên (Edge Cases) | MVP |
 | Phân tích sau ván | **Mềm** | `lesson-link-opened`, `replay-opened` kèm `gameId`. Thiếu thì bỏ phần `engagement` | MVP |
 | Luật cờ | **Mềm** | Tạo `pgn` cho mỗi ván khi xuất; thiếu thì bỏ trường `pgn` | MVP |
 | Màn hình chính & điều hướng *(chưa có GDD)* | **Mềm** | Lối vào thao tác "Xuất dữ liệu" | MVP |
@@ -356,8 +356,7 @@ của `coached-move`; lần mở `post-game` đến qua Phân tích sau ván).
 | *(VS)* Phân tích sau ván | Mềm | Ván cũ đã lưu (bản ghi) để xem lại / quét lại (Phân tích sau ván OQ 1) | Vertical Slice |
 | *(FV)* Màn hình HLV | Cứng | Dữ liệu lỗi theo học viên và chỉ số | Full Vision |
 
-**Giả định tạm cho hệ chưa có GDD:** (a) Lưu trên máy: giao diện đọc/ghi, tính đồng thời giữa
-các tab; (b) Màn hình chính: chỗ đặt "Xuất dữ liệu"; (c) `gameId` do Đấu với AI cấp. **Hệ
+**Giả định tạm cho hệ chưa có GDD:** (a) *(đã chốt ở `local-storage.md`)*; (b) Màn hình chính: chỗ đặt "Xuất dữ liệu"; (c) `gameId` do Đấu với AI cấp. **Hệ
 khác phải ghi quan hệ ngược về hệ này:** Phân tích sau ván (phát hai sự kiện, và bỏ câu
 "không phụ thuộc Nhật ký lỗi"), Giáo trình (là nguồn tra bài cho hệ này), Đấu với AI (thêm
 `gameId`), Ôn tập ngắt quãng khi có GDD.
@@ -441,7 +440,7 @@ giả; **[Int]** dùng hệ thật; **[Perf]** đo hiệu năng; **[UI]** ảnh 
 **Lưu trữ, giới hạn và xuất (quy tắc 8–10, Edge Cases)**
 
 24. **[Unit]** **GIVEN** `max_games = 3` và 5 ván lần lượt kết thúc, **THEN** giữ 3 ván mới nhất, `droppedGames = 2`, và tệp xuất có `droppedGames = 2`.
-25. **[Unit]** **GIVEN** một lần ghi thất bại rồi lần thay đổi kế tiếp ghi được, **THEN** cả hai thay đổi đã lưu; **GIVEN** Lưu trên máy không dùng được, **THEN** hệ chạy trong bộ nhớ, không ném lỗi, người học không thấy thông báo nào, và tệp xuất có cảnh báo "chưa lưu lâu dài".
+25. **[Unit]** **GIVEN** một lần ghi thất bại rồi lần thay đổi kế tiếp ghi được, **THEN** cả hai thay đổi đã lưu; **GIVEN** Lưu trên máy không dùng được, **THEN** hệ chạy trong bộ nhớ, không ném lỗi, hệ này không hiện thông báo nào cho người học (dòng báo nhẹ ở Màn hình chính là của Lưu trên máy, quy tắc 10), và tệp xuất có cảnh báo "chưa lưu lâu dài".
 26. **[Unit]** **GIVEN** một mục lưu thiếu trường, **THEN** mục đó bị bỏ kèm log, `corruptEntries = 1`, các mục khác nạp bình thường, không ném lỗi.
 27. **[Unit]** **GIVEN** 3 ván, **WHEN** xuất, **THEN** ra đúng **một** tệp JSON có: phiên bản lược đồ, `exportedAt`, `deviceId` (cùng giá trị ở mọi lần xuất), các hằng số, `firstPracticedAt` và `passedAt` của bài ứng với cả ba chủ đề, danh sách ván (mọi trường quy tắc 2 và `pgn`), `droppedGames`, `corruptEntries`, các cặp, `B`, `A`, `R`; **không** có trường kết luận; và không có trường tên hay email nào. **GIVEN** Luật cờ không tạo được `pgn`, **THEN** ván đó không có trường `pgn`, phần còn lại vẫn xuất.
 28. **[Unit]** **GIVEN** không có ván nào, **THEN** tệp hợp lệ với danh sách ván rỗng và ba cặp `not-learned`; **GIVEN** một ván `pending`, **THEN** nó có trong tệp với `pending` và không vào cửa sổ; **GIVEN** hai lần xuất liên tiếp, **THEN** hai tệp chỉ khác `exportedAt` và không có dữ liệu nào bị xóa.
@@ -467,10 +466,10 @@ này.
 |---|---|---|---|
 | 1 | **Không có nhóm đối chứng**: mức giảm lỗi có thể đến từ việc chơi thêm ván, không riêng từ bài học. Có cần nhóm đối chứng (ví dụ nhóm học bài sau) hay chấp nhận giới hạn này khi đọc kết quả | Đội sản phẩm + CLB (giao thức thử nghiệm) | Trước đợt thử nghiệm |
 | 2 | **Giao thức nghiên cứu** (ngoài ứng dụng): học viên chơi ≥ 5 ván trước khi học để có đường cơ sở; ≥ 5 học viên trong 4 tuần; ai chạy và ai gộp dữ liệu | Producer + CLB | Trước đợt thử nghiệm |
-| 3 | Máy dùng chung trộn dữ liệu nhiều học viên vào một hồ sơ (Kiểm tra thành thạo OQ 3); có cần hồ sơ học viên | GDD Lưu trên máy / Tài khoản | Khi viết GDD đó |
+| 3 | Máy dùng chung trộn dữ liệu nhiều học viên vào một hồ sơ (Kiểm tra thành thạo OQ 3); có cần hồ sơ học viên | GDD Lưu trên máy / Tài khoản | **Chuyển sang** `local-storage.md` OQ 1 |
 | 4 | Chuẩn hóa theo số nước (lỗi trên 100 nước) thay cho số đếm thô, vì ván rất ngắn kéo cả `B` lẫn `A` xuống | Đội sản phẩm, sau khi có dữ liệu đầu | Sau đợt thử nghiệm đầu |
 | 5 | Thêm `fen` (`P_before`) vào mục `flagged` của Đấu với AI: phân biệt hai vị trí cùng `ply`, và cho nhóm "tự sửa" (Phân tích sau ván OQ 4) | GDD Đấu với AI | Khi rà lại |
-| 6 | Lưu trên máy: định dạng, hạn mức dung lượng trình duyệt (**NOT SOURCEABLE** trong `docs/engine-reference/web/`), tính đồng thời nhiều tab, thao tác xóa/đặt lại dữ liệu, thời gian lưu | GDD / ADR Lưu trên máy | Khi viết GDD đó |
+| 6 | Lưu trên máy: định dạng, hạn mức dung lượng trình duyệt (**NOT SOURCEABLE** trong `docs/engine-reference/web/`), tính đồng thời nhiều tab, thao tác xóa/đặt lại dữ liệu, thời gian lưu | GDD / ADR Lưu trên máy | *Một phần đã trả lời* ở `local-storage.md`: định dạng (quy tắc 2, 12), nhiều tab (quy tắc 8), không có nút xóa (quy tắc 11). Còn mở: hạn mức và thời gian lưu → `local-storage.md` OQ 4 |
 | 7 | Dữ liệu ván của trẻ em ở CLB: có cần thông báo hoặc đồng ý trước khi xuất dữ liệu; ngoài phạm vi GDD này, không khẳng định yêu cầu pháp lý nào | Đội sản phẩm với CLB và người có thẩm quyền | Trước đợt thử nghiệm |
 | 8 | Công cụ gộp nhiều thiết bị (áp F3–F4 ngoài ứng dụng): ai viết, đặt ở đâu | Producer | Trước đợt thử nghiệm |
 | 9 | Bài dạy chủ đề `T` lấy ở bậc nhỏ nhất (MVP: bậc 1); khi giáo trình thêm bậc, cần ánh xạ rõ chủ đề → bài dùng làm mốc | GDD Giáo trình | Khi thêm bậc 2 |

@@ -625,7 +625,7 @@ vị trí cụ thể nằm trong bộ test vị trí (AC 28), do tác giả so�
 | 4 | k = 1 bỏ sót `missed-capture` khi nước bắt quân lời không phải nước tốt nhất; có cần k = 3 không | Kết quả bộ test | Sau khi có bộ test |
 | 5 | Thêm loại lỗi mới từ dữ liệu `unclassified` (bắt đôi, ghim, không thấy bị chiếu hết, đổi quân thiệt → `piece-value`) | GDD này, dựa trên Nhật ký lỗi | Vertical Slice |
 | 6 | Đấu với AI có cho lùi nước ở chế độ có thầy kèm không; bot có chờ kết quả kiểm tra rồi mới đi không | GDD Đấu với AI | Khi viết GDD đó |
-| 7 | Kết quả phân tích chỉ giữ trong bộ nhớ hay lưu qua phiên | GDD Nhật ký lỗi, Lưu trên máy | Khi viết các GDD đó |
+| 7 | Kết quả phân tích chỉ giữ trong bộ nhớ hay lưu qua phiên | GDD Nhật ký lỗi, Lưu trên máy | **Đã trả lời:** không lưu kết quả đầy đủ; Nhật ký lỗi lưu bản tối giản (`mistake-log.md` quy tắc 8, `local-storage.md` quy tắc 13) |
 | 8 | Cửa sổ 2 nửa nước của F5 (`gain_b`) có thể ước lượng cao khi đối thủ đáp bằng chiếu rồi lấy lại quân; có cần đo hết chuỗi bắt quân trong PV (đến nước yên đầu tiên) không | Kết quả bộ test (vị trí mồi, AC 28) | Sau khi có bộ test |
 | 9 | Đường dẫn và định dạng file dữ liệu (bảng loại lỗi → chủ đề và bốn hằng số) | Kiến trúc (ADR hoặc `/create-architecture`) | Trước khi code hệ này |
 | 10 | Chữ ký cuối cùng của `beginTurn`, `submitMove`, `endGame`, `takeBack` và `scanGame` (Core Rules 10, 12) | GDD Đấu với AI | Khi viết GDD đó |

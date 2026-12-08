@@ -473,7 +473,7 @@ không (Open Questions).
 |---|---|---|---|
 | 1 | Vòng dò nước bằng "Thử lại" (Edge Cases): có cần giới hạn số lần mỗi vị trí không | Chơi thử MVP | Sau lần chơi thử đầu |
 | 2 | Nhật ký lỗi đếm một lần mỗi (ván, nửa nước) hay mỗi lần thử; bỏ trùng `flagged` với kết quả quét theo (`ply`, `m`) | GDD Nhật ký lỗi | Khi viết GDD đó |
-| 3 | Lưu bản ghi `game-ended` ở đâu và bao lâu (kể cả kết quả quét dở); có khôi phục ván đang chơi sau khi tải lại không (MVP: không) | GDD Nhật ký lỗi, Lưu trên máy | Khi viết các GDD đó |
+| 3 | Lưu bản ghi `game-ended` ở đâu và bao lâu (kể cả kết quả quét dở); có khôi phục ván đang chơi sau khi tải lại không (MVP: không) | GDD Nhật ký lỗi, Lưu trên máy | **Đã trả lời:** Nhật ký lỗi lưu bản ghi (`mistake-log.md` quy tắc 8); MVP không khôi phục ván dở (`local-storage.md` quy tắc 13) |
 | 4 | Phân tích sau ván không gọi `scanGame` khi `gameActive` = true; chỗ hiện liên kết "học bài về chủ đề này" (Xem hậu quả OQ 4) | GDD Phân tích sau ván | Khi viết GDD đó |
 | 5 | Cập nhật `mistake-detection.md`: lý do của `endGame` thêm `abandoned` và `aborted`; xác nhận chữ ký các lời gọi (OQ 10 của hệ đó) | Lần rà lại Phát hiện lỗi | Khi rà lại |
 | 6 | Chơi thử: nhịp 800 ms có tự nhiên không; thời gian quét sau ván; số lần xem hậu quả liên tiếp với trẻ nhỏ (không có giới hạn ở MVP) | Chơi thử MVP | Sau lần chơi thử đầu |

@@ -354,7 +354,7 @@ thấy bị phạt không (Open Questions).
 
 | # | Câu hỏi | Ai giải quyết | Khi nào |
 |---|---|---|---|
-| 1 | Xem lại **ván cũ** (không chỉ ván gần nhất): ai lưu bản ghi và kết quả quét kèm PV, lưu bao lâu; cần cả lối vào từ Nhật ký lỗi | GDD Nhật ký lỗi, Lưu trên máy | Khi viết các GDD đó; Vertical Slice |
+| 1 | Xem lại **ván cũ** (không chỉ ván gần nhất): ai lưu bản ghi và kết quả quét kèm PV, lưu bao lâu; cần cả lối vào từ Nhật ký lỗi | GDD Nhật ký lỗi, Lưu trên máy | Vertical Slice (mở; xem `local-storage.md` OQ 8) |
 | 2 | "Phân tích nốt" cho ván bị hủy quét giữa chừng: cần thêm lời gọi `scanGame` và dùng `gameActive` | Chơi thử MVP | Sau lần chơi thử đầu |
 | 3 | Phát hiện lỗi cần ghi rõ phần tử của `themes` ứng với `primary` (hệ này lấy chủ đề của `primary`) | Lần rà lại Phát hiện lỗi | Khi rà lại |
 | 4 | Có cần nhóm "bạn đã tự sửa" cho các nước đã thử lại? Cần thêm `fen` (`P_before`) vào mục `flagged` của Đấu với AI | Chơi thử MVP | Sau lần chơi thử đầu |

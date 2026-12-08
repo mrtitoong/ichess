@@ -15,7 +15,7 @@ theo thứ tự giáo trình. Chưa đạt thì luyện lại rồi thi lại, k
 không bao giờ mất. Đây là Pillar 3 *Lộ trình là xương sống* ở dạng luật: học theo thứ
 tự, qua kiểm tra mới đi tiếp, mà thất bại không mất gì.
 
-> **Quick reference** — Layer: `Feature` · Priority: `MVP` · Key deps: `Giáo trình, Trình chạy bài học, Lưu dữ liệu trên máy (tạm)`
+> **Quick reference** — Layer: `Feature` · Priority: `MVP` · Key deps: `Giáo trình, Trình chạy bài học, Lưu dữ liệu trên máy`
 
 ## Overview
 
@@ -121,7 +121,7 @@ Trạng thái theo từng bài, luôn suy ra từ bản ghi và lộ trình (quy
 | Giáo trình | vào | Lộ trình (bậc, bài `published`, `order`, `level`), `status`, `replacedBy`, số `checkExercises` | Giáo trình |
 | Trình chạy bài học | vào | `practice-complete` / `check-complete` / `abandoned` kèm kết quả thô, `lessonId`, `version` | Trình chạy bài học |
 | Trình chạy bài học | ra | `check-graded` (`verdict`, đúng / chấm được, `requiredCorrect`, `unlockedLessonId`) cho màn tổng kết `check` | Hệ này |
-| Lưu dữ liệu trên máy *(chưa có GDD)* | ra và vào | Đọc / ghi bản ghi theo `lessonId` | Lưu trên máy *(tạm)* |
+| Lưu dữ liệu trên máy (`local-storage.md`) | ra và vào | `loadAll('mastery')`, `put` theo `lessonId`, khai báo phiên bản lược đồ và bước nâng cấp | Lưu trên máy |
 | Màn hình chính *(chưa có GDD)* | ra | `canPractice`, `canTakeCheck`, `getLessonState`, `nextLesson` | Hệ này |
 | Phân tích sau ván *(chưa có GDD)* | ra | `getLessonState` (bài khóa: chỉ hiện tên), `L` | Hệ này |
 | Giáo trình (tra cứu lỗi → bài) | ra | `L` (hệ gọi tra cứu truyền vào) | Hệ này |
@@ -239,7 +239,7 @@ div 100 = 4; 5 → (400 + 99) div 100 = 4.
 
 - **If kho lưu không dùng được** (trình duyệt chặn, hết dung lượng): hệ giữ bản ghi trong
   bộ nhớ đến hết phiên; tiến độ mất khi tải lại trang. Phát hiện và cảnh báo người học
-  thuộc Lưu trên máy *(tạm)*.
+  thuộc Lưu trên máy (`local-storage.md` quy tắc 10: dòng báo nhẹ ở Màn hình chính).
 - **If ghi thất bại giữa phiên**: giữ trong bộ nhớ, thử ghi lại ở lần đổi kế tiếp.
 - **If bản ghi đọc lên thiếu trường hoặc sai kiểu**: trường thời điểm coi là rỗng,
   `checkReady` coi là false; không ném lỗi, ghi log.
@@ -268,7 +268,7 @@ div 100 = 4; 5 → (400 + 99) div 100 = 4.
 |---|---|---|---|
 | Giáo trình & dữ liệu bài học | **Cứng** | Lộ trình (bậc, bài `published` theo `order`, `level`, `status`, `replacedBy`); `CHECK_MIN` (Formulas 3) | `curriculum.md` |
 | Trình chạy bài học | **Cứng** | `practice-complete` / `check-complete` / `abandoned` kèm kết quả thô theo thứ tự bài tập, `lessonId`, `version` (Core Rules 10–11) | `lesson-runner.md` |
-| Lưu dữ liệu trên máy | **Cứng** | Đọc / ghi bản ghi theo `lessonId`, không gian tên `mastery`. Thiếu kho thì hệ chạy trong bộ nhớ nhưng tiến độ mất khi tải lại, nên MVP không đạt yêu cầu "lưu trên máy" | Chưa có, hợp đồng tạm |
+| Lưu dữ liệu trên máy | **Cứng** | Đọc / ghi bản ghi theo `lessonId`, không gian tên `mastery`. Thiếu kho thì hệ chạy trong bộ nhớ nhưng tiến độ mất khi tải lại, nên MVP không đạt yêu cầu "lưu trên máy" | `local-storage.md` |
 
 Hệ không cần i18n: không có chuỗi nào; chữ kết quả thuộc màn tổng kết (UI Requirements).
 
@@ -431,9 +431,9 @@ lưu giả ghi lại mọi lần đọc / ghi. `pass_pct = 80` trừ khi ghi kh�
 |---|---|---|---|
 | 1 | `pass_pct = 80` là ước lượng không có nguồn; đúng ngưỡng chưa? | Chơi thử MVP | Sau lần chơi thử đầu tiên |
 | 2 | Vòng "sai → bỏ qua hết bài tập → thi lại" cho phép đoán mò bộ câu cố định. Cần kho câu kiểm tra lớn hơn `CHECK_MAX` và bốc ngẫu nhiên, hay bắt giải được ít nhất một bài tập? | Giáo trình + hệ này | Sau chơi thử MVP; trước Vertical Slice |
-| 3 | Nhiều học viên dùng chung máy tính bảng ở CLB thì dùng chung tiến độ. Có cần hồ sơ học viên trên máy ở MVP không? | Lưu trên máy / Tài khoản | Khi viết GDD Lưu trên máy (#11) |
+| 3 | Nhiều học viên dùng chung máy tính bảng ở CLB thì dùng chung tiến độ. Có cần hồ sơ học viên trên máy ở MVP không? | Lưu trên máy / Tài khoản | **Chuyển sang** `local-storage.md` OQ 1 (MVP: một hồ sơ mỗi trình duyệt) |
 | 4 | Bài xếp lớp ghi đạt cho nhiều bài bằng cách nào (hiện chỉ có đường ghi qua sự kiện của Trình chạy) | GDD Bài xếp lớp | Full Vision |
 | 5 | Tiếng cho đạt / chưa đạt | GDD Âm thanh phản hồi | Khi viết GDD đó |
 | 6 | Ôn tập ngắt quãng có làm bài đã đạt "phai" đi không (hiện đạt là vĩnh viễn) | GDD Ôn tập | Vertical Slice |
 | 7 | Chuỗi `replacedBy` (Giáo trình OQ 12) và kiểu của `level` (Giáo trình OQ 13) ảnh hưởng quy tắc 3 và 9 | Giáo trình | Trước khi viết ADR định dạng file |
-| 8 | Định dạng bản ghi và cách lưu (không gian tên `mastery`) | ADR của Lưu trên máy | Trước khi code hệ này |
+| 8 | Định dạng bản ghi và cách lưu (không gian tên `mastery`) | ADR của Lưu trên máy | Trước khi code hệ này. *Một phần đã trả lời:* hợp đồng (phong bì, phiên bản, nâng cấp) chốt ở `local-storage.md`; cơ chế cụ thể → `local-storage.md` OQ 4 |

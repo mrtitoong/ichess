@@ -57,13 +57,13 @@ khả năng tiếp cận màu nằm trong Bàn cờ; hai chế độ đấu nằ
 | 5 | Phát hiện chủ đề lỗi | Gameplay | MVP | In Review | design/gdd/mistake-detection.md | Luật cờ, Tích hợp Stockfish, Giáo trình |
 | 6 | Xem hậu quả & tua lại | Gameplay | MVP | Approved | design/gdd/consequence-replay.md | Luật cờ, Tích hợp Stockfish (mềm), Bàn cờ, Phát hiện lỗi, Giáo trình (mềm — refutations) |
 | 7 | Trình chạy bài học | Gameplay | MVP | Designed | design/gdd/lesson-runner.md | Bàn cờ (cần chế độ `select`), Giáo trình, Xem hậu quả, Luật cờ, Tích hợp Stockfish (mềm) — UX flag: chạy `/ux-design` cho màn hình bài học |
-| 8 | Kiểm tra thành thạo & mở khóa | Progression | MVP | Designed | design/gdd/mastery-check.md | Giáo trình, Trình chạy bài học, Lưu trên máy (hợp đồng tạm) — UX flag: màn tổng kết `check`, danh sách bài |
+| 8 | Kiểm tra thành thạo & mở khóa | Progression | MVP | Designed | design/gdd/mastery-check.md | Giáo trình, Trình chạy bài học, Lưu trên máy — UX flag: màn tổng kết `check`, danh sách bài |
 | 9 | Đấu với AI | Gameplay | MVP | Designed | design/gdd/ai-opponent.md | Luật cờ, Tích hợp Stockfish, Bàn cờ, Phát hiện lỗi, Xem hậu quả, i18n (mềm) — UX flag: màn thiết lập ván, màn ván, kết quả ván |
 | 10 | Phân tích sau ván | Gameplay | MVP | Designed | design/gdd/post-game-analysis.md | Giáo trình, Phát hiện lỗi, Đấu với AI, Luật cờ, Xem hậu quả (mềm), Kiểm tra thành thạo (trạng thái khóa, bậc `L`), i18n (mềm) — UX flag: màn hình phân tích |
-| 11 | Lưu dữ liệu trên máy | Persistence | MVP | Not Started | — | — |
+| 11 | Lưu dữ liệu trên máy | Persistence | MVP | Designed | design/gdd/local-storage.md | i18n (mềm), Màn hình chính (mềm — chỗ đặt dòng báo) — UX flag: gộp vào spec Màn hình chính |
 | 12 | Nhật ký lỗi & đo kiểm chứng | Meta | MVP | Designed | design/gdd/mistake-log.md | Đấu với AI (`game-ended`, `scan-finished`), Phát hiện lỗi (qua Đấu với AI), Kiểm tra thành thạo, Giáo trình, Lưu trên máy, Phân tích sau ván (mềm), Luật cờ (mềm — xuất PGN), Màn hình chính (mềm), i18n (mềm) |
 | 13 | i18n (inferred) | Meta | MVP | Not Started | — | — |
-| 14 | Màn hình chính & điều hướng (inferred) | UI | MVP | Not Started | — | Trình chạy bài học, Đấu với AI, i18n, Kiểm tra thành thạo (mở khóa, bài kế tiếp) |
+| 14 | Màn hình chính & điều hướng (inferred) | UI | MVP | Not Started | — | Trình chạy bài học, Đấu với AI, i18n, Kiểm tra thành thạo (mở khóa, bài kế tiếp), Lưu trên máy (mềm — dòng báo, màn chặn tab) |
 | 15 | Bản đồ thành thạo | UI | Vertical Slice | Not Started | — | Giáo trình, Kiểm tra thành thạo |
 | 16 | Âm thanh phản hồi | Audio | MVP | Not Started | — | Bàn cờ |
 | 17 | Ôn tập ngắt quãng | Progression | Vertical Slice | Not Started | — | Kiểm tra thành thạo, Lưu trên máy, Nhật ký lỗi |
@@ -214,10 +214,10 @@ Effort: S = 1 phiên, M = 2–3 phiên, L = 4+ phiên (ước lượng thô).
 | Metric | Count |
 |--------|-------|
 | Total systems identified | 25 |
-| Design docs started | 11 |
+| Design docs started | 12 |
 | Design docs reviewed | 1 |
 | Design docs approved | 4 |
-| MVP systems designed | 11/15 |
+| MVP systems designed | 12/15 |
 | Vertical Slice systems designed | 0/4 |
 
 ---
@@ -233,5 +233,7 @@ Effort: S = 1 phiên, M = 2–3 phiên, L = 4+ phiên (ước lượng thô).
 > **UX Flag — Xem hậu quả & tua lại (#6):** hệ có giao diện riêng (thanh điều khiển, hộp câu hỏi, trạng thái chờ). Ở Pre-Production chạy `/ux-design` cho thành phần này trước khi viết epic.
 
 > **UX Flag — Bàn cờ tương tác (#3):** thành phần dùng chung có giao diện (bàn, bộ chọn quân phong, lớp chú thích, khả năng tiếp cận bằng bàn phím và trình đọc màn hình chưa quyết). Ở Pre-Production chạy `/ux-design` cho thành phần này trước khi viết epic.
+
+> **UX Flag — Lưu dữ liệu trên máy (#11):** góp hai bề mặt (dòng báo nhẹ "có thể không được lưu", màn chặn tab khác). Gộp vào spec `/ux-design` của Màn hình chính, không viết spec riêng.
 
 > **UX Flag — Kiểm tra thành thạo & mở khóa (#8):** góp nội dung cho màn tổng kết `check` (đạt / chưa đạt / chưa chấm được) và trạng thái bài trên danh sách bài. Ở Pre-Production chạy `/ux-design` cho các màn đó trước khi viết epic.
