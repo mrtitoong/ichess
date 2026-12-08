@@ -63,7 +63,7 @@ khả năng tiếp cận màu nằm trong Bàn cờ; hai chế độ đấu nằ
 | 11 | Lưu dữ liệu trên máy | Persistence | MVP | Designed | design/gdd/local-storage.md | i18n (mềm), Màn hình chính (mềm — chỗ đặt dòng báo) — UX flag: gộp vào spec Màn hình chính |
 | 12 | Nhật ký lỗi & đo kiểm chứng | Meta | MVP | Designed | design/gdd/mistake-log.md | Đấu với AI (`game-ended`, `scan-finished`), Phát hiện lỗi (qua Đấu với AI), Kiểm tra thành thạo, Giáo trình, Lưu trên máy, Phân tích sau ván (mềm), Luật cờ (mềm — xuất PGN), Màn hình chính (mềm), i18n (mềm) |
 | 13 | i18n (inferred) | Meta | MVP | Designed | design/gdd/i18n.md | — |
-| 14 | Màn hình chính & điều hướng (inferred) | UI | MVP | Not Started | — | Trình chạy bài học, Đấu với AI, i18n, Kiểm tra thành thạo (mở khóa, bài kế tiếp), Lưu trên máy (mềm — dòng báo, màn chặn tab) |
+| 14 | Màn hình chính & điều hướng (inferred) | UI | MVP | Designed | design/gdd/home-navigation.md | Kiểm tra thành thạo (mở khóa, bài kế tiếp), Giáo trình, Trình chạy bài học, Đấu với AI, Lưu trên máy, i18n, Phân tích sau ván (mềm), Nhật ký lỗi (mềm) — UX flag: màn hình chính (gộp bề mặt của #11, #12) |
 | 15 | Bản đồ thành thạo | UI | Vertical Slice | Not Started | — | Giáo trình, Kiểm tra thành thạo |
 | 16 | Âm thanh phản hồi | Audio | MVP | Not Started | — | Bàn cờ |
 | 17 | Ôn tập ngắt quãng | Progression | Vertical Slice | Not Started | — | Kiểm tra thành thạo, Lưu trên máy, Nhật ký lỗi |
@@ -214,10 +214,10 @@ Effort: S = 1 phiên, M = 2–3 phiên, L = 4+ phiên (ước lượng thô).
 | Metric | Count |
 |--------|-------|
 | Total systems identified | 25 |
-| Design docs started | 13 |
+| Design docs started | 14 |
 | Design docs reviewed | 1 |
 | Design docs approved | 4 |
-| MVP systems designed | 13/15 |
+| MVP systems designed | 14/15 |
 | Vertical Slice systems designed | 0/4 |
 
 ---
@@ -233,6 +233,8 @@ Effort: S = 1 phiên, M = 2–3 phiên, L = 4+ phiên (ước lượng thô).
 > **UX Flag — Xem hậu quả & tua lại (#6):** hệ có giao diện riêng (thanh điều khiển, hộp câu hỏi, trạng thái chờ). Ở Pre-Production chạy `/ux-design` cho thành phần này trước khi viết epic.
 
 > **UX Flag — Bàn cờ tương tác (#3):** thành phần dùng chung có giao diện (bàn, bộ chọn quân phong, lớp chú thích, khả năng tiếp cận bằng bàn phím và trình đọc màn hình chưa quyết). Ở Pre-Production chạy `/ux-design` cho thành phần này trước khi viết epic.
+
+> **UX Flag — Màn hình chính & điều hướng (#14):** bảy màn (chờ, chặn, chính, bài học, ván, phân tích, người phụ trách); nút chính gợi ý bước kế, danh sách bài, lối phụ. Ở Pre-Production chạy `/ux-design` cho Màn hình chính trước khi viết epic; spec gộp bề mặt của #11 và thao tác xuất của #12.
 
 > **UX Flag — Lưu dữ liệu trên máy (#11):** góp hai bề mặt (dòng báo nhẹ "có thể không được lưu", màn chặn tab khác). Gộp vào spec `/ux-design` của Màn hình chính, không viết spec riêng.
 

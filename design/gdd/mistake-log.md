@@ -133,7 +133,7 @@ Trạng thái của **một mục ván** (`scan.status`):
 | Giáo trình | ra | Tra bài dạy chủ đề `T` ở bậc nhỏ nhất | Giáo trình |
 | Luật cờ | ra (mềm) | Tạo `pgn` cho mỗi ván khi xuất | Luật cờ |
 | Lưu dữ liệu trên máy (`local-storage.md`) | ra và vào | `loadAll('mistakelog')`, `put`, `remove`, danh sách khóa hỏng, `status()` | Lưu trên máy |
-| Màn hình chính & điều hướng *(chưa có GDD)* | ra | Lối vào thao tác "Xuất dữ liệu" | *(tạm)* Hệ này |
+| Màn hình chính & điều hướng (`home-navigation.md`) | ra | Lối vào thao tác "Xuất dữ liệu" (màn `coach`) | Hệ này |
 
 **Giả định tạm cho hệ chưa có GDD:** (a) `gameId` do Đấu với AI cấp và có trong `game-ended`,
 `scan-finished` và hai sự kiện của Phân tích sau ván; (b) giao diện đọc/ghi của Lưu trên máy;
@@ -342,7 +342,7 @@ Questions).
 | Lưu dữ liệu trên máy (`local-storage.md`) | **Cứng** | Đọc/ghi không gian tên `mistakelog`. Thiếu thì chỉ giữ trong bộ nhớ của phiên (Edge Cases) | MVP |
 | Phân tích sau ván | **Mềm** | `lesson-link-opened`, `replay-opened` kèm `gameId`. Thiếu thì bỏ phần `engagement` | MVP |
 | Luật cờ | **Mềm** | Tạo `pgn` cho mỗi ván khi xuất; thiếu thì bỏ trường `pgn` | MVP |
-| Màn hình chính & điều hướng *(chưa có GDD)* | **Mềm** | Lối vào thao tác "Xuất dữ liệu" | MVP |
+| Màn hình chính & điều hướng (`home-navigation.md`) | **Mềm** | Lối vào thao tác "Xuất dữ liệu" | MVP |
 | i18n | **Mềm** | Khóa chữ của thao tác xuất, cảnh báo "chưa được lưu lâu dài", lỗi tải xuống; thiếu khóa thì ẩn chữ | MVP |
 
 **Không phụ thuộc:** Tích hợp Stockfish (không gọi engine) và Xem hậu quả (không đếm lần xem
@@ -356,7 +356,7 @@ của `coached-move`; lần mở `post-game` đến qua Phân tích sau ván).
 | *(VS)* Phân tích sau ván | Mềm | Ván cũ đã lưu (bản ghi) để xem lại / quét lại (Phân tích sau ván OQ 1) | Vertical Slice |
 | *(FV)* Màn hình HLV | Cứng | Dữ liệu lỗi theo học viên và chỉ số | Full Vision |
 
-**Giả định tạm cho hệ chưa có GDD:** (a) *(đã chốt ở `local-storage.md`)*; (b) Màn hình chính: chỗ đặt "Xuất dữ liệu"; (c) `gameId` do Đấu với AI cấp. **Hệ
+**Giả định tạm cho hệ chưa có GDD:** (a) *(đã chốt ở `local-storage.md`)*; (b) *(đã chốt: màn `coach`, `home-navigation.md` quy tắc 8)*; (c) `gameId` do Đấu với AI cấp. **Hệ
 khác phải ghi quan hệ ngược về hệ này:** Phân tích sau ván (phát hai sự kiện, và bỏ câu
 "không phụ thuộc Nhật ký lỗi"), Giáo trình (là nguồn tra bài cho hệ này), Đấu với AI (thêm
 `gameId`), Ôn tập ngắt quãng khi có GDD.

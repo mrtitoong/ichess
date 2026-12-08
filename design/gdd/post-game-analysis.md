@@ -45,7 +45,7 @@ mỗi lỗi chỉ cho tôi đi đâu tiếp"), không phải một bảng điể
    đĩa** (lưu trữ là việc của Nhật ký lỗi); phân tích mất khi đóng ứng dụng. Mục `flagged`
    **không dùng** ở đây: danh sách lỗi chỉ lấy từ kết quả quét của chuỗi nước đã đi.
 2. **Mở màn hình.** Chỉ khi người học bấm "Xem phân tích" ở màn kết quả ván, hoặc vào lại từ
-   Màn hình chính *(tạm: hệ hỏi `hasAnalysis()` để điều hướng biết có lối vào hay không)*.
+   Màn hình chính (hỏi `hasAnalysis()` để hiện lối vào; `home-navigation.md` quy tắc 4).
    Chỉ mở được khi đã có `scan-finished` của ván đó (kể cả `scanComplete = false`). Hệ không
    tự mở, không bật lên giữa ván.
 3. **Lỗi được liệt kê.** Từ kết quả quét, giữ mục có `verdict = mistake`, `hidden = false`
@@ -72,7 +72,7 @@ mỗi lỗi chỉ cho tôi đi đâu tiếp"), không phải một bảng điể
    | "Không có bài" | Chỉ tên chủ đề, không nút |
 
    Nút mở bài gửi yêu cầu mở bài `lessonId` (nguồn `post-game-analysis`) cho điều hướng
-   *(tạm: Màn hình chính và Trình chạy bài học nhận)*. Khi quay lại, màn hình dựng lại từ
+   (Màn hình chính nhận, kiểm tra `canPractice` rồi mở phiên `practice`; `home-navigation.md` quy tắc 10). Khi quay lại, màn hình dựng lại từ
    phân tích đang giữ trong bộ nhớ.
 7. **Xem hậu quả.** Nút "Xem hậu quả" mở một phiên `post-game`: `fen` = `P_before`, `m`,
    `result` (nguyên kết quả quét của nước đó, gồm PV), `gameMode = none`,
@@ -117,7 +117,7 @@ mỗi lỗi chỉ cho tôi đi đâu tiếp"), không phải một bảng điể
 | Kiểm tra thành thạo | ra | `getLessonState`, `L` | Kiểm tra thành thạo |
 | Xem hậu quả & tua lại | ra / vào | Ra: yêu cầu `post-game`. Vào: sự kiện kết thúc, lỗi mở phiên | Xem hậu quả |
 | Luật cờ | ra | Phát lại `moves` để dựng `P_before` và số nước; đổi UCI sang SAN | Luật cờ |
-| Màn hình chính & điều hướng *(chưa có GDD)* | ra | `hasAnalysis()`; yêu cầu mở bài `lessonId` | *(tạm)* Hệ này |
+| Màn hình chính & điều hướng (`home-navigation.md`) | ra | `hasAnalysis()`; yêu cầu mở bài `lessonId` | Hệ này |
 | i18n *(chưa có GDD)* | ra | Khóa chữ | i18n |
 
 **Giả định tạm cho hệ chưa có GDD:** `hasAnalysis()`, yêu cầu mở bài và việc điều hướng trả
@@ -210,7 +210,7 @@ thành thạo (quy tắc 10), nên không có gì để "chơi" ở đây.
 | Kiểm tra thành thạo & mở khóa | **Cứng** | `getLessonState`, `L` | MVP |
 | Luật cờ | **Cứng** | Phát lại `moves` để dựng `P_before` và số nước; đổi UCI sang SAN | MVP |
 | Xem hậu quả & tua lại | **Mềm** | Phiên `post-game`, sự kiện kết thúc. Thiếu thì danh sách và liên kết bài vẫn chạy, chỉ không có nút "Xem hậu quả" | MVP |
-| Màn hình chính & điều hướng *(chưa có GDD)* | **Mềm** | Điều hướng tới bài học; lối vào lại từ `hasAnalysis()`. Thiếu thì chỉ vào được từ màn kết quả ván | MVP |
+| Màn hình chính & điều hướng (`home-navigation.md`) | **Mềm** | Điều hướng tới bài học; lối vào lại từ `hasAnalysis()`. Thiếu thì chỉ vào được từ màn kết quả ván | MVP |
 | i18n | **Mềm** | Khóa chữ; thiếu khóa thì ẩn chữ, không hiện khóa thô | MVP |
 
 **Không phụ thuộc:** Tích hợp Stockfish (hệ không gọi engine), Lưu trên máy và Nhật ký lỗi
@@ -220,7 +220,7 @@ thành thạo (quy tắc 10), nên không có gì để "chơi" ở đây.
 
 | Hệ | Loại | Cần gì | Tier |
 |---|---|---|---|
-| Màn hình chính & điều hướng *(chưa có GDD)* | Mềm | `hasAnalysis()` để hiện lối "xem lại ván vừa rồi" | MVP |
+| Màn hình chính & điều hướng (`home-navigation.md`) | Mềm | `hasAnalysis()` để hiện lối "xem lại ván vừa rồi" | MVP |
 | Trình chạy bài học | Mềm | Nhận yêu cầu mở bài từ nguồn `post-game-analysis` (qua điều hướng) | MVP |
 
 **Giả định tạm cho hệ chưa có GDD:** xem ghi chú cuối Interactions. Hệ khác chưa ghi quan hệ
@@ -359,7 +359,7 @@ thấy bị phạt không (Open Questions).
 | 3 | Phát hiện lỗi cần ghi rõ phần tử của `themes` ứng với `primary` (hệ này lấy chủ đề của `primary`) | Lần rà lại Phát hiện lỗi | Khi rà lại |
 | 4 | Có cần nhóm "bạn đã tự sửa" cho các nước đã thử lại? Cần thêm `fen` (`P_before`) vào mục `flagged` của Đấu với AI | Chơi thử MVP | Sau lần chơi thử đầu |
 | 5 | Ảnh bàn cờ thu nhỏ cho mỗi dòng lỗi (MVP không có) | UX spec, chơi thử | Vertical Slice |
-| 6 | `hasAnalysis()` và yêu cầu mở bài `lessonId` là tạm: Màn hình chính và Trình chạy bài học phải chốt chữ ký và việc điều hướng trả về | GDD Màn hình chính; Trình chạy bài học | Khi viết/rà lại |
+| 6 | `hasAnalysis()` và yêu cầu mở bài `lessonId` là tạm: Màn hình chính và Trình chạy bài học phải chốt chữ ký và việc điều hướng trả về | GDD Màn hình chính; Trình chạy bài học | **Đã trả lời:** `home-navigation.md` quy tắc 4, 10 (lối vào lại, mở bài qua `canPractice`) |
 | 7 | Đồng bộ GDD khác: Luật cờ và Trình chạy bài học ghi quan hệ ngược về hệ này; Đấu với AI bỏ `gameActive` khỏi cột "cần gì" của hệ này ở MVP; hàng #10 của systems-index thêm Luật cờ và i18n | Lần rà lại các GDD đó | Khi rà lại |
 | 8 | Chơi thử: gom theo chủ đề có đủ rõ cho trẻ nhỏ; tỉ lệ bấm vào bài học sau khi xem lỗi (đo ở Nhật ký lỗi); số lỗi nhiều (20+) có làm trẻ thấy bị phạt, có nên thu gọn khối | Chơi thử MVP | Sau lần chơi thử đầu |
 | 9 | Yêu cầu tiếp cận cho màn hình (cỡ vùng chạm, đọc màn hình, phím tắt) | `design/accessibility-requirements.md`, UX spec | Trước khi viết epic UI |

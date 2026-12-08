@@ -152,7 +152,7 @@ lại.
 | Xem hậu quả & tua lại | ra và vào | Ra: phiên `coached-move`. Vào: `retry-requested`, `dismissed`, `cancelled` | Xem hậu quả |
 | Phân tích sau ván *(chưa có GDD)* | ra | `game-ended` kèm bản ghi ván; `scan-finished` kèm kết quả quét và `scanComplete` | Hệ này |
 | Nhật ký lỗi *(chưa có GDD)* | ra | Như trên, gồm `flagged` (kể cả mục đã thử lại) | Hệ này |
-| Màn hình chính *(chưa có GDD)* | vào | Lối vào "Đấu với AI"; trạng thái engine để khóa nút | Màn hình chính |
+| Màn hình chính (`home-navigation.md`) | vào | Lối vào "Đấu với AI"; mở màn thiết lập kèm chế độ chọn sẵn (`coached` hoặc không); trạng thái engine để khóa nút | Màn hình chính |
 
 *Giả định tạm cho các hệ chưa có GDD: Phân tích sau ván và Nhật ký lỗi nhận hai sự kiện
 `game-ended` và `scan-finished`, và Phân tích sau ván không gọi `scanGame` khi đang có
@@ -338,7 +338,7 @@ Không có vòng phản hồi dương (MVP không có điểm số, Elo hay ph�
 |---|---|---|---|
 | Phân tích sau ván *(chưa có GDD)* | **Cứng** | `game-ended` (bản ghi ván, gồm `flagged`); `scan-finished` (kết quả quét, `scanComplete`); `gameActive` | MVP |
 | Nhật ký lỗi & đo kiểm chứng *(chưa có GDD)* | **Cứng** | Như trên; dữ liệu cho chỉ số kiểm chứng của MVP | MVP |
-| Màn hình chính & điều hướng *(chưa có GDD)* | **Cứng** | Lối vào "Đấu với AI"; trạng thái engine để khóa nút | MVP |
+| Màn hình chính & điều hướng (`home-navigation.md`) | **Cứng** | Lối vào "Đấu với AI" (kèm chế độ chọn sẵn); trạng thái engine để khóa nút; điều hướng sau màn kết quả | MVP |
 | *(VS)* Giải đấu | Cứng | Ván với bot cho vòng đấu có bot | VS |
 | *(Alpha)* Elo | Cứng | Kết quả ván (người thắng/hòa, mức của bot) | Alpha |
 | *(Alpha)* Đấu online | Mềm | Dùng chung khung ván, nước đối thủ từ mạng thay cho bot | Alpha |
@@ -482,6 +482,7 @@ không (Open Questions).
 | 9 | Đồng hồ, đề nghị hòa, chế độ hòa `fide` (Alpha): MVP không có | GDD Giải đấu, Elo | Vertical Slice / Alpha |
 | 10 | Bỏ ván đấu thật để tránh thua khi có Elo | GDD Elo | Alpha |
 | 11 | Gợi ý mức bot theo tiến độ giáo trình (đọc `L` của Kiểm tra thành thạo) thay vì chọn tự do | Chơi thử, Vertical Slice | Vertical Slice |
+| 12 | Màn thiết lập phải nhận **chế độ chọn sẵn** từ Màn hình chính (`home-navigation.md` quy tắc 5); người học vẫn đổi được | Lần rà lại hệ này | Khi rà lại |
 
 **Câu hỏi của hệ khác đã chốt ở GDD này (cần ghi lại ở đó):** Stockfish OQ 9 (`play` chỉ gửi
 sau khi kiểm tra xong nên không tranh hàng đợi); Phát hiện lỗi OQ 6 (chỉ lùi nước qua "Thử

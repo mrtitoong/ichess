@@ -122,7 +122,7 @@ Trạng thái theo từng bài, luôn suy ra từ bản ghi và lộ trình (quy
 | Trình chạy bài học | vào | `practice-complete` / `check-complete` / `abandoned` kèm kết quả thô, `lessonId`, `version` | Trình chạy bài học |
 | Trình chạy bài học | ra | `check-graded` (`verdict`, đúng / chấm được, `requiredCorrect`, `unlockedLessonId`) cho màn tổng kết `check` | Hệ này |
 | Lưu dữ liệu trên máy (`local-storage.md`) | ra và vào | `loadAll('mastery')`, `put` theo `lessonId`, khai báo phiên bản lược đồ và bước nâng cấp | Lưu trên máy |
-| Màn hình chính *(chưa có GDD)* | ra | `canPractice`, `canTakeCheck`, `getLessonState`, `nextLesson` | Hệ này |
+| Màn hình chính (`home-navigation.md`) | ra | `canPractice`, `canTakeCheck`, `getLessonState`, `nextLesson` | Hệ này |
 | Phân tích sau ván *(chưa có GDD)* | ra | `getLessonState` (bài khóa: chỉ hiện tên), `L` | Hệ này |
 | Giáo trình (tra cứu lỗi → bài) | ra | `L` (hệ gọi tra cứu truyền vào) | Hệ này |
 | Nhật ký lỗi *(chưa có GDD)* | ra | `learnedTimestamps` | Hệ này |

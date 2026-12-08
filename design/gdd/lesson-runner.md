@@ -184,7 +184,7 @@ Pillar 4 (gợi ý nhắc thói quen, không đưa đáp án).
 | Tích hợp Stockfish | ra và vào | `play` theo tên mức, owner `lesson-runner`, kèm `moves`; hủy khi bỏ phiên. Vào: nước của bot hoặc `engine-unavailable` | Stockfish |
 | Kiểm tra thành thạo | ra | `practice-complete` / `check-complete` / `abandoned` kèm kết quả thô và `version` | Trình chạy bài học |
 | Kiểm tra thành thạo | vào | `check-graded` (`verdict`, đúng / chấm được, `requiredCorrect`, `unlockedLessonId`) để màn tổng kết `check` hiện đạt / chưa đạt (`mastery-check.md` Core Rule 5, UI Requirements) | Kiểm tra thành thạo |
-| Màn hình chính *(chưa có GDD)* | vào | Mở phiên (`lessonId`, `mode`); nhận sự kiện kết thúc để điều hướng | Trình chạy bài học *(tạm)* |
+| Màn hình chính (`home-navigation.md`) | vào | Mở phiên (`lessonId`, `mode`); nhận sự kiện kết thúc để điều hướng | Trình chạy bài học |
 | i18n (`i18n.md`) | vào | Chữ của đề bài, intro, thói quen và chữ phản hồi ("Đúng", "Chưa đúng") | i18n |
 
 **→ becomes an ADR:** cách nạp dữ liệu bài học (gói sẵn hay theo bậc), thuộc ADR định

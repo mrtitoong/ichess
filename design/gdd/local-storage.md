@@ -127,7 +127,7 @@ Trạng thái kho trong một tab:
 |---|---|---|---|
 | Kiểm tra thành thạo | vào và ra | `loadAll('mastery')` khi khởi động; `put` theo `lessonId` khi bản ghi đổi; khai báo phiên bản và bước nâng cấp | Hệ này |
 | Nhật ký lỗi & đo kiểm chứng | vào và ra | `loadAll('mistakelog')`; `put` theo `gameId` (hoặc khóa riêng); `remove` khi vượt `max_games`; danh sách khóa hỏng (cho `corruptEntries`); `status()` (cho cảnh báo "chưa lưu lâu dài" trong tệp xuất) | Hệ này |
-| Màn hình chính & điều hướng *(chưa có GDD)* | ra | `status()` và cờ `read-only` để hiện dòng báo nhẹ; màn chặn `other-tab` | Hệ này (nội dung), Màn hình chính (vị trí) |
+| Màn hình chính & điều hướng (`home-navigation.md`) | ra | `status()` và cờ `read-only` để hiện dòng báo nhẹ; màn chặn `other-tab` | Hệ này (nội dung), Màn hình chính (vị trí) |
 | i18n (`i18n.md`) | vào | Chữ của dòng báo và màn chặn | i18n |
 | Ôn tập ngắt quãng *(VS)*, Tài khoản & đồng bộ *(Alpha)* | ra | Không gian tên mới (tự đăng ký); đọc toàn bộ kho để chuyển lên tài khoản | Hệ này |
 
@@ -203,7 +203,7 @@ mức). `max_games` thuộc Nhật ký lỗi; hạn mức dung lượng thật *
 | Hệ | Mức | Dùng gì | Thiếu thì |
 |---|---|---|---|
 | i18n (`i18n.md`) | Mềm | Chữ của dòng báo nhẹ và màn chặn `other-tab` | Hiện chữ tiếng Việt mặc định |
-| Màn hình chính & điều hướng *(chưa có GDD)* | Mềm | Chỗ đặt dòng báo nhẹ | Kho vẫn chạy; người học không thấy cảnh báo |
+| Màn hình chính & điều hướng (`home-navigation.md`) | Mềm | Chỗ đặt dòng báo nhẹ | Kho vẫn chạy; người học không thấy cảnh báo |
 
 Không phụ thuộc cứng hệ nào: đây là tầng nền.
 
@@ -213,7 +213,7 @@ Không phụ thuộc cứng hệ nào: đây là tầng nền.
 |---|---|---|
 | Kiểm tra thành thạo | **Cứng** | Không gian tên `mastery`: `loadAll`, `put`, bước nâng cấp |
 | Nhật ký lỗi & đo kiểm chứng | **Cứng** | Không gian tên `mistakelog`: `loadAll`, `put`, `remove`, danh sách khóa hỏng, `status()` |
-| Màn hình chính & điều hướng *(chưa có GDD)* | Mềm | `status()`, cờ `read-only`, màn chặn `other-tab` |
+| Màn hình chính & điều hướng (`home-navigation.md`) | Mềm | `status()`, cờ `read-only`, màn chặn `other-tab` |
 | Ôn tập ngắt quãng *(VS)* | Cứng (dự kiến) | Không gian tên mới |
 | Tài khoản & đồng bộ *(Alpha)* | Cứng (dự kiến) | Đọc toàn bộ kho để chuyển lên tài khoản (quy tắc 12) |
 
