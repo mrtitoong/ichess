@@ -44,7 +44,8 @@ SOURCEABLE** trong `docs/engine-reference/web/`).*
 
 1. **Không gian tên cố định.** MVP có `mastery` (Kiểm tra thành thạo), `mistakelog` (Nhật ký
    lỗi) và `meta` (hệ này: phiên bản lược đồ từng không gian tên, trạng thái tab, kết quả xin
-   lưu lâu dài). Đọc/ghi vào không gian tên lạ bị từ chối với lỗi `unknown-namespace` và ghi
+   lưu lâu dài), và `settings` (Âm thanh phản hồi, khóa `audio`: cờ `muted`; thêm 2026-12-08,
+   `feedback-audio.md` quy tắc 7). Đọc/ghi vào không gian tên lạ bị từ chối với lỗi `unknown-namespace` và ghi
    log. Hệ mới (Ôn tập, Tài khoản) đăng ký không gian tên của mình trong GDD của nó.
 2. **Bản ghi.** Mỗi bản ghi định danh bằng (không gian tên, khóa); khóa là chuỗi (ví dụ
    `lessonId`, `gameId`). Giá trị là dữ liệu thuần chuyển được sang JSON, hình dạng do hệ gọi

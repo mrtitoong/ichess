@@ -240,8 +240,8 @@ bấm vào một lỗi. Hệ này chỉ quyết **bố cục chữ và trạng t
 | Bài còn khóa | Biểu tượng khóa **kèm chữ** (không chỉ màu), tên bài, vị trí trong lộ trình | Nút bấm giả như bấm được |
 | Ghi chú, trạng thái trống, "Không xem lại được nước này" | Giọng trung tính, màu trung tính | **Màu đỏ**: đỏ dành cho đe dọa và hậu quả (Visual Anchor), và rủi ro "trẻ nhỏ thấy bị phạt" của concept |
 
-Không có âm thanh riêng. Âm thanh trong phiên xem hậu quả do Xem hậu quả và Bàn cờ quyết; âm
-báo khi mở màn hình, nếu có, do Âm thanh phản hồi *(chưa có GDD)* quyết.
+Không có âm thanh riêng. Âm thanh trong phiên xem hậu quả do Xem hậu quả và Bàn cờ quyết; **không
+có** âm báo khi mở màn hình (`feedback-audio.md` quy tắc 6).
 
 *`art-director` không được tham vấn — Lean mode. Xem lại thủ công trước khi vào production.*
 

@@ -358,8 +358,8 @@ Hệ này không tự vẽ bàn cờ, quân hay hậu quả: Bàn cờ và Xem h
 | `scanning` | Thanh tiến độ i/n và nút Hủy quét; ẩn khi `n` = 0 | — |
 | Kết thúc ván | Chữ kết quả theo lý do (thắng, thua, hòa, bỏ dở, gián đoạn) | Pháo hoa, điểm thưởng, chuỗi ngày (anti-pillar). Chữ thua, bỏ dở và gián đoạn **không dùng màu đỏ**: đỏ dành cho đe dọa và hậu quả (Visual Anchor), và rủi ro "trẻ nhỏ thấy bị phạt" của concept |
 
-Không có âm thanh riêng: âm thanh nước đi lấy từ `move-played` của Bàn (kèm cờ kết thúc
-ván); âm báo kết thúc ván nếu có do Âm thanh phản hồi *(chưa có GDD)* quyết.
+Không có âm thanh riêng: âm thanh nước đi lấy từ `move-landed` của Bàn (kèm cờ kết thúc
+ván); **không có** âm báo kết thúc ván dù thắng, thua hay hòa (`feedback-audio.md` quy tắc 6).
 
 *`art-director` không được tham vấn — Lean mode. Xem lại thủ công trước khi vào production.*
 

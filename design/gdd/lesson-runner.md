@@ -154,6 +154,9 @@ Pillar 4 (gợi ý nhắc thói quen, không đưa đáp án).
     - `abandoned`: người học rời bài, hệ gọi đóng phiên, hoặc một phiên mới thay phiên
       này. Mang các kết quả đã có. Kèm theo đó hệ hủy yêu cầu Stockfish đang chờ (cùng
       owner) và hủy phiên Xem hậu quả đang mở.
+    - **`exercise-result`** (thêm 2026-12-08 cho `feedback-audio.md`): không phải sự kiện kết
+      thúc phiên; phát mỗi lần vào trạng thái `exercise-done`, mang `lessonId`, `mode`, chỉ số
+      bài tập và kết quả thô (quy tắc 10).
     - MVP không tiếp tục bài dở. Lần sau bài chạy lại từ đầu (từ intro với `practice`).
 12. **Hết luyện tập.** Sau `practice-complete`, hệ hiện màn tổng kết với nút **Làm bài
     kiểm tra** và nút rời đi. Bấm **Làm bài kiểm tra** thì hệ gọi mở một phiên `check`
@@ -298,7 +301,7 @@ sẽ thành công thức và tuning knob ở đây.
 **Không phụ thuộc trực tiếp:**
 
 - Phát hiện lỗi: bài tập dùng chấm của Giáo trình, không dùng Phát hiện lỗi.
-- Âm thanh phản hồi: tiếng đi quân đến từ `move-played` của Bàn cờ.
+- Âm thanh phản hồi (`feedback-audio.md`): tiếng đi quân đến từ `move-landed` của Bàn cờ; tiếng làm đúng từ `exercise-result`, `practice-complete`.
 - Lưu trên máy: hệ không lưu gì; Kiểm tra thành thạo lưu kết quả.
 
 **Đồng bộ hai chiều** (việc cho Phase 5):
@@ -334,9 +337,9 @@ bàn không có dấu ✗, dấu tích hay chữ "SAI", theo `interactive-board.
 (F2). Dựng lại bài tập hay vị trí của lượt luôn là `instant`, vì "Thử lại" phải tức thì.
 Không rung, không đổi màu cả màn hình.
 
-**3. Âm thanh:** hệ **không tự phát âm thanh**. Tiếng đi quân đến từ `move-played` của
-Bàn cờ. Tiếng cho "Đúng" / "Chưa đúng" / hết bài, nếu có, do Âm thanh phản hồi quyết
-(chưa có GDD); hệ cung cấp sự kiện kết quả từng bài tập cho hệ đó (Open Questions).
+**3. Âm thanh:** hệ **không tự phát âm thanh**. Tiếng đi quân đến từ `move-landed` của
+Bàn cờ. Âm thanh phản hồi (`feedback-audio.md` quy tắc 5–6) phát tiếng nhẹ khi bài tập được
+giải và khi xong luyện tập, im khi "Chưa đúng"; hệ cung cấp `exercise-result` (quy tắc 11).
 
 **4. NOT SOURCEABLE:** giá trị màu, cỡ chữ, độ tương phản và chỉ báo chờ cụ thể chưa có
 nguồn. Không có art bible, và `docs/engine-reference/web/` không có trang về UI.
@@ -474,7 +477,7 @@ Không có ngưỡng thời gian hay cảm giác vì chưa có nguồn; xem Open
 | 3 | Bàn cờ cần chế độ `select`, sự kiện `square-tapped` và dấu ô đang chọn | Bàn cờ | Phase 5 của phiên viết GDD này |
 | 4 | ~~Kiểm tra thành thạo xử lý `not-solved`, `unavailable`, `wrongTries` thế nào; thông điệp đạt / chưa đạt trên màn tổng kết `check`~~ **Đã giải quyết 2026-12-07:** xem `mastery-check.md` Core Rules 4–5, Formulas, UI Requirements | GDD Kiểm tra thành thạo | Xong |
 | 5 | Tiếp tục bài dở sau MVP | Lưu trên máy / hệ này | Vertical Slice |
-| 6 | Tiếng cho "Đúng", "Chưa đúng", hết bài | GDD Âm thanh phản hồi | Khi viết GDD đó |
+| 6 | Tiếng cho "Đúng", "Chưa đúng", hết bài | GDD Âm thanh phản hồi | **Đã trả lời 2026-12-08:** `feedback-audio.md` quy tắc 5–6; sự kiện `exercise-result` (quy tắc 11) |
 | 7 | Điều khiển bằng bàn phím và trình đọc màn hình cho màn hình bài học | `/ux-design` + yêu cầu tiếp cận | Pre-Production |
 | 8 | Bài xếp lớp dùng hệ này thế nào (chế độ riêng hay `check`) | GDD Bài xếp lớp | Full Vision |
 | 9 | Ngân sách thời gian từ nước đi tới phản hồi "Đúng" / "Chưa đúng" | Chơi thử MVP | Sau lần chơi thử đầu tiên |

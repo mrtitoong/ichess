@@ -312,8 +312,8 @@ Chưa có art bible; giọng điệu lấy từ concept và anti-pillar.
   thất bại là để học.
 - **Bài khóa** (ở Màn hình chính, Phân tích sau ván): biểu tượng khóa kèm chữ, không chỉ
   đổi màu (Visual Anchor cho người mù màu).
-- **Âm thanh:** hệ không phát tiếng. Tiếng cho đạt / chưa đạt, nếu có, thuộc GDD Âm
-  thanh phản hồi (Open Questions).
+- **Âm thanh:** hệ không phát tiếng. Âm thanh phản hồi (`feedback-audio.md` quy tắc 5–6)
+  phát `feedback.complete` khi `check-graded` là `pass`, im khi `fail`.
 
 > `art-director` not consulted — Lean mode. Review manually before production.
 
@@ -433,7 +433,7 @@ lưu giả ghi lại mọi lần đọc / ghi. `pass_pct = 80` trừ khi ghi kh�
 | 2 | Vòng "sai → bỏ qua hết bài tập → thi lại" cho phép đoán mò bộ câu cố định. Cần kho câu kiểm tra lớn hơn `CHECK_MAX` và bốc ngẫu nhiên, hay bắt giải được ít nhất một bài tập? | Giáo trình + hệ này | Sau chơi thử MVP; trước Vertical Slice |
 | 3 | Nhiều học viên dùng chung máy tính bảng ở CLB thì dùng chung tiến độ. Có cần hồ sơ học viên trên máy ở MVP không? | Lưu trên máy / Tài khoản | **Chuyển sang** `local-storage.md` OQ 1 (MVP: một hồ sơ mỗi trình duyệt) |
 | 4 | Bài xếp lớp ghi đạt cho nhiều bài bằng cách nào (hiện chỉ có đường ghi qua sự kiện của Trình chạy) | GDD Bài xếp lớp | Full Vision |
-| 5 | Tiếng cho đạt / chưa đạt | GDD Âm thanh phản hồi | Khi viết GDD đó |
+| 5 | Tiếng cho đạt / chưa đạt | GDD Âm thanh phản hồi | **Đã trả lời 2026-12-08:** đạt có tiếng nhẹ, chưa đạt im (`feedback-audio.md` quy tắc 5–6) |
 | 6 | Ôn tập ngắt quãng có làm bài đã đạt "phai" đi không (hiện đạt là vĩnh viễn) | GDD Ôn tập | Vertical Slice |
 | 7 | Chuỗi `replacedBy` (Giáo trình OQ 12) và kiểu của `level` (Giáo trình OQ 13) ảnh hưởng quy tắc 3 và 9 | Giáo trình | Trước khi viết ADR định dạng file |
 | 8 | Định dạng bản ghi và cách lưu (không gian tên `mastery`) | ADR của Lưu trên máy | Trước khi code hệ này. *Một phần đã trả lời:* hợp đồng (phong bì, phiên bản, nâng cấp) chốt ở `local-storage.md`; cơ chế cụ thể → `local-storage.md` OQ 4 |

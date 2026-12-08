@@ -50,6 +50,7 @@ Cảm giác nhắm tới là một bàn sạch như sơ đồ trong sách cờ: 
    - **Xếp hàng (FIFO):** `applyExternalMove` chờ quân đang trượt xong rồi mới chạy; `move-played` của nó phát lúc nó **bắt đầu** trượt (không phải lúc được nhận). Ví dụ: người học chạm đi `e2e4` (230 ms), bot trả lời sau 100 ms, nước của bot bắt đầu trượt ở 230 ms. Đổi `movableSide` được ghi nhận ngay nhưng chỉ tác động lên trạng thái kế tiếp khi trượt xong.
    - **Nhảy ngay:** `showFrame`, `setGame` và mở phiên mới thay cả vị trí, nên quân đang trượt nhảy về ô đích, hàng đợi (nếu có) bị xóa, rồi lệnh mới được áp (Edge Cases).
    Thao tác của **người học** trong lúc `animating` vẫn bị bỏ qua, không xếp hàng (Game Feel).
+   **Sự kiện `move-landed`** (thêm 2026-12-08 cho `feedback-audio.md`): mang `uci`, cờ của nước, `source` và `motion` (`drop` / `slide`), phát lúc quân **tới ô đích**: kéo-thả → ngay sau `move-played`; chạm, `applyExternalMove`, `showFrame` / `setGame` với `slide` → khi trượt xong. Với `showFrame` / `setGame`, cờ lấy bằng cách hỏi Luật cờ về `lastMove` trên vị trí cũ. Không phát khi `instant`, và không phát cho lượt trượt bị cắt ngang (quân nhảy về ô đích vì có lệnh mới).
 11. **Lớp chú thích đi theo khung.** Mỗi khung vị trí mang trọn bộ chú thích của nó; bàn **không giữ chú thích giữa hai khung**. Có hai loại cho MVP: **tô ô** (`fill`) và **mũi tên** (`arrow`), mỗi cái mang một **vai trò** (`threat`, `safe` hoặc `idea`). Bàn **không nhận vai trò trung tính** trong chú thích: vai trò ngoài ba giá trị này bị bỏ và ghi log (Edge Cases); mọi dấu trung tính do bàn tự vẽ (Core Rule 12). **Thứ tự lớp, từ dưới lên:** ô cờ; dấu nước vừa đi; tô ô theo vai trò (**thay** dấu nước vừa đi trên cùng ô, không trộn màu); dấu ô đi hợp lệ và dấu chiếu; quân; mũi tên. Bàn quyết màu và hình dạng của từng vai trò (Visual/Audio); hệ gọi chỉ gửi vai trò.
 12. **Dấu nước đi và dấu chiếu.** Bàn tự vẽ dấu trung tính trên ô đi và ô đến của nước vừa đi, và dấu riêng cho Vua đang bị chiếu. Hai dấu này không mang màu vai trò. Nguồn dữ liệu: trong `play`, nước vừa đi và trạng thái chiếu lấy từ Luật cờ (`game`). Trong `view` không có `game`, nên hệ gọi gửi `lastMove` và `checkSquare` (ô Vua đang bị chiếu, hoặc trống) trong mỗi khung và bàn **không tự tính chiếu**. Khung cuối có chiếu hết dùng chung dấu chiếu (hệ gọi lấy cờ từ Luật cờ rồi gửi `checkSquare`).
 13. **Hướng bàn.** Bên `orientation` nằm ở dưới. Hệ gọi đặt; MVP không có nút lật. Tọa độ (a–h, 1–8) hiện ở mép bàn.
@@ -80,7 +81,7 @@ Cảm giác nhắm tới là một bàn sạch như sơ đồ trong sách cờ: 
 | Xem hậu quả & tua lại | vào | Mỗi khung qua `showFrame`: FEN, tập chú thích theo vai trò, `lastMove`, `checkSquare`, `motion` (`slide`/`instant`, hệ này quyết); chế độ `view`. Bàn hiện, hệ này quyết nhịp | Bàn cờ (khung và vai trò) |
 | Trình chạy bài học | vào và ra | Vào: vị trí bài tập (`setGame`), chú thích của tác giả (intro, qua `showFrame`), `movableSide`, nước đáp (`applyExternalMove`), `setSelection` (chế độ `select`). Ra: `move-played`, `square-tapped`. Hệ này quyết nước hay ô đúng sai, bàn không phán xét | Bàn cờ (`lesson-runner.md`) |
 | Đấu với AI *(chưa có GDD)* | vào và ra | Vào: nước của bot, `movableSide` đổi theo lượt, `showLegalMoves`. Ra: `move-played`, kết thúc ván | Đấu với AI *(tạm)* |
-| Âm thanh phản hồi *(chưa có GDD)* | ra | Sự kiện `move-played` với cờ (đi thường, bắt quân, chiếu, nhập thành, phong cấp, kết thúc ván). Không có sự kiện cho thả sai | Bàn cờ |
+| Âm thanh phản hồi (`feedback-audio.md`) | ra | Sự kiện `move-landed` (Core Rule 10) với cờ (đi thường, bắt quân, chiếu, nhập thành, phong cấp, kết thúc ván) và `motion`, lúc quân tới ô. Không có sự kiện cho thả sai | Bàn cờ |
 
 *Giả định tạm cho các hệ chưa có GDD: Trình chạy bài học, Đấu với AI và Âm thanh phản hồi dùng đúng các sự kiện và tham số ở trên; sửa lại khi các GDD đó được viết. `ux-designer`, `ui-programmer`, `art-director`, `technical-artist` không được tham vấn — Lean mode. Xem lại thủ công trước khi vào production.*
 
@@ -209,7 +210,7 @@ Không có vòng lặp phản hồi dương (positive feedback loop).
 | Xem hậu quả & tua lại | **Cứng** | Chế độ `view`; khung (FEN), chú thích theo vai trò, `lastMove`, `checkSquare`, `motion`; thời gian trượt ≤ `ply_delay_ms` (F2) | MVP |
 | Trình chạy bài học | **Cứng** | Chế độ `play`, `view` (intro) và `select`; `movableSide`, `move-played`, `square-tapped`, `setSelection` (`lesson-runner.md`) | MVP |
 | Đấu với AI *(chưa có GDD)* | **Cứng** | Chế độ `play`, nước của bot, `movableSide` đổi theo lượt, `showLegalMoves`, `move-played` | MVP |
-| Âm thanh phản hồi *(chưa có GDD)* | **Cứng** | Sự kiện `move-played` kèm cờ của nước | MVP |
+| Âm thanh phản hồi (`feedback-audio.md`) | **Cứng** | Sự kiện `move-landed` kèm cờ của nước và `motion` | MVP |
 | Đấu online & ghép cặp *(chưa có GDD)* | **Cứng** | Như Đấu với AI, nước đối thủ đến từ mạng | Alpha |
 | Công cụ soạn bài *(chưa có GDD)* | **Cứng** | Chế độ soạn chú thích (**chưa có** trong MVP; xem Open Questions) | Vertical Slice |
 
@@ -252,7 +253,7 @@ Không dùng dấu ✗, dấu tích, chữ "SAI" hay biểu tượng cảnh báo
 - **Giá trị màu, độ tương phản, kích thước ký hiệu, bộ quân SVG:** **NOT SOURCEABLE** — không có trong `docs/engine-reference/web/` và chưa có art bible. Concept ghi "bộ quân SVG giấy phép mở (kiểm tra giấy phép)", **chưa kiểm tra**. Quyết trong art bible.
 - **Giảm chuyển động:** **NOT SOURCEABLE** (`prefers-reduced-motion` không có trong tài liệu engine); F2 cho phép 0 ms nhưng chưa quy định khi nào dùng (Open Questions).
 
-**4. Âm thanh:** Bàn **không tự phát âm thanh**. Bàn phát sự kiện `move-played` kèm cờ của nước (đi thường, bắt quân, chiếu, nhập thành, phong cấp, kết thúc ván) cho Âm thanh phản hồi chọn tiếng; sự kiện được phát lúc nước được áp dụng. **Không có âm thanh cho thả sai**, và không có âm "thua" hay "sai" nào từ bàn.
+**4. Âm thanh:** Bàn **không tự phát âm thanh**. Bàn phát sự kiện `move-played` kèm cờ của nước (đi thường, bắt quân, chiếu, nhập thành, phong cấp, kết thúc ván) và `move-landed` lúc quân tới ô (Core Rule 10); Âm thanh phản hồi (`feedback-audio.md`) chọn tiếng theo `move-landed`. **Không có âm thanh cho thả sai**, và không có âm "thua" hay "sai" nào từ bàn.
 
 > 📌 **Asset Spec** — Visual/Audio requirements are defined. After the art bible is approved, run `/asset-spec system:interactive-board` to produce per-asset visual descriptions, dimensions and generation prompts from this section.
 
@@ -397,7 +398,7 @@ Nhãn: **[Unit]** Vitest, Luật cờ thật (chess.js 1.4.0) hoặc Luật cờ
 | 6 | Giá trị màu, độ tương phản, kích thước ký hiệu, bộ quân SVG và kiểm tra giấy phép | `/art-bible` | Trước Production |
 | 7 | Cách vẽ bàn (SVG hay Canvas) và xử lý sự kiện con trỏ, cảm ứng | ADR (`/architecture-decision`) | Trước khi code hệ này |
 | 8 | Hiệu chỉnh F2 và F3: 150 ms + 40 ms/ô, trần 400 ms, 600 ms khi `view`, 4 px, 0,15 (tất cả là ước lượng) | Chơi thử MVP, có trẻ em | Khi chơi thử MVP |
-| 9 | `move-played` phát lúc bắt đầu trượt: Âm thanh phản hồi có cần thêm sự kiện lúc quân tới ô (tiếng bắt quân)? | GDD Âm thanh phản hồi | Khi viết GDD đó |
+| 9 | `move-played` phát lúc bắt đầu trượt: Âm thanh phản hồi có cần thêm sự kiện lúc quân tới ô (tiếng bắt quân)? | GDD Âm thanh phản hồi | **Đã trả lời 2026-12-08:** thêm `move-landed` (Core Rule 10; `feedback-audio.md` quy tắc 2) |
 | 10 | Giả định "bàn áp nước lên `game` rồi báo hệ gọi" (Core Rule 3) có hợp với Trình chạy bài học, Đấu với AI (lùi nước để thử lại) và Đấu online (nước đối thủ từ mạng) | GDD của ba hệ đó | Khi viết các GDD đó |
 | 11 | MVP không có nút lật bàn; Phân tích sau ván có cần lật không | GDD Phân tích sau ván | Khi viết GDD đó |
 | 12 | Tọa độ luôn hiện hay tắt được (ví dụ ẩn ở các bài đầu của Bậc 1) | `/ux-design` | Trước Pre-Production |

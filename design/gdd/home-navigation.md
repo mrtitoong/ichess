@@ -102,7 +102,7 @@ bài" (Pillar 2, 3) bị đứt.
 **Phạm vi**
 
 13. **Hệ này không làm:** không quyết mở khóa; không lưu gì (`lastActivity` chỉ trong bộ nhớ);
-    không hồ sơ học viên, cài đặt, đổi ngôn ngữ hay nút xóa dữ liệu ở MVP; không chuỗi ngày, điểm
+    không hồ sơ học viên, cài đặt (ngoại lệ: nút loa của Âm thanh phản hồi), đổi ngôn ngữ hay nút xóa dữ liệu ở MVP; không chuỗi ngày, điểm
     số hay phần thưởng; không hiện số liệu đo kiểm chứng; không bản đồ thành thạo hay mục ôn tập
     (Vertical Slice).
 
@@ -130,7 +130,7 @@ bài" (Pillar 2, 3) bị đứt.
 | Nhật ký lỗi & đo kiểm chứng | ra | Thao tác "Xuất dữ liệu" ở màn `coach` | Nhật ký lỗi |
 | Lưu dữ liệu trên máy | vào | `status()`, cờ `read-only`; màn chặn `other-tab` | Lưu trên máy |
 | i18n | vào | Khóa `home.*` | i18n |
-| Âm thanh phản hồi *(chưa có GDD)* | — | MVP: Màn hình chính không phát âm thanh (Visual/Audio) | — |
+| Âm thanh phản hồi (`feedback-audio.md`) | vào | Nút loa ở góc Màn hình chính (tắt / bật tiếng); Màn hình chính không phát âm thanh | Âm thanh phản hồi (nút), Màn hình chính (vị trí) |
 
 **→ becomes an ADR:** định tuyến màn hình, nút Back và URL.
 
@@ -194,8 +194,8 @@ tham vấn — Lean mode. Xem lại thủ công trước khi vào production.*
 (VS), Bài xếp lớp (FV) thêm lối vào từ Màn hình chính.
 
 **Không phụ thuộc:** Luật cờ, Bàn cờ tương tác, Tích hợp Stockfish (chỉ đọc trạng thái engine qua
-Đấu với AI), Phát hiện chủ đề lỗi, Xem hậu quả & tua lại, Âm thanh phản hồi (Màn hình chính không
-phát âm thanh ở MVP).
+Đấu với AI), Phát hiện chủ đề lỗi, Xem hậu quả & tua lại, Âm thanh phản hồi (chỉ đặt nút loa;
+Màn hình chính không phát âm thanh, `feedback-audio.md` quy tắc 7).
 
 ## Visual/Audio Requirements
 
@@ -205,7 +205,7 @@ phát âm thanh ở MVP).
   trạng thái nào chỉ dựa vào màu (người mù màu).
 - Nút chính lớn nhất màn, một màu nhấn duy nhất; lối phụ kiểu nút thường; "Dành cho người phụ
   trách" là chữ nhỏ.
-- **Không âm thanh** ở Màn hình chính và khi chuyển màn. **Không** pháo hoa, sao, huy hiệu hay
+- **Không âm thanh** ở Màn hình chính và khi chuyển màn, kể cả khi bấm nút loa. **Không** pháo hoa, sao, huy hiệu hay
   hiệu ứng thưởng (anti-pillar). Khi đạt bài, Màn hình chính chỉ đổi trạng thái; lời khen nhẹ
   thuộc màn tổng kết của Trình chạy.
 - Chuyển màn đơn giản, không hoạt cảnh dài ("animation không giúp hiểu → nhanh hoặc bỏ"); thời
@@ -227,7 +227,8 @@ hồi hình ảnh để chơi). Xem lại thủ công trước khi vào producti
 ## UI Requirements
 
 - Bảy màn ở States. `home`: đầu màn, dòng báo nhẹ (khi có), nút chính, liên kết phụ "Xem lại ván
-  vừa rồi" (khi có), danh sách bài theo bậc, nút "Đấu với AI", liên kết "Dành cho người phụ trách".
+  vừa rồi" (khi có), danh sách bài theo bậc, nút "Đấu với AI", liên kết "Dành cho người phụ trách", nút loa ở góc
+  (`feedback-audio.md` UI Requirements).
 - `coach`: một dòng giải thích ("Dùng khi CLB thu dữ liệu đo") và nút "Xuất dữ liệu".
 - Mọi chữ dùng khóa `home.*` qua i18n; câu ngắn, hợp với trẻ.
 - Dùng được bằng cảm ứng, chuột và bàn phím; kích thước vùng chạm **NOT SOURCEABLE**.

@@ -65,7 +65,7 @@ khả năng tiếp cận màu nằm trong Bàn cờ; hai chế độ đấu nằ
 | 13 | i18n (inferred) | Meta | MVP | Designed | design/gdd/i18n.md | — |
 | 14 | Màn hình chính & điều hướng (inferred) | UI | MVP | Designed | design/gdd/home-navigation.md | Kiểm tra thành thạo (mở khóa, bài kế tiếp), Giáo trình, Trình chạy bài học, Đấu với AI, Lưu trên máy, i18n, Phân tích sau ván (mềm), Nhật ký lỗi (mềm) — UX flag: màn hình chính (gộp bề mặt của #11, #12) |
 | 15 | Bản đồ thành thạo | UI | Vertical Slice | Not Started | — | Giáo trình, Kiểm tra thành thạo |
-| 16 | Âm thanh phản hồi | Audio | MVP | Not Started | — | Bàn cờ |
+| 16 | Âm thanh phản hồi | Audio | MVP | Designed | design/gdd/feedback-audio.md | Bàn cờ (sự kiện `move-landed`), Trình chạy bài học (mềm), Kiểm tra thành thạo (mềm), Lưu trên máy (mềm — `settings`), Màn hình chính (mềm — nút loa), i18n (mềm) |
 | 17 | Ôn tập ngắt quãng | Progression | Vertical Slice | Not Started | — | Kiểm tra thành thạo, Lưu trên máy, Nhật ký lỗi |
 | 18 | Kho bài tập (Lichess puzzle) | Progression | Alpha | Not Started | — | Luật cờ, Giáo trình |
 | 19 | Giải đấu | Gameplay | Vertical Slice | Not Started | — | Đấu với AI, Elo |
@@ -214,10 +214,10 @@ Effort: S = 1 phiên, M = 2–3 phiên, L = 4+ phiên (ước lượng thô).
 | Metric | Count |
 |--------|-------|
 | Total systems identified | 25 |
-| Design docs started | 14 |
+| Design docs started | 15 |
 | Design docs reviewed | 1 |
 | Design docs approved | 4 |
-| MVP systems designed | 14/15 |
+| MVP systems designed | 15/15 |
 | Vertical Slice systems designed | 0/4 |
 
 ---
