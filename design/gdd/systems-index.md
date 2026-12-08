@@ -58,10 +58,10 @@ khả năng tiếp cận màu nằm trong Bàn cờ; hai chế độ đấu nằ
 | 6 | Xem hậu quả & tua lại | Gameplay | MVP | Approved | design/gdd/consequence-replay.md | Luật cờ, Tích hợp Stockfish (mềm), Bàn cờ, Phát hiện lỗi, Giáo trình (mềm — refutations) |
 | 7 | Trình chạy bài học | Gameplay | MVP | Designed | design/gdd/lesson-runner.md | Bàn cờ (cần chế độ `select`), Giáo trình, Xem hậu quả, Luật cờ, Tích hợp Stockfish (mềm) — UX flag: chạy `/ux-design` cho màn hình bài học |
 | 8 | Kiểm tra thành thạo & mở khóa | Progression | MVP | Designed | design/gdd/mastery-check.md | Giáo trình, Trình chạy bài học, Lưu trên máy (hợp đồng tạm) — UX flag: màn tổng kết `check`, danh sách bài |
-| 9 | Đấu với AI | Gameplay | MVP | Not Started | — | Luật cờ, Tích hợp Stockfish, Bàn cờ, Phát hiện lỗi, Xem hậu quả |
-| 10 | Phân tích sau ván | Gameplay | MVP | Not Started | — | Giáo trình, Phát hiện lỗi, Đấu với AI, Xem hậu quả (mềm), Kiểm tra thành thạo (trạng thái khóa, bậc `L`) |
+| 9 | Đấu với AI | Gameplay | MVP | Designed | design/gdd/ai-opponent.md | Luật cờ, Tích hợp Stockfish, Bàn cờ, Phát hiện lỗi, Xem hậu quả, i18n (mềm) — UX flag: màn thiết lập ván, màn ván, kết quả ván |
+| 10 | Phân tích sau ván | Gameplay | MVP | Designed | design/gdd/post-game-analysis.md | Giáo trình, Phát hiện lỗi, Đấu với AI, Luật cờ, Xem hậu quả (mềm), Kiểm tra thành thạo (trạng thái khóa, bậc `L`), i18n (mềm) — UX flag: màn hình phân tích |
 | 11 | Lưu dữ liệu trên máy | Persistence | MVP | Not Started | — | — |
-| 12 | Nhật ký lỗi & đo kiểm chứng | Meta | MVP | Not Started | — | Phát hiện lỗi, Kiểm tra thành thạo, Lưu trên máy, Luật cờ (mềm — xuất PGN) |
+| 12 | Nhật ký lỗi & đo kiểm chứng | Meta | MVP | Designed | design/gdd/mistake-log.md | Đấu với AI (`game-ended`, `scan-finished`), Phát hiện lỗi (qua Đấu với AI), Kiểm tra thành thạo, Giáo trình, Lưu trên máy, Phân tích sau ván (mềm), Luật cờ (mềm — xuất PGN), Màn hình chính (mềm), i18n (mềm) |
 | 13 | i18n (inferred) | Meta | MVP | Not Started | — | — |
 | 14 | Màn hình chính & điều hướng (inferred) | UI | MVP | Not Started | — | Trình chạy bài học, Đấu với AI, i18n, Kiểm tra thành thạo (mở khóa, bài kế tiếp) |
 | 15 | Bản đồ thành thạo | UI | Vertical Slice | Not Started | — | Giáo trình, Kiểm tra thành thạo |
@@ -214,10 +214,10 @@ Effort: S = 1 phiên, M = 2–3 phiên, L = 4+ phiên (ước lượng thô).
 | Metric | Count |
 |--------|-------|
 | Total systems identified | 25 |
-| Design docs started | 7 |
+| Design docs started | 11 |
 | Design docs reviewed | 1 |
 | Design docs approved | 4 |
-| MVP systems designed | 8/15 |
+| MVP systems designed | 11/15 |
 | Vertical Slice systems designed | 0/4 |
 
 ---

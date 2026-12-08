@@ -436,6 +436,7 @@ constants:
     referenced_by:
       - design/gdd/stockfish-integration.md
       - design/gdd/mistake-detection.md
+      - design/gdd/ai-opponent.md  # worst-case coached latency (F1) uses this cap
     value: 1500
     unit: ms
     added: 2026-12-04
@@ -445,9 +446,19 @@ constants:
     source: design/gdd/stockfish-integration.md
     referenced_by:
       - design/gdd/stockfish-integration.md
+      - design/gdd/ai-opponent.md  # worst-case real-play latency (F1)
     value: 1500
     unit: ms
     added: 2026-12-04
+    revised: ""
+  - name: bot_min_think_ms
+    status: active
+    source: design/gdd/ai-opponent.md
+    referenced_by:
+      - design/gdd/ai-opponent.md
+    value: 800
+    unit: ms
+    added: 2026-12-07
     revised: ""
   - name: anim_base_ms
     status: active
@@ -514,6 +525,50 @@ constants:
     unit: ms
     added: 2026-12-04
     revised: ""
+
+  - name: window_games
+    status: active
+    source: design/gdd/mistake-log.md
+    referenced_by:
+      - design/gdd/mistake-log.md
+    value: 5
+    unit: games
+    added: 2026-12-07
+    revised: ""
+    # số ván mỗi cửa sổ trước/sau; concept MVP Definition
+
+  - name: continue_pct
+    status: active
+    source: design/gdd/mistake-log.md
+    referenced_by:
+      - design/gdd/mistake-log.md
+    value: 30
+    unit: percent
+    added: 2026-12-07
+    revised: ""
+    # ngưỡng tiếp tục; concept
+
+  - name: pivot_pct
+    status: active
+    source: design/gdd/mistake-log.md
+    referenced_by:
+      - design/gdd/mistake-log.md
+    value: 1
+    unit: percent
+    added: 2026-12-07
+    revised: ""
+    # ngưỡng đổi hướng; concept
+
+  - name: min_learners
+    status: active
+    source: design/gdd/mistake-log.md
+    referenced_by:
+      - design/gdd/mistake-log.md
+    value: 5
+    unit: learners
+    added: 2026-12-07
+    revised: ""
+    # số học viên tối thiểu; concept
 
 # Example:
 #
