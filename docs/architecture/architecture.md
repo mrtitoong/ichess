@@ -18,7 +18,7 @@ These are decisions of the project owner taken while writing this document. They
 
 | Decision | Choice | Consequence |
 |---|---|---|
-| Board rendering | **SVG + DOM** | `project.yaml` still says `rendering: Canvas 2D`; it must change (Open Question 10). Gives keyboard focus, aria, shapes for colour-blind users, crisp scaling. |
+| Board rendering | **SVG + DOM** | `project.yaml` updated to `rendering: "SVG + DOM"` (2026-12-10). Gives keyboard focus, aria, shapes for colour-blind users, crisp scaling. |
 | Release form | **Static `dist/`**, `base: './'`; Stockfish worker + wasm in `public/` | `build:single` (singlefile) cannot inline `public/`; it stays only as an engine-less boot smoke test. Engine tests run through `vite preview`. |
 | UI | **Plain TypeScript**, own router, typed event bus, no UI framework | More hand-written UI code; fewer unverified dependencies. |
 
@@ -319,7 +319,7 @@ interface Board {
   setMovableSide(s: BoardSession['movableSide']): void;
 }
 ```
-Invariants: Board does not decide rules and does not know the engine; annotation roles are only `threat|safe|idea` (others dropped and logged); `showFrame`, `setGame` and `open` jump immediately and clear the queue; `applyExternalMove` queues FIFO. Guarantees: `move-played` fires at slide start, `move-landed` at arrival, never for `instant` or an interrupted slide. Note: `interactive-board.md` writes `setGame(game, instant)` in Core Rule 1 and `setGame(game, motion)` in Rule 10; this document uses `motion` (Open Question 6).
+Invariants: Board does not decide rules and does not know the engine; annotation roles are only `threat|safe|idea` (others dropped and logged); `showFrame`, `setGame` and `open` jump immediately and clear the queue; `applyExternalMove` queues FIFO. Guarantees: `move-played` fires at slide start, `move-landed` at arrival, never for `instant` or an interrupted slide. Note: the GDDs write `setGame(game, instant)` as shorthand for passing `instant` as `motion`; this is consistent with `setGame(game, motion)`.
 
 ### mistake-detection
 
@@ -447,8 +447,8 @@ ADRs 2 and 3 first, because they carry the highest risk and depend on whether wo
 | 3 | Stockfish lite performance on the club tablets: not measured | Device measurement, ADR 3 | Pre-Production gate |
 | 4 | Storage mechanism, quota, other-tab detection, persistent-storage request | ADR 5 | `storage` code |
 | 5 | Payloads of `exercise-result` and `check-graded`; final signatures of the four `mistake-detection` calls (pending ai-opponent Open Question 10) | First runner / ai-opponent story | Runner and ai-opponent code |
-| 6 | `interactive-board.md` writes `setGame(game, instant)` (Core Rule 1) and `setGame(game, motion)` (Core Rule 10); this document uses `motion`. The GDD has not been edited | GDD fix by the owner | Board story |
+| 6 | ~~setGame second parameter~~ — resolved 2026-12-10: `instant` in the GDDs is the value of `motion`, not a different signature. No GDD change | — | — |
 | 7 | How `gameId` and `deviceId` are generated (`crypto.randomUUID()` unverified) | ADR 5 or 10 | ai-opponent code |
 | 8 | TS 7 configuration for the worker file (`lib` `WebWorker` vs `DOM`, `types: []`) | ADR 2 | `engine` code |
 | 9 | Slide animation (CSS/WAAPI) and `prefers-reduced-motion` | ADR 8 + accessibility requirements | Board code |
-| 10 | `project.yaml` still says `rendering: Canvas 2D`; `src/` holds pixel-art template sample code; `technical-preferences.md` lists no allowed libraries. These must match the SVG + DOM decision | Owner approval, then a separate edit | First story |
+| 10 | `src/` holds pixel-art template sample code; `technical-preferences.md` still says Canvas 2D and lists no allowed libraries. These must match the SVG + DOM decision (`project.yaml` fixed 2026-12-10) | Owner approval, then a separate edit | First story |

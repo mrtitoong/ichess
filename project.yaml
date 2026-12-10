@@ -38,7 +38,7 @@ engine:
   name: "Web"
   version: "8.3.4"
   language: "TypeScript"
-  rendering: "Canvas 2D"
+  rendering: "SVG + DOM"
   physics: "none"
 
 specialists:
