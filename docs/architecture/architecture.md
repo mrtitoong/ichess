@@ -1,0 +1,454 @@
+# iChess — Hiểu Vì Sao — Master Architecture
+
+## Document Status
+
+- Version: 1
+- Last Updated: 2026-12-10
+- Engine: Web — Vite 8.3.4, TypeScript 7.0.2 (test: Vitest 5.0.5, Playwright 1.64.1)
+- Config at write time: `workflow: standard`, `docs.density: balanced`, `review_mode: lean`, `automation: collaborative`
+- GDDs Covered (15 MVP, all Approved): chess-rules, stockfish-integration, interactive-board, curriculum, mistake-detection, consequence-replay, lesson-runner, mastery-check, ai-opponent, post-game-analysis, local-storage, mistake-log, i18n, home-navigation, feedback-audio. Source context: `game-concept.md`, `systems-index.md`.
+- ADRs Referenced: none. No ADR exists yet (`docs/architecture/adr-*.md` globbed 2026-12-10, no match).
+- Depth of GDD reading: Summary and Dependencies of all 15 GDDs, plus Detailed Design of local-storage, stockfish-integration, ai-opponent, interactive-board and parts of mistake-detection and mastery-check. The remaining Detailed Design, Formulas and Acceptance Criteria sections were **not** scanned. The requirement baseline below is therefore system-level and provisional.
+- TD-ARCHITECTURE: 2026-12-10 — skipped — lean mode
+- LP-FEASIBILITY: 2026-12-10 — skipped — lean mode
+
+## Technology Decisions Made in This Session
+
+These are decisions of the project owner taken while writing this document. They are not ADRs yet (see Required ADRs).
+
+| Decision | Choice | Consequence |
+|---|---|---|
+| Board rendering | **SVG + DOM** | `project.yaml` still says `rendering: Canvas 2D`; it must change (Open Question 10). Gives keyboard focus, aria, shapes for colour-blind users, crisp scaling. |
+| Release form | **Static `dist/`**, `base: './'`; Stockfish worker + wasm in `public/` | `build:single` (singlefile) cannot inline `public/`; it stays only as an engine-less boot smoke test. Engine tests run through `vite preview`. |
+| UI | **Plain TypeScript**, own router, typed event bus, no UI framework | More hand-written UI code; fewer unverified dependencies. |
+
+Proposed but not decided (each becomes an ADR): chess.js 1.4.0 behind a `rules` module; Stockfish 19 lite WASM, single-threaded, one Worker; curriculum as JSON per level validated by Vitest tests; small in-house i18n; IndexedDB behind a wrapper; Web Audio.
+
+## Engine Knowledge Gap Summary
+
+Engine: Web (Vite 8.3.4, TypeScript 7.0.2, Vitest 5.0.5, Playwright 1.64.1). The pinned reference assumes the model's knowledge ends near Vite 6.3, TS 5.8, Vitest 3.1.
+
+**HIGH RISK** (verify against `docs/engine-reference/web/` before deciding)
+- **Vite 8** (Rolldown and Oxc replace Rollup and esbuild): `build.rollupOptions` / `worker.rollupOptions` → `rolldownOptions`, `esbuild` → `oxc`, `manualChunks` object form removed. Affects worker and wasm packaging and chunking.
+- **TypeScript 7** (native compiler, no JS API): `strict` default, `types: []` default, `moduleResolution: bundler`, deprecated options are errors.
+- **Vitest 5**: `projects` instead of `workspace`, `clearMocks` default true, `vi.mock` only at top level, `.vitest/` report folder.
+
+**MEDIUM RISK**: Vite 7/8 default browser targets (Chrome/Edge 111, Firefox 114, Safari 16.4), relevant to club tablets.
+
+**LOW RISK** (sourced in `current-best-practices.md`): Web Audio unlock rules, Pointer Events and `touch-action`, `visibilitychange`, `file://` behaviour.
+
+**NOT SOURCEABLE** (not covered by `docs/engine-reference/web/`; nothing may be decided from recall):
+- Loading a Stockfish worker + wasm under Vite 8, including the `build:single` conflict.
+- Browser storage mechanism, quota, persistent-storage request, detecting another open tab.
+- UI layout, routing, touch-target sizes (the reference has no UI page).
+- i18n library or file format, plural rules.
+- CSS/WAAPI animation and `prefers-reduced-motion` behaviour.
+- `crypto.randomUUID()` availability for `gameId`.
+- Licensed piece sets and sound sources.
+- Stockfish lite performance on the club's tablets (not measured).
+
+**Systems touching HIGH/MEDIUM risk:** engine (worker/wasm packaging), the whole build and test pipeline, curriculum build-time validators.
+
+## System Layer Map
+
+```
+┌──────────────────────────────────────────────────────────────────┐
+│ PRESENTATION   #14 home-navigation (sole screen router)           │
+│                #16 feedback-audio                                 │
+├──────────────────────────────────────────────────────────────────┤
+│ FEATURE        #5 mistake-detection    #6 consequence-replay      │
+│                #7 lesson-runner        #8 mastery-check           │
+│                #9 ai-opponent          #10 post-game-analysis     │
+│                #12 mistake-log                                    │
+├──────────────────────────────────────────────────────────────────┤
+│ CORE           #3 interactive-board (SVG + DOM)                   │
+│                #4 curriculum (+ topic catalogue)                  │
+│                shared-types (annotation roles, UCI/FEN, event names)│
+├──────────────────────────────────────────────────────────────────┤
+│ FOUNDATION     #1 rules (chess.js)   #2 engine (Worker + WASM)    │
+│                #11 storage           #13 i18n                     │
+│                events (typed bus)    app (composition root)       │
+├──────────────────────────────────────────────────────────────────┤
+│ PLATFORM       Browser: DOM/SVG, Web Worker, WASM, IndexedDB,     │
+│ (no project    Web Audio, Pointer Events.  Tooling: Vite 8, TS 7  │
+│  code)                                                            │
+└──────────────────────────────────────────────────────────────────┘
+```
+
+Rules:
+- Upper layers call lower layers. Lower layers never import upper layers; they only emit events.
+- Curriculum reads the mistake-detection "mistake type → topic" table at **build time only**, inside Vitest checks. It is never a runtime import (resolves the Curriculum ↔ Mistake-detection loop from `systems-index.md`).
+- Board and Curriculum share the annotation-role vocabulary (`threat`, `safe`, `idea`) through the `shared-types` module, so Board does not import Curriculum.
+- Features talk to each other through the event bus, not by importing sideways.
+
+Why these layers: Foundation holds what every system needs and knows nothing about teaching chess; the two third-party wrappers (rules, engine) live there. Core holds the shared board and the curriculum, which owns the topic catalogue that Pillars 2 and 3 rest on. Feature holds systems with their own learning or game rules; mistake-log sits here because it computes metrics from game data and does more than store. Presentation holds two systems no one depends on; audio is an optional layer.
+
+Engine-risk flags for Foundation and Core: engine HIGH (Vite 8 worker/wasm, NOT SOURCEABLE); rules MEDIUM (TS 7 module resolution for chess.js); storage and i18n NOT SOURCEABLE; board LOW–MEDIUM (Pointer Events sourced, layout and animation not); curriculum MEDIUM (Vitest 5 `projects`).
+
+## Module Ownership
+
+18 modules: 15 GDD systems plus 3 infrastructure modules (`events`, `app`, `shared-types`). Names of functions and events come from the GDDs. Exact signatures are settled in stories.
+
+### Foundation
+
+| Module | Owns | Exposes | Consumes | Browser APIs |
+|---|---|---|---|---|
+| rules (#1) | One game's state, legal moves, result, FEN/PGN, `free-move` mode | Create game from FEN, apply UCI, copy game, end kind, UCI→SAN | chess.js 1.4.0 | none |
+| engine (#2) | One Worker running Stockfish, per-owner queue, strength-reduction layer (`beginner-1…4`), engine state | `play` (by level name), `analyse`, level list, state | rules (validate FEN, `moves`, PV) | `Worker`, `WebAssembly` — packaging NOT SOURCEABLE |
+| storage (#11) | Local store by namespace, store status, primary-tab state | `loadAll`, `put`, `remove`, `status`, status event | i18n (soft) | IndexedDB, tab detection — NOT SOURCEABLE |
+| i18n (#13) | Vietnamese string table, key lookup, missing-key rule (hide text, never show raw key) | `t(key, params)`, key-exists check | — | none |
+| events | Typed bus and the event catalogue | `emit`, `on` | — | none |
+| app | Composition root, dependency injection | Single start-up function | all modules | `DOMContentLoaded` |
+
+### Core
+
+| Module | Owns | Exposes | Consumes | Browser APIs |
+|---|---|---|---|---|
+| board (#3) | SVG/DOM tree, modes `play`/`view`/`select`, selection, annotation layer, slide animation | `open`, `setGame`, `applyExternalMove`, `showFrame`, `setSelection`; events `move-played`, `move-landed`, `square-tapped` | rules, shared-types | Pointer Events, `setPointerCapture`, `touch-action: none` (sourced); WAAPI/CSS, `prefers-reduced-motion` (NOT SOURCEABLE) |
+| curriculum (#4) | Level → lesson → exercise, topic catalogue, `refutations`, `habitHints`, `version/status/replacedBy` | Topic → lesson lookup, `checkExercises`, lesson order, lesson-name keys | rules (build-time), i18n (keys) | JSON import, lazy per level |
+| shared-types | Annotation roles, UCI/FEN types, shared constants | types only | — | none |
+
+### Feature
+
+| Module | Owns | Exposes | Consumes |
+|---|---|---|---|
+| mistake-detection (#5) | Mistake type → topic table, per-move results, scan progress | `beginTurn`, `submitMove`, `endGame`, `takeBack`, `scanGame` | rules, engine, curriculum (catalogue), i18n |
+| consequence-replay (#6) | Sessions `exercise` / `coached-move` / `post-game`, game copy for replay | open a session; events `retry-requested`, `dismissed`, `cancelled` | rules, board, mistake-detection results, curriculum, engine (soft) |
+| lesson-runner (#7) | Lesson and exercise state machine, grading of 4 exercise kinds | `open(lessonId, mode)`; events `exercise-result`, `practice-complete`, `check-graded` | board, curriculum, consequence-replay, rules, engine (soft) |
+| mastery (#8) | Pass/lock state per lesson, pass threshold | `canPractice`, `canTakeCheck`, `getLessonState`, `nextLesson`, `learnedTimestamps` | curriculum, runner events, storage |
+| ai-opponent (#9) | Game session (coached / real-play), game record | create session; events `game-ended`, `scan-finished` | rules, engine, board, mistake-detection, consequence-replay |
+| post-game (#10) | Mistake list by topic for the last game | `hasAnalysis()`; events `lesson-link-opened`, `replay-opened` | curriculum, mistake-detection, ai-opponent events, mastery |
+| mistake-log (#12) | Per-game mistake records, before/after metric, data export | metric queries, export | ai-opponent events, mastery, curriculum, storage |
+
+### Presentation
+
+| Module | Owns | Exposes | Consumes | Browser APIs |
+|---|---|---|---|---|
+| home (#14) | Single router (7 screens), in-memory `lastActivity`, primary button | `navigate`, Back | mastery, curriculum, runner, ai-opponent, post-game, mistake-log, storage, i18n | hash/History routing — NOT SOURCEABLE |
+| audio (#16) | Decoded buffers, state `locked/ready/unavailable`, mute flag | listens only: `move-landed`, `exercise-result`, `practice-complete`, `check-graded` | storage (`settings/audio`), i18n | `AudioContext`, unlock on `pointerup`/`click`/`keydown`, `visibilitychange` (sourced) |
+
+### Dependency diagram (→ direct call, ⇢ events only)
+
+```
+PRESENTATION   home ──────────────┐            audio ⇢ board, runner, mastery
+                                  ▼
+FEATURE   ai-opponent → consequence-replay ← lesson-runner → mastery
+              │  ↓            ↓                    │            │
+              │ mistake-detection ←────────────────┘            │
+              ↓            ↓                                    │
+         post-game ⇢ ai-opponent    mistake-log ⇢ ai-opponent   │
+CORE            board          curriculum ◄────────────────────┘
+                  │                │
+FOUNDATION  rules ◄──── engine     storage     i18n     events (all modules)
+```
+
+API verification status:
+- ⚠️ `new Worker(...)` + `WebAssembly` under Vite 8 — NEEDS VERIFICATION (the reference lists only the `worker.rolldownOptions` rename).
+- ⚠️ IndexedDB, tab detection, CSS/WAAPI, `prefers-reduced-motion` — NEEDS VERIFICATION.
+- ✔ Pointer Events, `setPointerCapture`, `touch-action`, `AudioContext.resume`, `visibilitychange` — verified in `docs/engine-reference/web/current-best-practices.md`.
+
+## Data Flow
+
+The game has no per-frame update loop. Everything is event-driven. The only thread boundary is the Stockfish Worker.
+
+### 1. Interaction path (one learner move)
+
+```
+Pointer Events (SVG)        synchronous                  synchronous
+ learner ──► board ── legal moves? ──► rules (chess.js)
+                │  ◄── yes / no ──────┘
+                ├─ apply move, redraw SVG, slide animation
+                ├─ emit  move-played  {uci, san, flags, source}   (bus, sync)
+                └─ when piece lands: emit move-landed {flags, motion}
+                                      │
+              ai-opponent / lesson-runner listen to move-played
+              audio listens to move-landed (only listens)
+```
+
+Board owns the DOM and animation; rules owns the truth about rules; Board never reasons about rules. `move-played` fires when the slide **starts**; `move-landed` fires when the piece arrives and never for `instant` motion or an interrupted slide. Slide animation technology is NEEDS VERIFICATION.
+
+### 2. Event path
+
+| Kind | Mechanism | Examples |
+|---|---|---|
+| Notification (already happened, no veto) | Typed bus, **synchronous**, registration order | `move-played`, `move-landed`, `exercise-result`, `practice-complete`, `check-graded`, `game-ended`, `scan-finished`, `lesson-link-opened`, `replay-opened`, `retry-requested`, `dismissed`, `cancelled`, `storage-status` |
+| Request / query (needs an answer) | Direct call, upper layer calls lower | `rules.apply`, `engine.play`, `mastery.canPractice`, curriculum lookup |
+
+Rules: only lower layers emit upward; a throwing listener is caught and logged per listener; a payload is defined once in `events`; a consumer takes data from the payload, never by reading the emitter's state. Synchronous delivery is an architecture decision of this document (the GDDs assume strict ordering, for example writing `flagged` before `takeBack`); its cost is that a slow listener blocks the main thread, which is acceptable because all MVP listeners are light.
+
+### 3. Cross-thread path (the only one)
+
+```
+main thread                                    Worker (Stockfish WASM)
+engine.play/analyse ──postMessage(UCI)────────►  search
+  per-owner queue; a new request from the         │
+  same owner cancels the old one (stop if running)│
+  ◄──postMessage(bestmove, score, PV)─────────────┘
+rules re-validates the returned move ──► then delivered to the caller
+```
+
+Only `engine` speaks UCI. Scores are from White's point of view. A late result for a cancelled request is dropped. The Worker loads at app start; states `unloaded → loading → ready / failed`, plus `restarting` after a crash. On `failed`, pending requests get `engine-unavailable` and the Start-game button is locked. Packaging the worker and wasm under Vite 8 is NOT SOURCEABLE.
+
+### 4. Save / load path
+
+```
+mastery, mistake-log, audio ──put(ns, key, data)──► storage ──► IndexedDB (ADR)
+        ▲                                              │
+        └────────── loadAll(ns) after open() ◄─────────┘
+```
+
+Storage owns the envelope `{v, writtenAt, data}`, the namespaces `mastery`, `mistakelog`, `meta`, `settings`, and store status (`opening / ready / degraded / unavailable / other-tab`). Each calling module owns the shape of its `data`, its schema version and its `upgrade` steps. Each record is written whole or not at all; no multi-record transactions; storage never retries (the caller keeps data in memory and writes again on the next change). Only the primary tab writes. An in-progress game is not saved in the MVP. `gameId` is proposed as `crypto.randomUUID()` at game creation — NEEDS VERIFICATION.
+
+### 5. Initialisation order
+
+```
+1  events
+2  i18n                 string table loaded synchronously before any UI
+3  rules, curriculum    (level index at once; level content lazily)
+4a storage.open()   ──► async, up to open_timeout_ms (provisional 5000 ms, NOT SOURCEABLE)
+4b engine.load()    ──► async, never blocks the UI
+5  once storage is ready/degraded/unavailable:
+      mastery.hydrate, mistake-log.hydrate, audio reads settings/audio
+6  mistake-detection, consequence-replay, lesson-runner, ai-opponent, post-game
+      (constructed by DI, no I/O at construction)
+7  home mounts: loading → home, or → blocked screen when storage = other-tab
+   audio stays `locked` until the first gesture (pointerup / click / keydown)
+```
+
+`app` builds everything with dependency injection so tests can swap `rules`, `engine` and `storage` for fakes. Home waits for storage but never for Stockfish.
+
+### 6. Worked example: one move in a coached game
+
+```
+learner moves ─► board: move-played ─► ai-opponent
+ai-opponent ─► mistake-detection.submitMove ─► engine.analyse (before & after, owner mistake-detection:live)
+                    │ result {verdict, primary, hidden}
+      not a sure mistake ─► ai-opponent releases the bot ─► engine.play ─► board.applyExternalMove
+      sure mistake ─► consequence-replay opens a coached-move session (board `view`, showFrame)
+               └► dismissed / retry-requested ─► ai-opponent reopens board `play`, setGame, beginTurn
+```
+
+This matches `ai-opponent.md` Core Rules 5–7. It is the state-heaviest path, so integration tests should concentrate here.
+
+## API Boundaries
+
+Pseudocode in TypeScript. Types are architecture sketches; final signatures are fixed in stories.
+
+### events
+
+```ts
+interface EventMap {
+  'move-played':        { uci: string; san: string; flags: MoveFlags; source: 'learner' | 'external' };
+  'move-landed':        { uci: string; flags: MoveFlags; source: string; motion: 'drop' | 'slide' };
+  'square-tapped':      { square: Square };
+  'exercise-result':    { /* TBD in the lesson-runner story */ };
+  'practice-complete':  { lessonId: string };
+  'check-graded':       { lessonId: string; passed: boolean };
+  'game-ended':         { record: GameRecord };
+  'scan-finished':      { gameId: string; result: ScanResult; scanComplete: boolean };
+  'retry-requested' | 'dismissed' | 'cancelled': { sessionId: string };
+  'lesson-link-opened' | 'replay-opened':        { gameId: string };
+  'storage-status':     { status: StorageStatus };
+}
+interface EventBus {
+  emit<K extends keyof EventMap>(k: K, p: EventMap[K]): void;
+  on<K extends keyof EventMap>(k: K, fn: (p: EventMap[K]) => void): () => void;
+}
+```
+Invariants: listeners do not throw out of the bus and do not mutate payloads.
+
+### rules
+
+```ts
+interface Rules {
+  create(fen?: string, opts?: { drawMode: 'auto' | 'fide'; freeMove?: boolean }): Result<Game, RulesError>;
+  legalMovesFrom(g: Game, sq: Square): Move[];
+  apply(g: Game, uci: string): Result<AppliedMove, RulesError>;
+  copy(g: Game): Game;
+  takeBack(g: Game, toPly: number): void;             // ai-opponent only, after "Thử lại"
+  status(g: Game): { over: boolean; kind?: EndKind; check: boolean; turn: 'w' | 'b' };
+  validateFen(fen: string): boolean;
+  toSan(g: Game, uci: string): string;  toPgn(g: Game): string;
+}
+```
+Invariants: no module except `rules` imports chess.js; all exchange is FEN and lowercase UCI. Detailed types (`EndKind`, `freeMove`) belong to `chess-rules.md` and the chess.js ADR.
+
+### engine
+
+```ts
+type Owner = string;
+type EngineState = 'unloaded'|'loading'|'ready'|'searching'|'stopping'|'restarting'|'failed';
+type EngineResult<T> = { ok: true; value: T }
+  | { ok: false; error: 'cancelled'|'engine-unavailable'|'unknown-level'|'illegal-engine-move'|'no-move' };
+interface Engine {
+  play(req: { fen: string; moves?: string[]; level: string; owner: Owner; rng: () => number }): Promise<EngineResult<{ uci: string }>>;
+  analyse(req: { fen: string; moves?: string[]; k?: number; owner: Owner }):
+    Promise<EngineResult<{ lines: { uci: string; score: Score; pv: string[] }[]; depth: number; truncated: boolean }>>;
+  levels(): string[];  state(): EngineState;  cancel(owner: Owner): void;
+}
+```
+Invariants: FEN passes `rules.validateFen` first; `free-move` positions are never sent; scores are from White's view; a new request from the same `owner` cancels the old one; returned moves are re-validated by `rules`; **no hint API exists** (Pillar 5). Guarantees: `play` never fails on timeout; `rng` is injected so tests repeat. Worker `tsconfig` under TS 7 is NEEDS VERIFICATION.
+
+### storage
+
+```ts
+type Namespace = 'mastery' | 'mistakelog' | 'meta' | 'settings';
+type StorageStatus = 'opening' | 'ready' | 'degraded' | 'unavailable' | 'other-tab';
+interface Storage {
+  open(): Promise<StorageStatus>;
+  loadAll(ns: Namespace): Promise<{ records: Map<string, unknown>; corruptKeys: string[]; state: 'ok' | 'newer-version' }>;
+  put(ns: Namespace, key: string, data: unknown): Promise<{ ok: true } | { ok: false; reason: string }>;
+  remove(ns: Namespace, key: string): Promise<{ ok: true } | { ok: false; reason: string }>;
+  status(): StorageStatus;
+  registerSchema(ns: Namespace, version: number, upgrade: (from: number, data: unknown) => unknown): void;
+}
+```
+Invariants: `loadAll` only after `open()`; unknown namespace is rejected; storage never inspects `data`. Guarantees: each record is written whole or not at all; corrupt data is never deleted; a namespace with a newer schema version becomes `read-only`.
+
+### board
+
+```ts
+type Motion = 'slide' | 'instant';
+interface BoardSession { mode: 'play'|'view'|'select'; orientation: 'w'|'b'; showLegalMoves: boolean; movableSide: 'w'|'b'|'both'|'none' }
+interface Board {
+  open(session: BoardSession): void;
+  setGame(game: Game, motion: Motion): void;
+  applyExternalMove(uci: string): void;
+  showFrame(f: { fen: string; annotations: Annotation[]; lastMove?: string; checkSquare?: Square; motion: Motion }): void;
+  setSelection(squares: Square[]): void;
+  setMovableSide(s: BoardSession['movableSide']): void;
+}
+```
+Invariants: Board does not decide rules and does not know the engine; annotation roles are only `threat|safe|idea` (others dropped and logged); `showFrame`, `setGame` and `open` jump immediately and clear the queue; `applyExternalMove` queues FIFO. Guarantees: `move-played` fires at slide start, `move-landed` at arrival, never for `instant` or an interrupted slide. Note: `interactive-board.md` writes `setGame(game, instant)` in Core Rule 1 and `setGame(game, motion)` in Rule 10; this document uses `motion` (Open Question 6).
+
+### mistake-detection
+
+```ts
+interface MistakeDetection {
+  beginTurn(pBefore: string, moves: string[]): void;
+  submitMove(m: string): Promise<TurnResult>;
+  endGame(reason: 'resign'|'abandoned'|'bot-move'|'aborted'): void;
+  takeBack(toPly: number): void;                       // reset only, no analysis
+  scanGame(g: { startFen: string; moves: string[]; learner: 'w'|'b'; result: GameResult }): Promise<ScanResult>;
+}
+```
+Invariants: in `real-play` no engine request is made during the game; only the learner's moves are graded; `scanGame` receives `result` but does not use it. The GDD states the final signature is settled with ai-opponent Open Question 10.
+
+### mastery and curriculum
+
+```ts
+interface Mastery {
+  canPractice(id: string): boolean;  canTakeCheck(id: string): boolean;
+  getLessonState(id: string): 'passed' | 'check-ready' | 'open' | 'locked';
+  nextLesson(): string | null;  currentLevel(): number;
+  learnedTimestamps(id: string): { firstPracticedAt?: number; passedAt?: number };
+}
+interface Curriculum {
+  lessons(): LessonSummary[];  lesson(id: string): Promise<Lesson>;
+  lessonForTopic(topic: string, learnerLevel: number): LessonRef | null;   // name provisional
+  topics(): TopicCode[];  checkExercises(id: string): Exercise[];
+}
+```
+Invariants: `mastery` does not block the runner (Home asks first); only `curriculum` knows the topic → lesson lookup (curriculum Core Rule 5).
+
+### Remaining modules (entry points and events; signatures belong to stories)
+
+| Module | Entry | Emits | Listens |
+|---|---|---|---|
+| lesson-runner | `open(lessonId, mode)` | `exercise-result`, `practice-complete`, `check-graded` | `move-played`, `square-tapped`, `dismissed`, `retry-requested`, `cancelled` |
+| consequence-replay | open session `exercise` / `coached-move` / `post-game` | `retry-requested`, `dismissed`, `cancelled` | — |
+| ai-opponent | create session (mode, colour, level) | `game-ended`, `scan-finished` | `move-played`, `retry-requested`, `dismissed`, `cancelled` |
+| post-game | `hasAnalysis()` | `lesson-link-opened`, `replay-opened` | `game-ended`, `scan-finished` |
+| mistake-log | metric queries, export | — | `game-ended`, `scan-finished`, `lesson-link-opened`, `replay-opened` |
+| audio | `mute()`, `unmute()` | — | `move-landed`, `exercise-result`, `practice-complete`, `check-graded` |
+| home | `navigate(screen)`, Back | — | `game-ended`, `scan-finished`, `storage-status` |
+
+Contracts use plain TypeScript types. The one browser type in a boundary is `Worker`, inside `engine`.
+
+## ADR Audit
+
+**ADR quality check: did not run.** There are no ADRs, so there was nothing to check (glob `docs/architecture/adr-*.md`, 2026-12-10). The Engine Compat / Version / GDD Linkage / Conflicts check is to be run by `/architecture-review` when the first ADR exists. An empty table here must not be read as "all valid".
+
+**Traceability: 0 of 22 requirements covered, 22 gaps.** All IDs are provisional (registry `requirements: []`) and must not be cited in stories until `/architecture-review` registers them and assigns permanent IDs. The baseline is system-level (see Document Status for the reading depth).
+
+| Req ID (provisional) | GDD | Requirement | Domain | ADR coverage |
+|---|---|---|---|---|
+| TR-chess-rules-001 | chess-rules | Wrap chess.js 1.4.0; systems exchange FEN and UCI only | Core | — GAP |
+| TR-chess-rules-002 | chess-rules | `free-move` exercise mode | Core | — GAP |
+| TR-stockfish-001 | stockfish-integration | Stockfish 19 lite WASM, single-thread, one Worker | Core / Threading | — GAP |
+| TR-stockfish-002 | stockfish-integration | Worker + wasm packaging under Vite 8; GPL-3.0 | Build | — GAP |
+| TR-stockfish-003 | stockfish-integration | Strength-reduction layer, levels `beginner-1…4`, per-owner queue | Core | — GAP |
+| TR-board-001 | interactive-board | Board and pieces in SVG or Canvas | UI / Rendering | — GAP |
+| TR-board-002 | interactive-board | Pointer, touch and keyboard input; modes `play`/`view`/`select`; `move-landed` | Input | — GAP |
+| TR-board-003 | interactive-board | Colour-blind-safe annotation layer; reduced motion | UI / A11y | — GAP |
+| TR-curriculum-001 | curriculum | Lesson data in files, validated at build | Data / Build | — GAP |
+| TR-curriculum-002 | curriculum | File format and loading strategy | Data | — GAP |
+| TR-mistake-detection-001 | mistake-detection | Detect 3 mistake types; test-position suite; scan contract | Core | — GAP |
+| TR-consequence-replay-001 | consequence-replay | Replay on a game copy via board `showFrame` | Feature | — GAP |
+| TR-lesson-runner-001 | lesson-runner | Exercise state machine; events `exercise-result`, `practice-complete`, `check-graded` | Feature | — GAP |
+| TR-mastery-001 | mastery-check | Unlock and pass state, persisted | Progression | — GAP |
+| TR-ai-opponent-001 | ai-opponent | Game-session controller; emits `game-ended`, `scan-finished` | Feature | — GAP |
+| TR-post-game-001 | post-game-analysis | Mistake list by topic linking to lessons | Feature | — GAP |
+| TR-local-storage-001 | local-storage | Browser storage, atomic record writes, other-tab detection, quota | Persistence | — GAP |
+| TR-mistake-log-001 | mistake-log | Per-game records, before/after metric, data export | Persistence | — GAP |
+| TR-i18n-001 | i18n | String keys, library and file format, plural rules, build-time key scan | Core | — GAP |
+| TR-home-001 | home-navigation | Single screen router, Back handling, 7 screens | UI | — GAP |
+| TR-audio-001 | feedback-audio | Web Audio; unlock on `pointerup`/`click`/`keydown`; persisted mute | Audio | — GAP |
+| TR-build-001 | CLAUDE.md, project.yaml | `build:single` vs Stockfish worker/wasm conflict | Build | — GAP |
+
+## Required ADRs
+
+At `standard` only the critical ADRs are listed. Numbers are a proposed order, not final IDs.
+
+### Must have before coding (Foundation and Core)
+
+| # | ADR | Covers | Source status |
+|---|---|---|---|
+| 1 | Layers, event bus and event catalogue (4 layers + Platform, sync bus, dependency direction, composition root, DI) | all; TR-home-001 | Internal decision |
+| 2 | Build, packaging and release (Vite 8 + TS 7 + Vitest 5, static `dist/` with `base: './'`, `public/` for worker/wasm, role of `build:single`) | TR-build-001, TR-stockfish-002 | ⚠️ Worker/wasm under Vite 8 NOT SOURCEABLE — needs a spike before Accepted |
+| 3 | Stockfish: packaging, worker protocol, GPL-3.0 | TR-stockfish-001/002/003 | ⚠️ Worker/wasm NOT SOURCEABLE; GPL needs legal advice (stockfish GDD Open Question 7) |
+| 4 | chess.js 1.4.0 wrapper (checks †, 5-fold and 75-move counting, `free-move`, result in PGN) | TR-chess-rules-001/002 | Checks listed in `chess-rules.md` Open Question 1 |
+| 5 | Local storage (IndexedDB, whole-record writes, tab detection, persistent storage, quota, re-fix `max_games`) | TR-local-storage-001 | ⚠️ All NOT SOURCEABLE |
+| 6 | Curriculum data format and loading (JSON per level, build checks as Vitest tests; `level` = `id` or `order`; `find-move` check) | TR-curriculum-001/002 | Vitest 5 sourced; closes curriculum Open Questions 5, 11, 13 |
+| 7 | i18n (small in-house, file format, build-time key scan, `{` escape syntax) | TR-i18n-001 | ⚠️ NOT SOURCEABLE |
+
+### Should have before the relevant system is built
+
+| # | ADR | Covers | Source status |
+|---|---|---|---|
+| 8 | Board: pointer/touch handling and animation (Pointer Events, `setPointerCapture`, CSS/WAAPI, `prefers-reduced-motion`) | TR-board-002/003 | Pointer Events sourced; animation and reduced motion NOT SOURCEABLE |
+| 9 | Audio (Web Audio, file format, licensed sources) | TR-audio-001 | Unlock rules sourced; sound sources NOT SOURCEABLE |
+| 10 | Identifiers (`gameId`, `deviceId`; may merge into ADR 5) | ai-opponent, mistake-log | ⚠️ NEEDS VERIFICATION |
+
+### Can defer
+
+- Open-licence piece set and its licence check: `/art-bible`.
+- Layout, touch-target sizes, URL routing rules: `/ux-design`.
+- Accounts and sync (Supabase), online play, Elo: Alpha tier.
+
+### Suggested order
+
+ADRs 2 and 3 first, because they carry the highest risk and depend on whether worker and wasm run under Vite 8, which the engine reference cannot answer. A small **spike** (load Stockfish lite in a Worker under Vite 8 and send `uci`) is suggested as evidence before ADRs 2 and 3 are Accepted. It has not been started. Then ADRs 1, 4, 5, 6, 7. ADR 8 before the board is built.
+
+## Architecture Principles
+
+1. **Consequences teach; the engine never leaks into a real game.** The code structure guards Pillars 1 and 5: neither `engine` nor `board` has a hint API, and the `real-play` branch of `ai-opponent` has no path to `analyse`.
+2. **Rules and engine are black boxes behind narrow modules.** Only `rules` imports chess.js; only `engine` speaks UCI. Everyone else uses FEN and lowercase UCI.
+3. **Calls go down, events go up.** No sideways imports across a layer. The bus is typed and synchronous, and the event catalogue lives in one place.
+4. **Nothing unsourced is decided from memory.** Every NOT SOURCEABLE item is verified with evidence (a spike, a document) in its ADR before other systems depend on it.
+5. **Failure reduces function; it does not block.** A failed store leaves Home reachable; a failed engine only locks Start game; audio is an optional layer. Content and strings are data checked at build time, never hard-coded.
+
+## Open Questions
+
+| # | Question | Resolve in | Before |
+|---|---|---|---|
+| 1 | How does Stockfish lite load in a Worker under Vite 8 (worker/wasm import syntax, `build:single` conflict)? | ADR 2, 3 + spike | Any engine code |
+| 2 | GPL-3.0 licence and release direction (publish source, own engine, other). Needs legal advice | ADR 3 (project owner) | Other systems depend further on a bundled Stockfish |
+| 3 | Stockfish lite performance on the club tablets: not measured | Device measurement, ADR 3 | Pre-Production gate |
+| 4 | Storage mechanism, quota, other-tab detection, persistent-storage request | ADR 5 | `storage` code |
+| 5 | Payloads of `exercise-result` and `check-graded`; final signatures of the four `mistake-detection` calls (pending ai-opponent Open Question 10) | First runner / ai-opponent story | Runner and ai-opponent code |
+| 6 | `interactive-board.md` writes `setGame(game, instant)` (Core Rule 1) and `setGame(game, motion)` (Core Rule 10); this document uses `motion`. The GDD has not been edited | GDD fix by the owner | Board story |
+| 7 | How `gameId` and `deviceId` are generated (`crypto.randomUUID()` unverified) | ADR 5 or 10 | ai-opponent code |
+| 8 | TS 7 configuration for the worker file (`lib` `WebWorker` vs `DOM`, `types: []`) | ADR 2 | `engine` code |
+| 9 | Slide animation (CSS/WAAPI) and `prefers-reduced-motion` | ADR 8 + accessibility requirements | Board code |
+| 10 | `project.yaml` still says `rendering: Canvas 2D`; `src/` holds pixel-art template sample code; `technical-preferences.md` lists no allowed libraries. These must match the SVG + DOM decision | Owner approval, then a separate edit | First story |
