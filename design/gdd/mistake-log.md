@@ -1,8 +1,8 @@
 # Nhật ký lỗi & đo kiểm chứng
 
-> **Status**: Designed (chưa rà soát)
+> **Status**: Approved (review 2026-12-08)
 > **Author**: mrtitoong + Claude
-> **Last Updated**: 2026-12-07
+> **Last Updated**: 2026-12-10
 > **Last Verified**: 2026-12-07
 > **Implements Pillar**: Kiểm chứng giả thuyết cốt lõi (Pillar 1 — Hậu quả dạy tốt hơn lời nói; Pillar 2 — Mọi lỗi có đường về bài học)
 
@@ -92,8 +92,8 @@ CLB, những người cần biết giả thuyết có đứng vững để quy�
    học viên), nên nằm ngoài ứng dụng. Hệ chỉ tính **khi xuất** (và trong kiểm thử), không
    chạy nền, và **không hiện con số nào cho người học**.
 8. **Lưu trữ.** Lưu qua Lưu dữ liệu trên máy (`local-storage.md`) trong một không gian tên riêng
-   (`mistakelog`); ghi sau mỗi lần thay đổi; ghi lỗi thì giữ trong bộ nhớ và thử lại ở lần
-   thay đổi kế tiếp. Chỉ giữ `max_games` ván mới nhất; vượt thì bỏ ván cũ nhất và tăng bộ đếm
+   (`mistakelog`); ghi sau mỗi lần thay đổi; ghi lỗi thì giữ trong bộ nhớ, thêm vào danh sách
+   chưa lưu, và mỗi lần ghi sau đó thử ghi lại **toàn bộ** danh sách (cross-review 2026-12-10, P4-10). Chỉ giữ `max_games` ván mới nhất; vượt thì bỏ ván cũ nhất và tăng bộ đếm
    `droppedGames` (xuất kèm). Định dạng và dung lượng thật do ADR của Lưu trên máy quyết.
 9. **Xuất dữ liệu.** Một thao tác "Xuất dữ liệu" tạo **một tệp JSON** tải xuống, gồm: phiên
    bản lược đồ, thời điểm xuất, `deviceId` ngẫu nhiên (sinh một lần khi dùng lần đầu, không

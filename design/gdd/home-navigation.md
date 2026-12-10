@@ -1,9 +1,9 @@
 # Màn hình chính & điều hướng
 
-> **Status**: Designed (2026-12-08, pending /design-review)
+> **Status**: Approved (review 2026-12-08)
 > **Creative Director Review (CD-GDD-ALIGN)**: skipped — Lean mode
 > **Author**: mrtitoong + Claude
-> **Last Updated**: 2026-12-08
+> **Last Updated**: 2026-12-10
 > **Last Verified**: 2026-12-08
 > **Implements Pillar**: Pillar 3 (Lộ trình là xương sống); nối vòng một buổi học (bài học → ván có thầy kèm → phân tích sau ván)
 
@@ -14,7 +14,7 @@ Màn hình chính & điều hướng là cửa vào và nơi duy nhất chuyển
 danh sách bài theo bậc và lối "Đấu với AI". Hệ hỏi Kiểm tra thành thạo để biết bài nào mở, nối
 bài học, ván đấu và phân tích thành một vòng, và không dùng chuỗi ngày, điểm số hay phần thưởng.
 
-> **Quick reference** — Layer: `Presentation` · Priority: `MVP` · Key deps: `Kiểm tra thành thạo, Giáo trình, Trình chạy bài học, Đấu với AI, Lưu dữ liệu trên máy, i18n (mềm: Phân tích sau ván, Nhật ký lỗi)`
+> **Quick reference** — Layer: `Presentation` · Priority: `MVP` · Key deps: `Kiểm tra thành thạo, Giáo trình, Trình chạy bài học, Đấu với AI, i18n (mềm: Lưu dữ liệu trên máy, Phân tích sau ván, Nhật ký lỗi)`
 
 ## Overview
 
@@ -49,7 +49,9 @@ bài" (Pillar 2, 3) bị đứt.
 **Nút chính: gợi ý bước kế**
 
 3. Hệ giữ trong bộ nhớ `lastActivity` ∈ {`none`, `lesson`, `game`, `analysis`}, chỉ trong phiên
-   (tải lại → `none`): `lesson` khi Trình chạy phát `practice-complete` hoặc `check-complete`;
+   (tải lại → `none`): `lesson` khi Trình chạy phát `practice-complete`, hoặc `check-complete` mà `check-graded` của
+   lần đó là `pass`; `check-graded` `fail` hay `ungraded` → `none`, để nút chính rơi về dòng 3
+   ("Học tiếp", mở luyện tập), khớp lời khuyên "Luyện lại rồi thử lại" (cross-review 2026-12-10, P4-01);
    `game` khi Đấu với AI phát `game-ended`; `analysis` khi màn phân tích được mở (từ bất cứ lối
    nào).
 4. **Nút chính** chọn theo thứ tự, dòng đầu tiên thỏa:
@@ -91,7 +93,8 @@ bài" (Pillar 2, 3) bị đứt.
     - Đấu với AI: màn kết quả ván có "Xem phân tích" (mở màn phân tích) và nút rời đi (Màn hình
       chính).
     - Phân tích sau ván yêu cầu mở bài `lessonId` → hệ hỏi `canPractice(lessonId)`: đúng → mở phiên
-      `practice`; sai → không mở, ghi log (Phân tích sau ván vốn chỉ hiện tên cho bài khóa). Rời
+      `practice` và trả `opened`; sai → không mở, ghi log và trả `refused` (Phân tích sau ván vốn
+      chỉ hiện tên cho bài khóa; khi nhận `refused` nó hiện "Chưa mở được bài này"; cross-review 2026-12-10, P4-13). Rời
       màn phân tích → Màn hình chính.
 11. **Nút Back của trình duyệt** làm đúng như nút rời đi của màn hiện tại, kể cả hộp xác nhận nếu
     màn đó có (ví dụ rời ván đấu). Ở Màn hình chính, Back rời ứng dụng như hành vi bình thường của
@@ -126,7 +129,7 @@ bài" (Pillar 2, 3) bị đứt.
 | Giáo trình | vào | Lộ trình (bậc, bài `published`, thứ tự, khóa tên bài) để dựng danh sách | Giáo trình |
 | Trình chạy bài học | ra / vào | Ra: mở phiên (`lessonId`, `mode`). Vào: `practice-complete`, `check-complete`, `abandoned`, "Làm bài kiểm tra", rời màn tổng kết | Trình chạy bài học |
 | Đấu với AI | ra / vào | Ra: mở màn thiết lập kèm chế độ chọn sẵn (`coached` hoặc không). Vào: trạng thái engine, `game-ended`, `scan-finished` (cross-review 2026-12-08, C-06), "Xem phân tích", rời đi | Đấu với AI (chế độ chọn sẵn: `ai-opponent.md` Core Rule 1) |
-| Phân tích sau ván | ra / vào | Vào: `hasAnalysis()`, yêu cầu mở bài `lessonId`, rời đi. Ra: mở màn phân tích | Phân tích sau ván (`post-game-analysis.md` quy tắc 2, 6; OQ 6 đã trả lời) |
+| Phân tích sau ván | ra / vào | Vào: `hasAnalysis()`, yêu cầu mở bài `lessonId`, rời đi. Ra: mở màn phân tích; kết quả yêu cầu mở bài `opened` / `refused` | Phân tích sau ván (`post-game-analysis.md` quy tắc 2, 6; OQ 6 đã trả lời) |
 | Nhật ký lỗi & đo kiểm chứng | ra | Thao tác "Xuất dữ liệu" ở màn `coach` | Nhật ký lỗi |
 | Lưu dữ liệu trên máy | vào | `status()`, cờ `read-only`; màn chặn `other-tab` | Lưu trên máy |
 | i18n | vào | Khóa `home.*` | i18n |
@@ -204,7 +207,7 @@ hình chính.
 
 **Không phụ thuộc:** Luật cờ, Bàn cờ tương tác, Tích hợp Stockfish (chỉ đọc trạng thái engine qua
 Đấu với AI), Phát hiện chủ đề lỗi, Xem hậu quả & tua lại, Âm thanh phản hồi (chỉ đặt nút loa;
-Màn hình chính không phát âm thanh, `feedback-audio.md` quy tắc 7).
+Màn hình chính không phát âm thanh, `feedback-audio.md` quy tắc 6).
 
 ## Visual/Audio Requirements
 
@@ -292,10 +295,10 @@ không có), nên tiêu chí lấy từ Detailed Design và Edge Cases.
 15. **[Unit]** **GIVEN** Stockfish `failed`, **THEN** nút "Đấu với AI" khóa kèm lời giải thích.
 16. **[Int]** **WHEN** bấm "Dành cho người phụ trách" rồi "Xuất dữ liệu", **THEN** tệp JSON của Nhật ký lỗi được tải xuống; Màn hình chính không có nút "Xuất dữ liệu" trực tiếp.
 17. **[Unit]** Trình chạy `complete` ở `practice` và người học bấm "Làm bài kiểm tra" → mở phiên `check` mới cho cùng bài; `abandoned` → `home`.
-18. **[Unit]** Phân tích sau ván yêu cầu mở bài X: X `check-ready` → mở `practice`; X `locked` → không mở, có log.
+18. **[Unit]** Phân tích sau ván yêu cầu mở bài X: X `check-ready` → mở `practice`; X `locked` → không mở, có log, trả `refused`; mở được thì trả `opened`.
 19. **[Int]** **GIVEN** đang trong ván đấu, **WHEN** bấm Back của trình duyệt, **THEN** hiện hộp xác nhận rời ván của Đấu với AI; **GIVEN** đang trong bài học, **WHEN** bấm Back, **THEN** phiên kết thúc `abandoned` và về Màn hình chính.
 20. **[Unit]** **WHEN** bấm nút chính hai lần trong lúc đang chuyển màn, **THEN** chỉ mở đúng một phiên.
-21. **[Unit]** **GIVEN** đang ở màn `game`, **WHEN** có yêu cầu mở bài, **THEN** bị từ chối, vẫn ở `game`.
+21. **[Unit]** **GIVEN** đang ở màn `game`, **WHEN** có yêu cầu mở bài, **THEN** bị từ chối (trả `refused`), vẫn ở `game`.
 22. **[UI]** **GIVEN** kho `degraded`, **THEN** dòng báo nằm dưới đầu Màn hình chính (ảnh); **GIVEN** tên bài thiếu khóa (production), **THEN** dòng bài hiện "Bài ‹n›" (ảnh).
 
 **Phạm vi và liên hệ thống**
@@ -303,6 +306,7 @@ không có), nên tiêu chí lấy từ Detailed Design và Edge Cases.
 23. **[Int]** **GIVEN** bản MVP, **WHEN** duyệt Màn hình chính, **THEN** không có chuỗi ngày, điểm số, phần thưởng, số liệu đo, nút đổi ngôn ngữ hay nút xóa dữ liệu.
 24. **[Int]** **GIVEN** các hệ thật, người học mới, **WHEN** theo nút chính: học bài 1 → luyện xong → "Thử một ván có thầy kèm" → chơi đến hết → về Màn hình chính → "Xem lại ván vừa rồi" → về Màn hình chính, **THEN** mỗi bước nút chính đúng quy tắc 4 và bước cuối là "Làm bài kiểm tra: ‹bài 1›" (ảnh mỗi bước).
 25. **[Int]** **GIVEN** màn hình 768×1024 và 1366×768 (ví dụ; kích thước thật thuộc UX spec, **NOT SOURCEABLE**), **THEN** nút chính và danh sách bài dùng được không cuộn ngang (ảnh).
+26. **[Unit]** (cross-review 2026-12-10, P4-01) **GIVEN** `check-complete` cho X và `check-graded` = `fail`, **WHEN** về Màn hình chính, **THEN** `lastActivity = none` và nút chính "Học tiếp: ‹X›" mở phiên `practice` của X; **GIVEN** `check-graded` = `pass`, **THEN** `lastActivity = lesson` và nút chính "Thử một ván có thầy kèm" (Stockfish không `failed`).
 
 *Giới hạn:* "biết ngay việc tiếp theo" không có AC tự động (playtest, Game Feel); AC 19 phụ thuộc
 cơ chế Back do ADR chọn.

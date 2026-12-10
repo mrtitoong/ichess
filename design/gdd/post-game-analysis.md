@@ -76,17 +76,17 @@ mỗi lỗi chỉ cho tôi đi đâu tiếp"), không phải một bảng điể
    | "Không có bài" | Chỉ tên chủ đề, không nút |
 
    Nút mở bài gửi yêu cầu mở bài `lessonId` (nguồn `post-game-analysis`) cho điều hướng
-   (Màn hình chính nhận, kiểm tra `canPractice` rồi mở phiên `practice`; `home-navigation.md` quy tắc 10). Thoát khỏi phiên học về Màn hình chính (quy tắc 10 của Home);
+   (Màn hình chính nhận, kiểm tra `canPractice` rồi mở phiên `practice`; `home-navigation.md` quy tắc 10). Màn hình chính trả `opened` hoặc `refused`; `refused` → hiện "Chưa mở được bài này", giữ danh sách (cross-review 2026-12-10, P4-13). Thoát khỏi phiên học về Màn hình chính (quy tắc 10 của Home);
    người học vào lại bằng liên kết "Xem lại ván vừa rồi" và màn hình dựng lại từ phân tích đang
    giữ trong bộ nhớ.
 7. **Xem hậu quả.** Nút "Xem hậu quả" mở một phiên `post-game`: `fen` = `P_before`, `m`,
    `result` (nguyên kết quả quét của nước đó, gồm PV), `gameMode = none`,
    `allowRetry = false` (ván đã kết thúc, không có gì để thử lại). `P_before` do hệ dựng bằng
    cách phát lại `moves` từ `startFen` đến trước nửa nước đó trên một bản sao của Luật cờ.
-   Trong lúc phiên chạy, danh sách bị khóa. Khi phiên kết thúc (`dismissed`, `cancelled`)
-   hoặc không mở được (`unavailable`, `nothing-to-show`, hay lỗi `invalid-request`): quay về
-   danh sách, đứng lại ở dòng đó; riêng trường hợp không mở được thì hiện một dòng "Không xem
-   lại được nước này", và nút dẫn về bài học của khối **không bị ảnh hưởng**.
+   Trong lúc phiên chạy, danh sách bị khóa. Khi phiên kết thúc, hoặc yêu cầu bị từ chối (lỗi
+   `invalid-request`): quay về danh sách, đứng lại ở dòng đó; nếu phiên kết thúc với
+   `shown = false` (lý do `nothing-to-show` hoặc `unavailable`) hoặc yêu cầu bị từ chối thì hiện
+   một dòng "Không xem lại được nước này" (cross-review 2026-12-10, P2B-02), và nút dẫn về bài học của khối **không bị ảnh hưởng**.
 8. **Ghi chú trạng thái quét** (ở đầu danh sách, giọng trung tính, không đỏ):
    - `scanComplete = false` (người học hủy quét): "Mới phân tích x trong n nước của bạn",
      n = số nửa nước người học đã đi.
@@ -111,14 +111,20 @@ mỗi lỗi chỉ cho tôi đi đâu tiếp"), không phải một bảng điể
     - Có nút "Xem hậu quả" như quy tắc 7: `P_before` dựng bằng cách phát lại `moves[0..ply)`
       từ `startFen` ("Thử lại" lùi về đúng nửa nước `ply`, nên các nước trước đó trong chuỗi cuối
       không đổi), `result` lấy từ mục `flagged`.
-    - Cùng một nửa nước có thể có nhiều dòng (mỗi lần thử lại là một mục); thứ tự trong khối theo
-      nửa nước rồi theo thứ tự mục.
+    - **Một dòng cho mỗi nửa nước** (cross-review 2026-12-10, P3-06): các mục `retried = true` cùng `ply` gộp
+      thành một dòng "đã sửa sau k lần thử" (k = số mục; k = 1 chỉ ghi "đã sửa"); nút Xem hậu
+      quả dùng `result` của mục đầu tiên. Số lỗi của khối đếm theo nửa nước, không theo số lần
+      thử. Nhật ký lỗi vẫn nhận đủ mọi mục (`mistake-log.md`).
+    - Mục `retried = true` có `m` bằng `moves[ply]` (người học thử lại rồi đi lại đúng nước cũ)
+      **không** thành dòng "đã sửa": nước đó nằm trong chuỗi cuối và đã hiện như một lỗi thường
+      từ kết quả quét (cross-review 2026-12-10, P2B-01).
 13. **Sự kiện tương tác cho Nhật ký lỗi** (cross-review 2026-12-08, C-05). Hệ phát, kèm `gameId`
     của phân tích đang giữ (quy tắc 1):
-    - `lesson-link-opened` (`gameId`, `theme`, `lessonId`) khi người học bấm nút mở bài của một
-      khối (quy tắc 6);
-    - `replay-opened` (`gameId`, `ply`, `m`) khi một phiên "Xem hậu quả" `post-game` **mở được**
-      (quy tắc 7, 12); yêu cầu bị từ chối thì không phát.
+    - `lesson-link-opened` (`gameId`, `theme`, `lessonId`) khi yêu cầu mở bài của một khối được
+      Màn hình chính trả `opened` (quy tắc 6); trả `refused` thì không phát (cross-review 2026-12-10, P4-13);
+    - `replay-opened` (`gameId`, `ply`, `m`) khi một phiên "Xem hậu quả" `post-game` **kết thúc
+      với `shown = true`** (người học đã thấy hậu quả; quy tắc 7, 12); phiên kết thúc với
+      `shown = false` hoặc yêu cầu bị từ chối thì không phát (cross-review 2026-12-10, P2B-02).
     Hai sự kiện chỉ để Nhật ký lỗi ghi `engagement` (`mistake-log.md` quy tắc 6); hệ này không
     chờ phản hồi và không đổi hành vi nếu không ai nhận.
 
@@ -142,7 +148,7 @@ mỗi lỗi chỉ cho tôi đi đâu tiếp"), không phải một bảng điể
 | Kiểm tra thành thạo | ra | `getLessonState`, `L` | Kiểm tra thành thạo |
 | Xem hậu quả & tua lại | ra / vào | Ra: yêu cầu `post-game`. Vào: sự kiện kết thúc, lỗi mở phiên | Xem hậu quả |
 | Luật cờ | ra | Phát lại `moves` để dựng `P_before` và số nước; đổi UCI sang SAN | Luật cờ |
-| Màn hình chính & điều hướng (`home-navigation.md`) | ra | `hasAnalysis()`; yêu cầu mở bài `lessonId` | Hệ này |
+| Màn hình chính & điều hướng (`home-navigation.md`) | ra / vào | Ra: `hasAnalysis()`; yêu cầu mở bài `lessonId`. Vào: kết quả `opened` / `refused` | Hệ này |
 | Nhật ký lỗi (`mistake-log.md`) | ra | `lesson-link-opened` (`gameId`, `theme`, `lessonId`), `replay-opened` (`gameId`, `ply`, `m`) (quy tắc 13; cross-review 2026-12-08, C-05) | Hệ này |
 | i18n (`i18n.md`) | ra | Khóa chữ | i18n |
 
@@ -200,7 +206,7 @@ khi vào production.*
 - **If bài còn khóa nhưng `aboveLevel = false`** (bài nằm ở bậc ≤ `L` mà vẫn chưa mở, vì mở
   khóa theo bài kế tiếp): hiện tên và vị trí trong lộ trình, **không** có dòng "Bạn sẽ học ở
   bậc N".
-- **If bài mở được lúc vẽ nhưng bị từ chối lúc mở** (ví dụ vừa đổi phiên bản): hiện "Chưa mở
+- **If bài mở được lúc vẽ nhưng bị từ chối lúc mở** (Màn hình chính trả `refused`, ví dụ vừa đổi phiên bản): hiện "Chưa mở
   được bài này", giữ danh sách.
 - **If hai chủ đề trả về cùng một bài**: hai khối, mỗi khối một nút dẫn cùng bài.
 - **If người học vừa đạt một bài rồi quay lại màn hình**: tra lại (quy tắc 6) nên nút đổi từ
@@ -372,8 +378,9 @@ tra thành thạo, Xem hậu quả và Luật cờ giả; **[Int]** dùng hệ t
 25. **[Int]** **GIVEN** Kiểm tra thành thạo thật và người học đã đạt bài `defend-piece` bậc 1, **THEN** khối đó hiện "Ôn lại"; **GIVEN** người học mới ở bậc 1 và chủ đề chỉ có bài bậc 2, **THEN** khối hiện tên và dòng "Bạn sẽ học ở bậc 2", không nút.
 26. **[Perf]** **GIVEN** 25 lỗi, 3 khối, ván 80 nửa nước, **WHEN** mở màn hình, **THEN** danh sách hiện đủ trong ≤ 100 ms (kể cả dựng `P_before` và SAN) *(ước lượng, chưa đo)*.
 27. **[UI]** **GIVEN** các trạng thái: nhiều khối; khối bài mở; khối bài khóa; danh sách trống; ghi chú quét dở; dòng "Không xem lại được nước này", **THEN** có ảnh chụp màn hình giữ lại trong `production/qa/evidence/`, và ghi chú, thông báo trống không dùng màu đỏ (người duyệt xác nhận trên ảnh).
-28. **[Unit]** **GIVEN** bản ghi có `flagged` = [{`ply` 3, `m` A, `retried` true, `result` `hanging-piece`}, {`ply` 7, `m` B, `retried` false, …}] và kết quả quét không có lỗi nào, **THEN** màn hình có một khối `defend-piece` với 1 dòng "đã sửa" (nửa nước 3), có dẫn về bài học, **không** hiện "Không tìm thấy lỗi nào…", và mục `retried = false` không tạo dòng. **WHEN** bấm "Xem hậu quả" ở dòng đó, **THEN** phiên `post-game` nhận `fen` = vị trí sau `moves[0..3)` và `result` của mục `flagged`.
-29. **[Unit]** (quy tắc 13) **GIVEN** phân tích của ván `gameId` G1 ở `viewing`, **WHEN** bấm nút mở bài của khối `defend-piece` (bài L1), **THEN** phát đúng một `lesson-link-opened` {`gameId` G1, `theme` `defend-piece`, `lessonId` L1}; **WHEN** bấm "Xem hậu quả" ở lỗi nửa nước 6 (`f3g5`) và phiên mở được, **THEN** phát đúng một `replay-opened` {`gameId` G1, `ply` 6, `m` `f3g5`}; **GIVEN** Xem hậu quả giả từ chối yêu cầu, **THEN** không có `replay-opened`. **GIVEN** `scan-finished` mang `gameId` khác G1, **THEN** bỏ qua, ghi log, trạng thái không đổi.
+28. **[Unit]** **GIVEN** bản ghi có `flagged` = [{`ply` 3, `m` A, `retried` true, `result` `hanging-piece`}, {`ply` 7, `m` B, `retried` false, …}] và kết quả quét không có lỗi nào, **THEN** màn hình có một khối `defend-piece` với 1 dòng "đã sửa" (nửa nước 3), có dẫn về bài học, **không** hiện "Không tìm thấy lỗi nào…", và mục `retried = false` không tạo dòng. **WHEN** bấm "Xem hậu quả" ở dòng đó, **THEN** phiên `post-game` nhận `fen` = vị trí sau `moves[0..3)` và `result` của mục `flagged`. **GIVEN** ba mục `retried = true` cùng `ply` 5 (cross-review 2026-12-10, P3-06), **THEN** đúng một dòng "đã sửa sau 3 lần thử" ở nửa nước 5 và khối đếm nửa nước đó là 1 lỗi.
+29. **[Unit]** (quy tắc 13) **GIVEN** phân tích của ván `gameId` G1 ở `viewing`, **WHEN** bấm nút mở bài của khối `defend-piece` (bài L1) và Màn hình chính trả `opened`, **THEN** phát đúng một `lesson-link-opened` {`gameId` G1, `theme` `defend-piece`, `lessonId` L1}; **WHEN** bấm "Xem hậu quả" ở lỗi nửa nước 6 (`f3g5`) và phiên kết thúc với `shown = true`, **THEN** phát đúng một `replay-opened` {`gameId` G1, `ply` 6, `m` `f3g5`}; **GIVEN** phiên kết thúc với `shown = false`, **THEN** không có `replay-opened` và hiện "Không xem lại được nước này"; **GIVEN** Màn hình chính trả `refused`, **THEN** không có `lesson-link-opened`, hiện "Chưa mở được bài này", danh sách giữ nguyên; **GIVEN** Xem hậu quả giả từ chối yêu cầu, **THEN** không có `replay-opened`. **GIVEN** `scan-finished` mang `gameId` khác G1, **THEN** bỏ qua, ghi log, trạng thái không đổi.
+30. **[Unit]** (cross-review 2026-12-10, P2B-01) **GIVEN** `flagged` có mục {`ply` 6, `m` `f3g5`, `retried = true`} và `moves[6]` = `f3g5` (người học thử lại rồi đi lại đúng nước cũ), kết quả quét có nửa nước 6 là `mistake`, **THEN** nửa nước 6 hiện đúng một dòng lỗi thường và không có dòng "đã sửa" nào cho mục đó.
 
 **Câu hỏi chơi thử, không phải tiêu chí:** gom theo chủ đề có đủ rõ cho trẻ nhỏ không; người
 học có bấm vào bài học sau khi xem lỗi không (đo ở Nhật ký lỗi); số lỗi nhiều có làm trẻ nhỏ

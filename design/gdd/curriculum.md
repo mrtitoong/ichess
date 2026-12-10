@@ -57,7 +57,9 @@ bậc 1, khoảng 6–8 bài. Cấu trúc dữ liệu phải đủ để mở r�
    - `exercises`: bài luyện tập, theo thứ tự khó dần.
    - `checkExercises`: bài kiểm tra thành thạo, **tách riêng** và không xuất hiện
      khi luyện tập, để người học không thuộc lòng đáp án. Ngưỡng đạt do hệ Kiểm
-     tra thành thạo quyết.
+     tra thành thạo quyết. `checkExercises` **không được có** bài `play-to-goal`: bot có
+     yếu tố ngẫu nhiên và cần engine, nên bài kiểm tra phải tất định và chấm được khi
+     không có engine (cross-review 2026-12-10, P3-02).
 3. **Danh mục chủ đề** là danh sách mã chủ đề cố định. Mỗi mã có khóa tên và khóa
    mô tả. Chủ đề **cắt ngang các bậc**: cùng một chủ đề có thể là `primaryTheme`
    của nhiều bài ở nhiều bậc khác nhau.
@@ -213,6 +215,7 @@ bậc 1, khoảng 6–8 bài. Cấu trúc dữ liệu phải đủ để mở r�
     (không chặn build, để bài đang soạn dở không phá build của cả nhóm); bài chỉ
     được chuyển sang `published` khi không còn cảnh báo nào. Build thất bại nếu có bất
     kỳ lỗi nào sau đây ở bài `published`:
+    - `checkExercises` có bài `play-to-goal` (quy tắc 2; cross-review 2026-12-10, P3-02).
     - FEN sai, hoặc vị trí không hợp lệ. Riêng bài `free-move` **bắt buộc** không
       có Vua đối thủ; "hợp lệ" cho dạng này do `chess-rules.md` định nghĩa (Core
       Rules 10). Bài `free-move` còn phải có ít nhất 1 nước hợp lệ cho người học ở
@@ -511,8 +514,8 @@ khó cần ~16 nước.
   rỗng (giao diện ẩn chữ), bản dev hiện `⟦khóa⟧`; ghi log. Chỉ xảy ra khi kiểm tra lúc build
   bị bỏ qua. *(Sync 2026-12-08 từ i18n; trước đây: hiện nguyên khóa.)*
 - **If `version` của bài tăng sau khi người học đã đạt bài**: `lessonId` giữ nguyên
-  nên tiến độ vẫn đọc được; giữ trạng thái đạt hay bắt làm lại do **Kiểm tra thành
-  thạo** quyết (Open Questions).
+  nên tiến độ vẫn đọc được; người học **giữ đạt** (`mastery-check.md` quy tắc 6;
+  Open Question 1 đã đóng).
 - **If cần bỏ một bài đã xuất bản**: không xóa; chuyển sang `retired` với
   `replacedBy: <lessonId mới>`. Bài cũ ẩn khỏi lộ trình, tiến độ vẫn đọc được. Repo
   giữ danh sách `published-ids`; id biến mất → build thất bại.
@@ -549,8 +552,7 @@ khó cần ~16 nước.
 | Kho bài tập | Cứng | Dùng chung định dạng bài tập và danh mục chủ đề | Alpha |
 | Bài xếp lớp | Cứng | Danh sách bậc, `checkExercises` | FV |
 
-**Bidirectional:** Luật cờ, Tích hợp Stockfish, Phát hiện chủ đề lỗi, Xem hậu quả & tua lại và Bàn cờ tương tác đã có GDD và đều ghi quan hệ với Giáo trình (kiểm tra 2026-12-04). Khi viết từng GDD còn lại, mục
-Dependencies của nó **phải ghi** quan hệ với Giáo trình.
+**Bidirectional:** Luật cờ, Tích hợp Stockfish, Phát hiện chủ đề lỗi, Xem hậu quả & tua lại và Bàn cờ tương tác đã có GDD và đều ghi quan hệ với Giáo trình (kiểm tra 2026-12-04). Mọi GDD MVP còn lại đã viết và ghi quan hệ với Giáo trình (cross-review 2026-12-10).
 
 ## Tuning Knobs
 
@@ -702,6 +704,7 @@ Loại: **[Unit]** Vitest tự động (Stockfish giả qua dependency injection
 52. **[Build]** **GIVEN** bài `find-move` `published` mục tiêu `capture-on(e5)`, `line` 2 lượt, nước chấp nhận ở lượt 1 đã ăn quân trên e5, **WHEN** chạy build, **THEN** build thất bại và báo bài tập đó (mục tiêu thỏa trước lượt cuối); **WHEN** cắt `line` còn 1 lượt, **THEN** build qua phần kiểm tra này; **GIVEN** cùng lỗi ở bài `draft`, **THEN** chỉ cảnh báo.
 53. **[Unit]** **GIVEN** chủ đề `T` không có bài `published` ở bậc ≤ `L`, và có hai bài `published` cùng bậc nhỏ nhất trên `L` với `order` 3 và 1, **WHEN** tra cứu `T`, **THEN** trả về bài `order` 1 với `aboveLevel = true`.
 54. **[Build]** **GIVEN** `published-ids` ghi bài `version` 2, **WHEN** dữ liệu có `version` 1 (hash giống hoặc khác), **THEN** cả build thường lẫn bản build phát hành thất bại và báo `id` đó.
+55. **[Build]** (cross-review 2026-12-10, P3-02) **GIVEN** bài `published` có một bài `play-to-goal` trong `checkExercises`, **WHEN** chạy build, **THEN** build thất bại và báo `id` bài; **GIVEN** cùng bài đó ở `draft`, **THEN** chỉ cảnh báo.
 
 **Không tự động hóa được:** gợi ý thói quen không lộ đáp án (quy tắc 6) — mục trong
 checklist duyệt bài.

@@ -425,7 +425,7 @@ thuộc Xem hậu quả; bàn thuộc Bàn cờ.
 | GDD | Nội dung tham chiếu | Dùng ở đâu trong GDD này |
 |---|---|---|
 | `curriculum.md` | Cấu trúc bài (Core Rules 2), luật 4 dạng bài tập và mục tiêu (Core Rules 7–8), `refutations` theo (`turn`, `path`, `move`), danh mục thói quen (Core Rule 6), `published` (States), Formulas 2 và 4; "việc cho làm lại thuộc Trình chạy bài học" | Core Rules 1, 4–10; Formulas; Edge Cases |
-| `interactive-board.md` | `play`/`view`, `setGame`, `applyExternalMove`, `move-played`, hàng đợi FIFO trong `animating` (Core Rule 10), không có dấu ✗ trên bàn; **chế độ `select` sẽ thêm** | Core Rules 3–7; Visual/Audio; AC 23 |
+| `interactive-board.md` | `play`/`view`, `setGame`, `applyExternalMove`, `move-played`, hàng đợi FIFO trong `animating` (Core Rule 10), không có dấu ✗ trên bàn; chế độ `select` (Core Rule 2) | Core Rules 3–7; Visual/Audio; AC 23 |
 | `consequence-replay.md` | Lược đồ yêu cầu `exercise` (Core Rule 1), `allowRetry`, `gameMode`, sự kiện kết thúc kèm `shown` (Core Rule 8), hệ gọi mở lại bàn sau phiên | Core Rules 2, 7–8; Edge Cases |
 | `stockfish-integration.md` | `play` theo tên mức kèm `moves`, hủy theo owner, `engine-unavailable`, `unknown-level`, yếu tố ngẫu nhiên của bot (F3) | Core Rules 5, 9; Edge Cases |
 | `chess-rules.md` | Tạo ván với chế độ hòa `auto`, chế độ `free-move` (Core Rules 10–12), kết quả ván | Core Rules 4–5 |

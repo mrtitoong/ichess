@@ -54,7 +54,7 @@
 #   in any other shape is reported as unsupported layout, with its number.
 
 version: 1
-last_updated: "2026-12-04"
+last_updated: "2026-12-10"
 
 # ─── ENTITIES ────────────────────────────────────────────────────────────────
 # Named game-world objects: enemies, NPCs, characters, factions, bosses.
@@ -578,6 +578,29 @@ constants:
     added: 2026-12-07
     revised: ""
     # số học viên tối thiểu; concept
+
+  - name: coach_max_stops_per_game
+    status: active
+    source: design/gdd/ai-opponent.md
+    referenced_by:
+      - design/gdd/ai-opponent.md
+    value: 3
+    unit: replay sessions per coached game
+    added: 2026-12-10
+    revised: ""
+    # provisional, playtest with young learners; cross-review 2026-12-10 P3-01
+
+  - name: open_timeout_ms
+    status: active
+    source: design/gdd/local-storage.md
+    referenced_by:
+      - design/gdd/local-storage.md
+      - design/gdd/home-navigation.md  # Home waits on store open (rule 1)
+    value: 5000
+    unit: ms
+    added: 2026-12-10
+    revised: ""
+    # provisional, NOT SOURCEABLE; storage ADR sets final value; cross-review 2026-12-10 P4-11
 
 # Example:
 #

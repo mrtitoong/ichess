@@ -385,7 +385,7 @@ Không cần UX flag, vì spec UX thuộc Bàn cờ và các chế độ chơi.
 | `curriculum.md` | Hash đáp án dùng "một ký pháp duy nhất" (Core Rules 11): nay là UCI; FEN bắt buộc đủ 6 trường | Core Rules 8, Edge Cases |
 | `curriculum.md` | Kiểm tra lúc build: FEN, nước đi, vị trí đã kết thúc ván (Core Rules 10, Edge Cases) | Core Rules 1–2, AC 25, 28 |
 | `game-concept.md` | Technical Considerations: dùng thư viện có sẵn (chess.js), kiểm tra giấy phép; Pillar 5 | Overview, Dependencies |
-| `systems-index.md` | Danh sách hệ phụ thuộc; thiếu Xem hậu quả, Tích hợp Stockfish, Nhật ký lỗi | Dependencies |
+| `systems-index.md` | Danh sách hệ phụ thuộc (đã đủ, cross-review 2026-12-10) | Dependencies |
 
 ## Acceptance Criteria
 

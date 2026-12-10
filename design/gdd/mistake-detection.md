@@ -193,8 +193,9 @@ làm đúng, người học có cảm giác có một người thầy nhìn th�
       cần kết quả giống hệt từng bit, vì kết quả `truncated` có thể khác nhau theo tải
       máy, xem AC 29.)
     - **Kết quả trả về:** một kết quả cho mỗi nước của người học, kèm `unassessedCount`.
-      Phân tích sau ván nhận các lỗi không bị ẩn kèm chủ đề; Nhật ký lỗi nhận đủ,
-      gồm `unclassified` và số nước `unassessed`.
+      Mọi hệ nhận cùng một kết quả đầy đủ (gồm `hidden`, `unclassified` và `unassessedCount`)
+      qua `scan-finished` của Đấu với AI; mỗi hệ tự lọc: Phân tích sau ván bỏ lỗi ẩn
+      (`post-game-analysis.md` quy tắc 3), Nhật ký lỗi giữ tất cả (cross-review 2026-12-10, P2A-01).
     - **Tiến độ và hủy:** hệ báo tiến độ i/n (n là số nước của người học). Hệ gọi hủy
       bằng lời gọi `cancelScan()`; hệ giữ các kết quả đã có và trả về kết quả từng phần
       kèm `unassessedCount` và cờ lần quét chưa đủ (để hệ gọi đặt `scanComplete = false`).
@@ -237,7 +238,7 @@ Edge Cases, Vòng đời).
 | Giáo trình | vào và ra | Vào: danh mục mã chủ đề, giá trị quân, công thức `material_balance`. Ra: bảng loại lỗi → chủ đề, cho kiểm tra lúc build | Giáo trình (danh mục, giá trị quân); hệ này (bảng ánh xạ) |
 | Đấu với AI | vào và ra | Vào: chế độ ván (có thầy kèm hay đấu thật), bốn lời gọi `beginTurn` / `submitMove` / `endGame` / `takeBack` (Core Rule 10), `scanGame` (Core Rule 12). Ra: kết quả từng nước khi có thầy kèm; kết quả quét cả ván kèm tiến độ i/n | Hệ này |
 | Xem hậu quả & tua lại | ra | Kết quả của nước: loại chính, `r` kèm PV, `b`, các nước chiếu hết bị bỏ lỡ (nguồn `coached-move` và `post-game`) | Hệ này |
-| Phân tích sau ván | ra | Kết quả cả ván (chỉ các lỗi không bị ẩn) kèm chủ đề | Hệ này |
+| Phân tích sau ván | ra | Kết quả cả ván, đầy đủ như Nhật ký lỗi; Phân tích sau ván tự lọc lỗi ẩn | Hệ này |
 | Nhật ký lỗi & đo kiểm chứng | ra | Kết quả cả ván, gồm cả `unclassified` và số nước `unassessed` | Hệ này |
 
 *`game-designer`, `ai-programmer`, `systems-designer` không được tham vấn — Lean mode.
@@ -474,7 +475,7 @@ Không có vòng phản hồi dương (positive feedback loop).
 | Giáo trình & dữ liệu bài học | **Cứng (lúc build)** | Bảng loại lỗi → chủ đề, để kiểm tra mỗi chủ đề trong bảng có bài `published` ở bậc 1 | MVP |
 | Xem hậu quả & tua lại | **Cứng** (ván có thầy kèm; `post-game` qua Phân tích sau ván) | Kết quả từng nước: loại chính, `r` kèm PV, `b`, các nước chiếu hết bị bỏ lỡ | MVP |
 | Đấu với AI | **Cứng** (chế độ có thầy kèm) | Kết quả từng nước ngay trong ván; quét sau ván khi ván kết thúc | MVP |
-| Phân tích sau ván | **Cứng** | Kết quả cả ván, chỉ các lỗi không bị ẩn, kèm chủ đề | MVP |
+| Phân tích sau ván | **Cứng** | Kết quả cả ván, đầy đủ (cùng kết quả với Nhật ký lỗi); Phân tích sau ván tự lọc lỗi ẩn | MVP |
 | Nhật ký lỗi & đo kiểm chứng | **Cứng** | Kết quả cả ván, gồm `unclassified` và số nước `unassessed` | MVP |
 | *(VS)* Ôn tập ngắt quãng | Mềm (qua Nhật ký lỗi) | Không gọi trực tiếp | VS |
 
@@ -578,7 +579,7 @@ vị trí cụ thể nằm trong bộ test vị trí (AC 28), do tác giả so�
 **Nhiều loại, unclassified, bảng ánh xạ**
 
 11. **[Unit]** **GIVEN** một nước khớp cả `missed-mate-in-1` và `hanging-piece`, **WHEN** kiểm tra, **THEN** `types` chứa cả hai và `primary = missed-mate-in-1`; **GIVEN** khớp `hanging-piece` và `missed-capture`, **THEN** `primary = hanging-piece`.
-12. **[Unit]** **GIVEN** `loss` ≥ 200 mà không khớp mẫu nào, **WHEN** kiểm tra, **THEN** `verdict = mistake`, `types = [unclassified]`, `hidden = true`, không có chủ đề; đầu ra cho Phân tích sau ván không có nước này, còn đầu ra cho Nhật ký lỗi có.
+12. **[Unit]** **GIVEN** `loss` ≥ 200 mà không khớp mẫu nào, **WHEN** kiểm tra, **THEN** `verdict = mistake`, `types = [unclassified]`, `hidden = true`, không có chủ đề; kết quả quét có nước này với `hidden = true` (Phân tích sau ván tự bỏ nó theo quy tắc 3 của nó; cross-review 2026-12-10, P2A-01).
 13. **[Unit]** **GIVEN** bảng ánh xạ mặc định, **WHEN** có kết quả `hanging-piece`, `missed-capture`, `missed-mate-in-1`, **THEN** `themes` lần lượt là `defend-piece`, `capture`, `checkmate-basic`.
 14. **[Build]** **GIVEN** bảng ánh xạ trỏ tới một mã không có trong danh mục chủ đề, **WHEN** chạy build, **THEN** build thất bại và báo mã đó.
 15. **[Build]** **GIVEN** file dữ liệu có `mistake_loss_min_cp` = 400, `hang_material_min` = 3, **WHEN** chạy build, **THEN** build thất bại vì vi phạm ràng buộc 400 > 300; **WHEN** đặt 300, **THEN** build qua. **GIVEN** `verdict_min_depth` = 15 > `analysis_depth` 14, **THEN** build thất bại.

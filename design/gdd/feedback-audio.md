@@ -1,9 +1,9 @@
 # Âm thanh phản hồi
 
-> **Status**: Designed (2026-12-08, pending /design-review)
+> **Status**: Approved (review 2026-12-08)
 > **Creative Director Review (CD-GDD-ALIGN)**: skipped — Lean mode
 > **Author**: mrtitoong + Claude
-> **Last Updated**: 2026-12-08
+> **Last Updated**: 2026-12-10
 > **Last Verified**: 2026-12-08
 > **Implements Pillar**: Sensation (ưu tiên 6 trong concept); giữ giọng không phạt (rủi ro "trẻ nhỏ thấy bị phạt")
 
@@ -19,7 +19,7 @@ phụ: không hệ nào phụ thuộc vào nó.
 ## Overview
 
 Âm thanh phản hồi là lớp phát tiếng ngắn cho những gì diễn ra trên bàn cờ và trong bài học. Hệ
-nghe `move-played` của Bàn cờ và chọn tiếng theo cờ của nước (**đặt quân**, **bắt quân**,
+nghe `move-landed` của Bàn cờ và chọn tiếng theo cờ của nước (**đặt quân**, **bắt quân**,
 **chiếu**), và nghe sự kiện làm đúng của Trình chạy bài học để phát một **tiếng "làm đúng"** nhẹ
 khi người học giải đúng một bài tập hoặc hoàn thành bài. Hệ **không bao giờ** phát tiếng cho sai,
 thua hay trượt kiểm tra: ở đó chỉ có im lặng (rủi ro "trẻ nhỏ thấy bị phạt" của concept; các GDD

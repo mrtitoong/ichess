@@ -94,7 +94,12 @@ lại.
      `consequence-replay.md` Core Rules 2, 8): hệ xử lý **như `dismissed`**: ghi log, ghi mục
      `flagged` với `retried = false`, đặt lại `t_ref` và thả bot (cross-review 2026-12-08,
      C-02).
-   - Không giới hạn số lần mở phiên trong một ván.
+   - **Giới hạn số lần dừng** (cross-review 2026-12-10, P3-01). Mỗi ván `coached` mở tối đa
+     `coach_max_stops_per_game` phiên Xem hậu quả; mỗi phiên đã mở tính một lần, kể cả khi thử
+     lại rồi lại sai. Đủ số đó thì hệ thôi gọi `beginTurn` / `submitMove` cho phần còn lại của
+     ván (bot đi như `real-play`; `mode` và nhãn chế độ giữ nguyên) và hiện một lần dòng trung
+     tính `game.coach.limit` ("Các lỗi còn lại sẽ được xem lại sau ván."). Các lỗi còn lại đến
+     Phân tích sau ván qua lần quét.
 7. **Thử lại.** Khi nhận `retry-requested`:
    - (a) Ghi mục `flagged` với `retried = true` **trước**, vì Phát hiện lỗi bỏ kết quả của
      nước bị lùi.
@@ -115,7 +120,8 @@ lại.
    (coached) gọi `endGame('resign')`.
 10. **Rời ván.** Rời trong ứng dụng (quay lại, đổi màn hình) khi ván còn chạy (`learner-turn`,
     `checking`, `replaying`, `bot-thinking`) **cần xác nhận**; rời khi `scanning` **không** hỏi
-    (chỉ hủy quét, quy tắc 11). Khi đã xác nhận: hủy `play`, hủy phiên Xem hậu quả nếu đang mở,
+    và **không hủy quét**: quét chạy tiếp ở nền cho tới khi xong; chỉ nút Hủy quét, đóng hoặc
+    tải lại tab dừng nó (quy tắc 11; cross-review 2026-12-10, P4-04). Khi đã xác nhận: hủy `play`, hủy phiên Xem hậu quả nếu đang mở,
     (coached) `endGame('abandoned')`; ván kết thúc với lý do `abandoned`, bản ghi được
     giữ và quét. Đóng tab hoặc tải lại: ván mất, không có bản ghi, không khôi phục ở MVP.
 11. **Kết thúc ván.** Nguồn: kết quả của Luật cờ sau một nước, xin thua, rời ván, hoặc
@@ -141,7 +147,10 @@ lại.
       mang `gameId` mới.
     - Hủy quét gọi `cancelScan()` của Phát hiện lỗi; hệ đó trả các kết quả đã có, hệ này
       đặt `scanComplete = false`.
-    - **Ván mới chỉ bắt đầu được khi không còn lần quét đang chạy** (xong hoặc đã hủy).
+    - **Ván mới chỉ bắt đầu được khi không còn lần quét đang chạy** (xong hoặc đã hủy). Vào màn
+      thiết lập ván khi lần quét của ván trước còn chạy ở nền: nút Bắt đầu khóa, hiện tiến độ
+      i/n và nút Hủy quét; mở khi quét xong (hai lần quét cùng owner sẽ hủy lẫn nhau, và Phân
+      tích sau ván chỉ giữ một ván; cross-review 2026-12-10, P4-04).
 12. **Engine hỏng giữa ván.** `play` trả `engine-unavailable` hoặc `unknown-level`: ván kết
     thúc với lý do `aborted`, báo cho người học bằng i18n (không hiện mã lỗi), bản ghi giữ
     và quét như quy tắc 11 (Phát hiện lỗi tự xử lý engine hỏng: chỉ nhận
@@ -162,7 +171,7 @@ lại.
 | `replaying` | Xem hậu quả đang mở, bot bị giữ | `learner-turn` (sau `retry-requested`); `bot-thinking` (sau `dismissed`, hoặc khi Xem hậu quả từ chối yêu cầu); `finished` khi rời ván |
 | `bot-thinking` | `play` đang chạy hoặc đang chờ `bot_min_think_ms` | `learner-turn` khi nước của bot đã áp; `finished` khi nước của bot kết thúc ván, xin thua, rời ván, hoặc engine hỏng |
 | `finished` | Ván đã có kết quả; bản ghi đã lập | `scanning` |
-| `scanning` | `scanGame` đang chạy, hiện tiến độ i/n; Xem phân tích và Ván mới bị khóa | `setup` khi quét xong hoặc bị hủy và người học bấm Ván mới |
+| `scanning` | `scanGame` đang chạy, hiện tiến độ i/n; Xem phân tích và Ván mới bị khóa. Rời màn: quét chạy tiếp ở nền (quy tắc 10) | `setup` khi quét xong hoặc bị hủy và người học bấm Ván mới |
 
 ### Interactions with Other Systems
 
@@ -250,6 +259,7 @@ nước `n` của lần quét do Phát hiện lỗi tính (Core Rule 12 của h�
 | Tên | Giá trị | Khoảng an toàn | Source | Lý do |
 |---|---|---|---|---|
 | `bot_min_think_ms` | 800 | 300–2000 (0 chỉ để test) | data file | F1 |
+| `coach_max_stops_per_game` | 3 | 1–10 | data file | Quy tắc 6; giá trị tạm, hiệu chỉnh khi chơi thử với trẻ nhỏ (concept: rủi ro "trẻ thấy bị phạt"; cross-review 2026-12-10, P3-01) |
 
 Giá trị dùng chung đọc từ registry, không định nghĩa lại: `analysis_time_cap_ms` 1500,
 `play_time_cap_ms` 1500.
@@ -295,11 +305,16 @@ Không có vòng phản hồi dương (MVP không có điểm số, Elo hay ph�
   nước không bị gọi là lỗi hoặc người học chọn Tiếp (`dismissed`).
 - **If người học thử lại để dò từng nước cho tới khi không bị gọi lỗi**: chấp nhận ở MVP.
   Mọi lần thử đều được ghi, nên chỉ số kiểm chứng vẫn thấy. Theo dõi ở Open Questions.
+- **If bài `play-to-goal` chạy trong lúc lần quét ở nền chưa xong**: hai owner dùng chung hàng
+  đợi FIFO của Stockfish, nên nước của bot trong bài tập có thể chậm thêm tới
+  `analysis_time_cap_ms` (1500 ms). Chấp nhận (cross-review 2026-12-10, P4-04).
 - **If người học rời ván khi `replaying`**: phiên nhận `cancelled` và **không** ghi mục
   `flagged` cho nước đó, vì nước đó nằm trong chuỗi cuối và kết quả quét sẽ có nó.
 - **If một mục `flagged` có `retried = false`**: nó trùng với kết quả quét cùng (`ply`,
   `m`). Nhật ký bỏ trùng theo (`ply`, `m`), ưu tiên kết quả quét. Mục `retried = true`
-  không trùng vì nước đó không còn trong chuỗi cuối.
+  thường không trùng vì nước đó không còn trong chuỗi cuối; ngoại lệ: người học thử lại rồi đi
+  lại đúng nước cũ (`m` = `moves[ply]`), khi đó mục trùng kết quả quét và được bỏ trùng như
+  mục `retried = false` (cross-review 2026-12-10, P2B-01).
 - **If nước thay thế sau khi thử lại kết thúc ván**: như mọi nước (quy tắc 5), không mở xem
   hậu quả trong ván.
 
@@ -412,8 +427,8 @@ Bàn cờ là thành phần dùng chung; hệ này sở hữu các màn sau:
 - **Màn ván:** Bàn cờ, nhãn chế độ, chỉ báo "đối thủ đang nghĩ", nút Xin thua.
 - **Kết quả ván:** chữ kết quả, tiến độ quét i/n, nút Hủy quét, nút Xem phân tích (mở Phân
   tích sau ván), nút Ván mới. **Cả Xem phân tích và Ván mới khóa trong lúc quét**; mở khi quét
-  xong hoặc người học bấm Hủy quét (cross-review 2026-12-08, S-07). Rời màn khi đang quét vẫn
-  hủy quét, không hỏi (quy tắc 10).
+  xong hoặc người học bấm Hủy quét (cross-review 2026-12-08, S-07). Rời màn khi đang quét không
+  hỏi và quét chạy tiếp ở nền (quy tắc 10; cross-review 2026-12-10, P4-04).
 - **Hộp xác nhận:** rời ván (quy tắc 10) và **xin thua** *(tạm: một lần chạm xác nhận để chống
   chạm nhầm trên màn hình cảm ứng; chưa có trong Core Rules, cần chốt ở UX spec)*.
 - **Khóa i18n do hệ này sở hữu** (ví dụ): tên chế độ và mô tả, tên mức, chỉ báo "đang nghĩ",
@@ -478,7 +493,7 @@ Nhãn: **[Unit]** dùng engine, Bàn, Luật cờ và Phát hiện lỗi giả; 
 **Xin thua, rời ván, kết thúc ván (quy tắc 9–11)**
 
 17. **[Unit]** **GIVEN** `learner-turn`, `checking` hoặc `bot-thinking`, **WHEN** xin thua, **THEN** *(đã qua bước xác nhận nếu UX spec có, OQ 7)* Luật cờ nhận `resign` (người học thua), `play` đang chờ bị hủy, và ở coached Phát hiện lỗi nhận `endGame('resign')`. **GIVEN** `replaying`, **THEN** không có nút Xin thua. **GIVEN** xin thua khi `checking`, **THEN** nước vừa đi nằm trong `moves` của bản ghi.
-18. **[Unit]** **GIVEN** đang `replaying`, **WHEN** người học rời ván và xác nhận, **THEN** phiên nhận `cancelled`, Phát hiện lỗi nhận `endGame('abandoned')`, kết quả là `abandoned`, `scanGame` được gọi, và không có mục `flagged` cho nước đó. **GIVEN** `scanning`, **THEN** rời ván không hỏi xác nhận và hủy quét.
+18. **[Unit]** **GIVEN** đang `replaying`, **WHEN** người học rời ván và xác nhận, **THEN** phiên nhận `cancelled`, Phát hiện lỗi nhận `endGame('abandoned')`, kết quả là `abandoned`, `scanGame` được gọi, và không có mục `flagged` cho nước đó. **GIVEN** `scanning`, **THEN** rời ván không hỏi xác nhận, quét chạy tiếp ở nền và `scan-finished` vẫn được phát đúng một lần khi quét xong; vào màn thiết lập ván lúc đó thì nút Bắt đầu khóa cho tới khi quét xong hoặc bị hủy.
 19. **[Unit]** **GIVEN** nước của bot chiếu hết người học ở coached, **THEN** Phát hiện lỗi nhận `endGame('bot-move')`, không mở phiên, ván `finished`.
 20. **[Unit]** **GIVEN** ván kết thúc, **THEN** `game-ended` được phát **đúng một lần** và **trước** lời gọi `scanGame`, với bản ghi gồm `gameId` (khác nhau giữa hai ván liên tiếp), `startFen`, `moves` (chuỗi cuối, không có nước đã lùi), `learner`, `level`, `mode`, `result`, `flagged` (rỗng ở `real-play`); `scan-finished` được phát đúng một lần sau khi quét xong, kèm cùng `gameId` và `scanComplete`.
 21. **[Unit]** **GIVEN** quét bị hủy ở nước 5/20, **THEN** `scan-finished` có `scanComplete = false` và các kết quả đã có; nút Ván mới bị khóa trong lúc quét và mở khi quét xong hoặc bị hủy.
@@ -500,6 +515,7 @@ Nhãn: **[Unit]** dùng engine, Bàn, Luật cờ và Phát hiện lỗi giả; 
 32. **[Unit]** **GIVEN** coached và nước của người học chiếu hết bot trong khi kết quả `submitMove` chưa về, **THEN** chưa có `game-ended` hay `scanGame` và `endGame` không được gọi; **WHEN** kết quả về, **THEN** `game-ended` rồi `scanGame` được gọi theo thứ tự đó.
 33. **[Unit]** **GIVEN** `scanning`, **THEN** nút Xem phân tích và Ván mới bị khóa; **WHEN** quét xong hoặc bấm Hủy quét, **THEN** cả hai mở.
 30. **[UI]** **GIVEN** mỗi trạng thái `setup`, `learner-turn` (coached), `replaying`, `bot-thinking`, `scanning`, màn kết quả ván, **THEN** có ảnh chụp màn hình giữ lại trong `production/qa/evidence/`.
+35. **[Unit]** (cross-review 2026-12-10, P3-01) **GIVEN** ván `coached`, `coach_max_stops_per_game` = 3 và đã mở 3 phiên Xem hậu quả, **WHEN** đến lượt người học kế tiếp, **THEN** không có lời gọi `beginTurn` / `submitMove` nào cho tới hết ván, dòng `game.coach.limit` hiện đúng một lần, bot đi theo F1 như `real-play`, và bản ghi ván vẫn có `mode = coached`. **GIVEN** nước sai thứ 4 sau đó, **THEN** không mở phiên; nước đó có trong kết quả quét.
 
 **Câu hỏi chơi thử, không phải tiêu chí:** nhịp 800 ms có tự nhiên không; thời gian quét sau
 ván có làm người học bực không; số lần xem hậu quả liên tiếp có làm trẻ nhỏ thấy bị phạt
@@ -514,7 +530,7 @@ không (Open Questions).
 | 3 | Lưu bản ghi `game-ended` ở đâu và bao lâu (kể cả kết quả quét dở); có khôi phục ván đang chơi sau khi tải lại không (MVP: không) | GDD Nhật ký lỗi, Lưu trên máy | **Đã trả lời:** Nhật ký lỗi lưu bản ghi (`mistake-log.md` quy tắc 8); MVP không khôi phục ván dở (`local-storage.md` quy tắc 13) |
 | 4 | Phân tích sau ván không gọi `scanGame` khi `gameActive` = true; chỗ hiện liên kết "học bài về chủ đề này" (Xem hậu quả OQ 4) | GDD Phân tích sau ván | **Đã trả lời:** `post-game-analysis.md` không bắt đầu quét; liên kết bài nằm ở màn phân tích |
 | 5 | ~~Cập nhật `mistake-detection.md`: lý do của `endGame` thêm `abandoned` và `aborted`; xác nhận chữ ký các lời gọi (OQ 10 của hệ đó)~~ | Lần rà lại Phát hiện lỗi | **Đã trả lời 2026-12-08:** `mistake-detection.md` Core Rule 10 liệt kê `resign` / `abandoned` / `bot-move` / `aborted` và có `cancelScan()` (Core Rule 12); chữ ký kiểu dữ liệu cụ thể còn ở OQ 10 của hệ đó |
-| 6 | Chơi thử: nhịp 800 ms có tự nhiên không; thời gian quét sau ván; số lần xem hậu quả liên tiếp với trẻ nhỏ (không có giới hạn ở MVP) | Chơi thử MVP | Sau lần chơi thử đầu |
+| 6 | Chơi thử: nhịp 800 ms có tự nhiên không; thời gian quét sau ván; số lần xem hậu quả liên tiếp với trẻ nhỏ (giới hạn `coach_max_stops_per_game`, quy tắc 6) | Chơi thử MVP | Sau lần chơi thử đầu |
 | 7 | Xin thua có cần xác nhận không (hiện là tạm); xác nhận rời ván | UX spec (`/ux-design`) | Trước khi viết epic UI |
 | 8 | Hẹn giờ ở tab nền và hành vi trình duyệt: **NOT SOURCEABLE** trong `docs/engine-reference/web/`; cần nguồn nếu sau này thêm đồng hồ | ADR / cài đặt | Trước khi thêm đồng hồ |
 | 9 | Đồng hồ, đề nghị hòa, chế độ hòa `fide` (Alpha): MVP không có | GDD Giải đấu, Elo | Vertical Slice / Alpha |

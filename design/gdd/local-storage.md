@@ -1,9 +1,9 @@
 # Lưu dữ liệu trên máy
 
-> **Status**: Designed (2026-12-08, pending /design-review)
+> **Status**: Approved (review 2026-12-08)
 > **Creative Director Review (CD-GDD-ALIGN)**: skipped — Lean mode
 > **Author**: mrtitoong + Claude
-> **Last Updated**: 2026-12-08
+> **Last Updated**: 2026-12-10
 > **Last Verified**: 2026-12-08
 > **Implements Pillar**: Hạ tầng — phục vụ Pillar 3 (Lộ trình là xương sống: tiến độ không mất) và chỉ số kiểm chứng MVP
 
@@ -58,7 +58,8 @@ SOURCEABLE** trong `docs/engine-reference/web/`).*
    được ghi trọn vẹn hoặc không ghi gì; MVP không có giao dịch nhiều bản ghi.
 4. **Hệ không tự thử lại.** Ghi thất bại thì báo `failed` và chuyển sang `degraded`; giữ dữ
    liệu trong bộ nhớ và ghi lại ở lần thay đổi sau là việc của hệ gọi (Kiểm tra thành thạo,
-   Nhật ký lỗi đã định). Cùng một khóa, lần ghi sau ghi đè lần trước theo thứ tự gọi.
+   Nhật ký lỗi đã định). Cùng một khóa, lần ghi sau ghi đè lần trước theo thứ tự gọi. Hệ nhớ các khóa có lần ghi gần
+   nhất thất bại; khóa ra khỏi danh sách khi một lần ghi khóa đó thành công (cross-review 2026-12-10, P4-10).
 5. **Dữ liệu hỏng.** Bản ghi không đọc được (không phân tích được, thiếu `v` hoặc `data`) bị
    loại khỏi kết quả `loadAll` và nằm trong danh sách khóa hỏng. Hệ **không xóa** nó (giữ để
    điều tra). Kiểm tra trường bên trong `data` là việc của hệ gọi.
@@ -79,7 +80,9 @@ SOURCEABLE** trong `docs/engine-reference/web/`).*
 **Khởi động, tab và lưu lâu dài**
 
 7. **Mở kho.** Lúc khởi động hệ mở kho một lần và xác định trạng thái (bảng dưới). Hệ gọi chỉ
-   `loadAll` sau khi kho mở xong.
+   `loadAll` sau khi kho mở xong. Quá `open_timeout_ms` (tạm 5000 ms; giá trị **NOT
+   SOURCEABLE**, ADR lưu trữ chốt) mà chưa mở xong thì chuyển `unavailable`: Màn hình chính vẫn
+   vào được, có dòng báo nhẹ (cross-review 2026-12-10, P4-11).
 8. **Một tab ghi.** Tab mở kho đầu tiên là tab chính. Tab mở sau phát hiện tab chính đang
    chạy thì vào `other-tab`: không ghi gì và hiện màn chặn "Ứng dụng đang mở ở một tab khác.
    Hãy dùng tab đó, hoặc đóng nó rồi tải lại trang này." Khi tab chính đóng, tab `other-tab`
@@ -114,9 +117,9 @@ Trạng thái kho trong một tab:
 
 | Trạng thái | Ý nghĩa | Chuyển sang |
 |---|---|---|
-| `opening` | Đang mở kho, chưa đọc được | `ready` khi mở được và là tab chính; `other-tab` khi tab khác đang giữ; `unavailable` khi không mở được |
+| `opening` | Đang mở kho, chưa đọc được | `ready` khi mở được và là tab chính; `other-tab` khi tab khác đang giữ; `unavailable` khi không mở được hoặc quá `open_timeout_ms` |
 | `ready` | Đọc và ghi bình thường | `degraded` khi một lần ghi thất bại |
-| `degraded` | Đọc được, lần ghi gần nhất thất bại (ví dụ hết dung lượng) | `ready` khi một lần ghi sau đó thành công |
+| `degraded` | Đọc được, còn ít nhất một khóa có lần ghi gần nhất thất bại (ví dụ hết dung lượng) | `ready` khi mọi khóa đó đã ghi lại thành công (quy tắc 4; cross-review 2026-12-10, P4-10) |
 | `unavailable` | Không có chỗ lưu (trình duyệt chặn, chế độ không lưu): `loadAll` trả rỗng, `put` luôn `failed` | Không đổi trong phiên; tải lại trang để thử lại |
 | `other-tab` | Tab khác đang là tab chính; không ghi, hiện màn chặn | Không đổi trong phiên |
 
@@ -204,7 +207,7 @@ mức). `max_games` thuộc Nhật ký lỗi; hạn mức dung lượng thật *
 
 | Hệ | Mức | Dùng gì | Thiếu thì |
 |---|---|---|---|
-| i18n (`i18n.md`) | Mềm | Chữ của dòng báo nhẹ và màn chặn `other-tab` | Hiện chữ tiếng Việt mặc định |
+| i18n (`i18n.md`) | Mềm | Chữ của dòng báo nhẹ và màn chặn `other-tab` | Chữ trống, giao diện ẩn chữ (`i18n.md` quy tắc 6) |
 | Màn hình chính & điều hướng (`home-navigation.md`) | Mềm | Chỗ đặt dòng báo nhẹ | Kho vẫn chạy; người học không thấy cảnh báo |
 
 Không phụ thuộc cứng hệ nào: đây là tầng nền.
@@ -238,12 +241,12 @@ gói trong ứng dụng, không nằm trong kho này).
   chờ khi ghi.
 - Mở kho xong trước khi Màn hình chính hiện tiến độ: không được thoáng hiện "mọi bài khóa" rồi
   mới đổi sang tiến độ thật. Trạng thái chờ lúc mở là việc của Màn hình chính. Thời gian mở kho
-  cho phép chưa có số (**NOT SOURCEABLE**; đo sau ADR).
+  tối đa là `open_timeout_ms` (quy tắc 7; giá trị tạm 5000 ms, **NOT SOURCEABLE**, chốt ở ADR).
 
 ## UI Requirements
 
 - **Hai bề mặt**, nội dung do hệ này sở hữu, vị trí do Màn hình chính quyết: (1) dòng báo nhẹ,
-  khóa i18n `storage.warning.unsaved`; (2) màn chặn `other-tab`, khóa `storage.otherTab.message`.
+  khóa i18n `storage.warning.unsaved`; (2) màn chặn `other-tab`, khóa `storage.other-tab.message`.
 - Không nút, không mã lỗi kỹ thuật; câu ngắn, dễ đọc cho trẻ; qua i18n (MVP chỉ tiếng Việt).
 - Màn chặn che toàn bộ ứng dụng để không thao tác nào trong tab đó dẫn tới ghi.
 - **UX:** gộp hai bề mặt này vào spec `/ux-design` của Màn hình chính, không viết spec riêng.
@@ -276,7 +279,7 @@ Không có công thức (Formulas không có), nên tiêu chí lấy từ Detail
 **Ghi thất bại và trạng thái (quy tắc 4, bảng trạng thái)**
 
 6. **[Unit]** **GIVEN** `ready` và kho giả báo hết dung lượng, **WHEN** `put`, **THEN** trả `failed(quota)`, `status()` = `degraded`, hệ không tự ghi lại (kho giả nhận đúng 1 lần ghi).
-7. **[Unit]** **GIVEN** `degraded`, **WHEN** lần `put` kế tiếp thành công, **THEN** `status()` = `ready`.
+7. **[Unit]** **GIVEN** `degraded` do khóa K1, **WHEN** `put` K1 thành công, **THEN** `status()` = `ready`. **GIVEN** K1 và K2 cùng ghi thất bại, **WHEN** chỉ `put` K2 thành công, **THEN** `status()` vẫn `degraded` (cross-review 2026-12-10, P4-10).
 8. **[Unit]** **GIVEN** kho giả không mở được, **WHEN** khởi động, **THEN** `status()` = `unavailable`, `loadAll` trả rỗng, mọi `put` trả `failed`, không ném ngoại lệ.
 9. **[Unit]** **GIVEN** `opening`, **WHEN** `put`, **THEN** trả `failed(not-ready)`, trạng thái không thành `degraded`.
 
@@ -312,6 +315,7 @@ Không có công thức (Formulas không có), nên tiêu chí lấy từ Detail
 25. **[Int]** **GIVEN** Kiểm tra thành thạo thật với kho thật trong trình duyệt, **WHEN** người học đạt bài 1, tải lại trang, mở Màn hình chính, **THEN** bài 1 vẫn `passed`, bài 2 vẫn `open`.
 26. **[Int]** **GIVEN** Nhật ký lỗi thật, kho đã có `max_games` ván, **WHEN** một ván mới kết thúc rồi tải lại trang, **THEN** kho vẫn có `max_games` ván, ván cũ nhất đã bị `remove`, `droppedGames` tăng 1.
 27. **[Int]** **GIVEN** kho có `L1` hợp lệ và một bản ghi `mistakelog` hỏng, **WHEN** khởi động với Kiểm tra thành thạo và Nhật ký lỗi thật, **THEN** tiến độ `L1` còn, tệp xuất có `corruptEntries` = 1, không có ngoại lệ.
+28. **[Unit]** (cross-review 2026-12-10, P4-11) **GIVEN** kho giả không bao giờ trả kết quả mở, **WHEN** quá `open_timeout_ms`, **THEN** `status()` = `unavailable`, `loadAll` trả rỗng và Màn hình chính rời trạng thái chờ.
 
 *Không kiểm thử được:* quy tắc 9 có thật sự chống trình duyệt tự xóa hay không (phụ thuộc
 trình duyệt, **NOT SOURCEABLE**; AC 19 chỉ kiểm tra việc xin và ghi kết quả); chế độ ẩn danh

@@ -307,8 +307,7 @@ Không có vòng lặp phản hồi dương (positive feedback loop).
 - **If FEN bị Luật cờ từ chối** (kể cả vị trí `free-move` không có Vua đối phương,
   hoặc bên không đến lượt đang bị chiếu), **hoặc một nước trong `moves` không hợp
   lệ**: trả lỗi `invalid-fen` ngay, không gửi cho engine.
-- **If `evaluate` trên vị trí đã kết thúc** (ví dụ vị trí cuối ván khi phân tích sau
-  ván): trả `no-move` kèm loại kết thúc lấy từ Luật cờ (`checkmate`/`stalemate`),
+- **If `evaluate` trên vị trí đã kết thúc**: trả `no-move` kèm loại kết thúc lấy từ Luật cờ (`checkmate`/`stalemate`),
   không có điểm.
 - **If có yêu cầu trong lúc `loading`**: yêu cầu được xếp hàng. Nếu quá
   `engine_load_timeout_ms` thì xử lý như trường hợp worker không nạp được.

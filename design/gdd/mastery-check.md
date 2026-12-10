@@ -172,6 +172,9 @@ Với `pass_pct = 80`: 3 câu cần 3/3, 4 câu cần 4/4, 5 câu cần 4/5.
 4 câu, 3 `correct` + 1 `wrong` → 300 < 320 → **`fail`**. 3 câu, 2 `correct` + 1
 `unavailable` → `gradable` 2 < 3 → **`ungraded`**.
 
+*Từ cross-review 2026-12-10 (P3-02), `checkExercises` không có `play-to-goal` (`curriculum.md` quy tắc 2), nên
+bài kiểm tra không cần engine và nhánh `ungraded` do `unavailable` chỉ còn để phòng vệ.*
+
 **Lý do chọn 80:** đạt nhầm tệ hơn trượt nhầm. Đạt nhầm cho người học đi tiếp khi chưa
 hiểu (Pillar 3) và làm nhiễu chỉ số MVP; trượt nhầm chỉ tốn một lần luyện lại, không
 mất gì. Với 80, tác giả chỉnh độ chặt bằng số câu: 3–4 câu phải đúng hết, 5 câu được
@@ -250,7 +253,9 @@ div 100 = 4; 5 → (400 + 99) div 100 = 4.
 - **If kho lưu không dùng được** (trình duyệt chặn, hết dung lượng): hệ giữ bản ghi trong
   bộ nhớ đến hết phiên; tiến độ mất khi tải lại trang. Phát hiện và cảnh báo người học
   thuộc Lưu trên máy (`local-storage.md` quy tắc 10: dòng báo nhẹ ở Màn hình chính).
-- **If ghi thất bại giữa phiên**: giữ trong bộ nhớ, thử ghi lại ở lần đổi kế tiếp.
+- **If ghi thất bại giữa phiên**: giữ trong bộ nhớ và thêm bản ghi vào danh sách chưa lưu; mỗi
+  lần ghi sau đó thử ghi lại **toàn bộ** danh sách, bản ghi ra khỏi danh sách khi ghi được
+  (cross-review 2026-12-10, P4-10).
 - **If không gian tên `mastery` là `read-only`** (`loadAll` trả `newer-version`, không có
   bản ghi nào; người dùng quay về bản ứng dụng cũ): hệ chạy trong bộ nhớ như lúc kho không
   dùng được, tiến độ cũ không hiện (mọi bài trừ bài đầu là `locked`). Hệ **không** gọi `put`
@@ -373,7 +378,7 @@ Hệ không có màn hình riêng; nó cung cấp dữ liệu cho màn hình c�
 | `local-storage.md` | Core Rules 3, 6, 10 (không gian tên `mastery`, phiên bản lược đồ, `read-only`, cảnh báo ở Màn hình chính) | Core Rule 12; Edge Cases, Lưu trữ |
 | `home-navigation.md` | Quy tắc 4 (nút chính sau bài học); hỏi `canPractice` / `canTakeCheck` / `getLessonState` / `nextLesson` trước khi mở phiên | Core Rules 7–10; UI Requirements |
 | `post-game-analysis.md` | Core Rule 6 (`getLessonState`, `L`; bài khóa chỉ hiện tên) | Core Rules 8–9 |
-| `mistake-log.md` | Core Rule 11 (`learnedTimestamps`) | Core Rule 11 |
+| `mistake-log.md` | Core Rule 5 (`learnedTimestamps`) | Core Rule 11 |
 | `feedback-audio.md` | Quy tắc 5–6 (`check-graded` `pass` → `feedback.complete`) | Visual/Audio; Open Questions 5 |
 | `consequence-replay.md` | Giọng điệu không phạt (không tiếng thất bại, không "SAI") | Visual/Audio |
 | `game-concept.md` | Pillar 3; Flow State ("ngưỡng là tuning knob", "thất bại là để học, không mất gì"); Retention Hooks ("bài tiếp theo bị khóa đến khi thành thạo"); anti-pillar (điểm số, chuỗi ngày); Tiêu chí kiểm chứng MVP; Visual Identity Anchor | Overview; Formulas 1; Visual/Audio; Core Rule 11 |
