@@ -3,7 +3,7 @@
 > **Status**: Approved (re-review 2026-12-04, lean; 7 recommended revisions pending)
 > **Creative Director Review (CD-GDD-ALIGN)**: skipped — Lean mode
 > **Author**: mrtitoong + Claude
-> **Last Updated**: 2026-12-04
+> **Last Updated**: 2026-12-10 (ADR-0003 sync: `evaluate` removed, crash in `ready`)
 > **Last Verified**: 2026-12-02
 > **Implements Pillar**: Pillar 1 — Hậu quả dạy tốt hơn lời nói (nước trừng phạt); Pillar 5 — Đấu thật là đấu thật (đối thủ AI)
 
@@ -56,15 +56,15 @@ hậu quả hiện ra trên bàn.
 3. **Chỉ nhận FEN đã qua Luật cờ.** FEN phải được Luật cờ kiểm tra hợp lệ trước khi
    gửi. Vị trí của chế độ `free-move` (không có Vua đối phương) **không bao giờ**
    được gửi cho engine, vì Stockfish không xử lý được vị trí thiếu Vua.
-4. **Ba loại yêu cầu:**
+4. **Hai loại yêu cầu:**
    - **`analyse`** (phân tích): sức mạnh tối đa (Skill 20, không giới hạn Elo),
      `MultiPV = k` (mặc định 1). Trả về k nước tốt nhất, mỗi nước kèm điểm và PV.
      Dùng cho Xem hậu quả (nước trừng phạt = nước số 1) và Phát hiện lỗi.
-   - **`evaluate`** (đánh giá): giống `analyse` với k = 1 nhưng chỉ trả điểm. Đây
-     là cách gọi tắt.
+   - *(Bỏ `evaluate` ngày 2026-12-10, ADR-0003: nó chỉ là cách gọi tắt của `analyse`
+     k = 1 và không hệ nào dùng. Cần điểm thì gọi `analyse` k = 1.)*
    - **`play`** (chọn nước cho bot): nhận **tên mức sức mạnh** (`beginner-1`…). Trả
      về đúng một nước do lớp giảm sức chọn (quy tắc 7).
-5. **Ngân sách tìm của `analyse`/`evaluate`:** dừng ở độ sâu `analysis_depth`, nhưng
+5. **Ngân sách tìm của `analyse`:** dừng ở độ sâu `analysis_depth`, nhưng
    không quá `analysis_time_cap_ms`. Nếu hết giờ trước khi đạt độ sâu, hệ trả kết
    quả ở độ sâu đã đạt, kèm cờ `truncated = true` để hệ nhận biết kết quả chưa đủ
    sâu. `play` dùng `play_time_cap_ms` và cũng không bao giờ thất bại vì hết giờ: xem
@@ -97,8 +97,8 @@ hậu quả hiện ra trên bàn.
    cũng có thể chủ động hủy yêu cầu của mình, với cùng cách kết thúc.
 9. **Kiểm tra lại nước trả về:** mọi nước engine trả ra được Luật cờ kiểm tra lại
    trên vị trí của yêu cầu (FEN, sau khi áp dụng `moves` nếu có) rồi mới giao cho hệ
-   yêu cầu. Nước không hợp lệ được ghi log `illegal-engine-move`. Với `analyse` và
-   `evaluate`, yêu cầu thất bại. Với `play`, hệ lấy ứng viên hợp lệ kế tiếp trong
+   yêu cầu. Nước không hợp lệ được ghi log `illegal-engine-move`. Với `analyse`,
+   yêu cầu thất bại. Với `play`, hệ lấy ứng viên hợp lệ kế tiếp trong
    cùng danh sách MultiPV (Edge Cases). Hệ **không** bao giờ tìm lại.
 10. **Vị trí đã kết thúc:** nếu FEN không còn nước hợp lệ nào (chiếu hết hoặc hết
     nước đi), hệ trả kết quả `no-move` ngay mà không hỏi engine. Ván hòa theo luật
@@ -115,7 +115,7 @@ hậu quả hiện ra trên bàn.
 |---|---|---|
 | `unloaded` | Chưa nạp | `loading` khi app mở |
 | `loading` | Đang tải và khởi tạo lần đầu (đến `uciok`/`readyok`) | `ready` khi thành công; `failed` khi lỗi hoặc quá `engine_load_timeout_ms` |
-| `ready` | Rảnh, hàng đợi rỗng | `searching` khi có yêu cầu |
+| `ready` | Rảnh, hàng đợi rỗng | `searching` khi có yêu cầu; `restarting` khi worker crash và còn lượt khởi động lại (không yêu cầu nào thất bại); `failed` khi crash và hết lượt (quyết định 2026-12-10, ADR-0003) |
 | `searching` | Đang chạy một lần tìm | `ready` khi xong và hàng đợi rỗng; `searching` (yêu cầu kế) khi hàng đợi còn; `stopping` khi bị hủy; `restarting` khi worker crash và còn lượt khởi động lại; `failed` khi worker crash và hết lượt |
 | `stopping` | Đã gửi `stop`, chờ `bestmove` (sẽ bị bỏ) | `searching` hoặc `ready`; `restarting` / `failed` nếu worker crash lúc này (như `searching`) |
 | `restarting` | Worker vừa crash, đang tạo worker mới (đến `readyok`) | `ready` khi thành công (hàng đợi giữ nguyên, chạy tiếp); `failed` khi lỗi hoặc quá `engine_load_timeout_ms` |
@@ -286,7 +286,7 @@ Không có vòng lặp phản hồi dương (positive feedback loop).
   `engine_restart_max` lần mỗi phiên). Các yêu cầu đang chờ **vẫn giữ** trong hàng đợi
   trong lúc khởi động lại. Khởi động lại thất bại, hoặc crash khi đã hết lượt, thì
   chuyển `failed` và tất cả yêu cầu chờ thất bại.
-- **If engine trả nước không hợp lệ**: với `analyse`/`evaluate`, thất bại
+- **If engine trả nước không hợp lệ**: với `analyse`, thất bại
   `illegal-engine-move` và ghi log. Với `play`, lấy ứng viên hợp lệ kế tiếp **trong
   cùng danh sách MultiPV**, không tìm lại; không còn ứng viên hợp lệ nào thì thất
   bại. Lý do: nếu `play` thất bại thì ván đấu bị kẹt.
@@ -307,7 +307,7 @@ Không có vòng lặp phản hồi dương (positive feedback loop).
 - **If FEN bị Luật cờ từ chối** (kể cả vị trí `free-move` không có Vua đối phương,
   hoặc bên không đến lượt đang bị chiếu), **hoặc một nước trong `moves` không hợp
   lệ**: trả lỗi `invalid-fen` ngay, không gửi cho engine.
-- **If `evaluate` trên vị trí đã kết thúc**: trả `no-move` kèm loại kết thúc lấy từ Luật cờ (`checkmate`/`stalemate`),
+- **If `analyse` trên vị trí đã kết thúc**: trả `no-move` kèm loại kết thúc lấy từ Luật cờ (`checkmate`/`stalemate`),
   không có điểm.
 - **If có yêu cầu trong lúc `loading`**: yêu cầu được xếp hàng. Nếu quá
   `engine_load_timeout_ms` thì xử lý như trường hợp worker không nạp được.
@@ -410,7 +410,7 @@ GIVEN/WHEN/THEN: kiểm tra bằng code review.
 
 5. **[Unit]** **GIVEN** FEN bị Luật cờ từ chối (vị trí `free-move` không có Vua Đen), **WHEN** gửi `analyse`, **THEN** trả `invalid-fen` và engine giả không nhận được lệnh nào.
 6. **[Unit]** **GIVEN** yêu cầu có FEN và `moves = [e2e4, e7e5]`, **WHEN** gửi, **THEN** engine nhận đúng `position fen <FEN> moves e2e4 e7e5`. **GIVEN** `moves` chứa một nước không hợp lệ, **THEN** trả `invalid-fen`.
-7. **[Unit]** **GIVEN** FEN hết nước đi `7k/5Q2/8/8/8/8/8/K7 b - - 0 1`, **WHEN** gửi `play`, `analyse` hoặc `evaluate`, **THEN** trả `no-move` kèm `stalemate`, và engine không nhận lệnh `go`.
+7. **[Unit]** **GIVEN** FEN hết nước đi `7k/5Q2/8/8/8/8/8/K7 b - - 0 1`, **WHEN** gửi `play` hoặc `analyse`, **THEN** trả `no-move` kèm `stalemate`, và engine không nhận lệnh `go`.
 25. **[Unit]** **GIVEN** bảng mức chỉ có `beginner-1`…`beginner-4`, **WHEN** gửi `play` với tên `begginer-2`, **THEN** trả `unknown-level` và engine không nhận lệnh `go`.
 
 **Phân tích**
@@ -423,8 +423,8 @@ GIVEN/WHEN/THEN: kiểm tra bằng code review.
 
 **Quy ước điểm (F1)**
 
-13. **[Int]** **GIVEN** `4k3/4p3/8/8/8/8/3Q4/4K3 b - - 0 1` (Đen đến lượt), **WHEN** `evaluate`, **THEN** `score_white` ở dạng cp và > 0 (đo được +733).
-14. **[Int]** **GIVEN** `rnbqkbnr/pppp1ppp/8/4p3/6P1/5P2/PPPPP2P/RNBQKBNR b KQkq - 0 2`, **WHEN** `evaluate`, **THEN** `score_white = mate −1`. **GIVEN** `r1bqkb1r/pppp1ppp/2n2n2/4p2Q/2B1P3/8/PPPP1PPP/RNB1K1NR w KQkq - 4 4`, **THEN** `mate +1`, nước `h5f7`.
+13. **[Int]** **GIVEN** `4k3/4p3/8/8/8/8/3Q4/4K3 b - - 0 1` (Đen đến lượt), **WHEN** `analyse` k = 1, **THEN** `score_white` ở dạng cp và > 0 (đo được +733).
+14. **[Int]** **GIVEN** `rnbqkbnr/pppp1ppp/8/4p3/6P1/5P2/PPPPP2P/RNBQKBNR b KQkq - 0 2`, **WHEN** `analyse` k = 1, **THEN** `score_white = mate −1`. **GIVEN** `r1bqkb1r/pppp1ppp/2n2n2/4p2Q/2B1P3/8/PPPP1PPP/RNB1K1NR w KQkq - 4 4`, **THEN** `mate +1`, nước `h5f7`.
 
 **Chọn nước của bot (F2, F3, F4)**
 

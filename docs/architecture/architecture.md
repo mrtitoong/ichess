@@ -63,11 +63,10 @@ Engine: Web (Vite 8.3.4, TypeScript 7.0.2, Vitest 5.0.5, Playwright 1.64.1). The
 ├──────────────────────────────────────────────────────────────────┤
 │ CORE           #3 interactive-board (SVG + DOM)                   │
 │                #4 curriculum (+ topic catalogue)                  │
-│                shared-types (annotation roles, UCI/FEN, event names)│
 ├──────────────────────────────────────────────────────────────────┤
 │ FOUNDATION     #1 rules (chess.js)   #2 engine (Worker + WASM)    │
 │                #11 storage           #13 i18n                     │
-│                events (typed bus)    app (composition root)       │
+│                events (typed bus)    shared-types (types only)    │
 ├──────────────────────────────────────────────────────────────────┤
 │ PLATFORM       Browser: DOM/SVG, Web Worker, WASM, IndexedDB,     │
 │ (no project    Web Audio, Pointer Events.  Tooling: Vite 8, TS 7  │
@@ -78,8 +77,9 @@ Engine: Web (Vite 8.3.4, TypeScript 7.0.2, Vitest 5.0.5, Playwright 1.64.1). The
 Rules:
 - Upper layers call lower layers. Lower layers never import upper layers; they only emit events.
 - Curriculum reads the mistake-detection "mistake type → topic" table at **build time only**, inside Vitest checks. It is never a runtime import (resolves the Curriculum ↔ Mistake-detection loop from `systems-index.md`).
-- Board and Curriculum share the annotation-role vocabulary (`threat`, `safe`, `idea`) through the `shared-types` module, so Board does not import Curriculum.
-- Features talk to each other through the event bus, not by importing sideways.
+- Board and Curriculum share the annotation-role vocabulary (`threat`, `safe`, `idea`) through the `shared-types` module (Foundation, types only, imports nothing), so Board does not import Curriculum.
+- Same-layer imports are allowed only along the fixed edge list of ADR-0001 §2 (engine → rules, storage → i18n, ai-opponent → mistake-detection, ai-opponent / lesson-runner / post-game → consequence-replay, post-game / mistake-log → mastery). Everything else between Feature modules goes through the event bus.
+- `app` (composition root, `src/app/`) sits outside the layers and is the only place that builds modules (ADR-0001 §5).
 
 Why these layers: Foundation holds what every system needs and knows nothing about teaching chess; the two third-party wrappers (rules, engine) live there. Core holds the shared board and the curriculum, which owns the topic catalogue that Pillars 2 and 3 rest on. Feature holds systems with their own learning or game rules; mistake-log sits here because it computes metrics from game data and does more than store. Presentation holds two systems no one depends on; audio is an optional layer.
 
@@ -87,37 +87,38 @@ Engine-risk flags for Foundation and Core: engine HIGH (Vite 8 worker/wasm, NOT 
 
 ## Module Ownership
 
-18 modules: 15 GDD systems plus 3 infrastructure modules (`events`, `app`, `shared-types`). Names of functions and events come from the GDDs. Exact signatures are settled in stories.
+18 modules: 15 GDD systems plus 3 infrastructure modules (`events`, `app`, `shared-types`). Layers, import edges and folders: ADR-0001. Names of functions and events come from the GDDs. Exact signatures are settled in stories.
 
 ### Foundation
 
 | Module | Owns | Exposes | Consumes | Browser APIs |
 |---|---|---|---|---|
 | rules (#1) | One game's state, legal moves, result, FEN/PGN, `free-move` mode | Create game from FEN, apply UCI, copy game, end kind, UCI→SAN | chess.js 1.4.0 | none |
-| engine (#2) | One Worker running Stockfish, per-owner queue, strength-reduction layer (`beginner-1…4`), engine state | `play` (by level name), `analyse`, level list, state | rules (validate FEN, `moves`, PV) | `Worker`, `WebAssembly` — packaging NOT SOURCEABLE |
+| engine (#2) | One Worker running Stockfish, one shared FIFO queue with owner supersede, strength-reduction layer (`beginner-1…4`), engine state | `play` (by level name), `analyse`, level list, state | rules (validate FEN, `moves`, PV) | `Worker`, `WebAssembly` — packaging NOT SOURCEABLE |
 | storage (#11) | Local store by namespace, store status, primary-tab state | `loadAll`, `put`, `remove`, `status`, status event | i18n (soft) | IndexedDB, tab detection — NOT SOURCEABLE |
 | i18n (#13) | Vietnamese string table, key lookup, missing-key rule (hide text, never show raw key) | `t(key, params)`, key-exists check | — | none |
-| events | Typed bus and the event catalogue | `emit`, `on` | — | none |
-| app | Composition root, dependency injection | Single start-up function | all modules | `DOMContentLoaded` |
+| events | Typed synchronous bus | `emit`, `on` | shared-types | none |
+| shared-types | Event catalogue (`EventMap`, flat keys), annotation roles, UCI/FEN types, result shapes, shared constants | types only | — | none |
+
+`app` (composition root, dependency injection, single start-up function; consumes all modules; `DOMContentLoaded`) is outside the layers (ADR-0001).
 
 ### Core
 
 | Module | Owns | Exposes | Consumes | Browser APIs |
 |---|---|---|---|---|
-| board (#3) | SVG/DOM tree, modes `play`/`view`/`select`, selection, annotation layer, slide animation | `open`, `setGame`, `applyExternalMove`, `showFrame`, `setSelection`; events `move-played`, `move-landed`, `square-tapped` | rules, shared-types | Pointer Events, `setPointerCapture`, `touch-action: none` (sourced); WAAPI/CSS, `prefers-reduced-motion` (NOT SOURCEABLE) |
+| board (#3) | SVG/DOM tree, modes `play`/`view`/`select`, selection, annotation layer, slide animation | `open`, `setGame`, `applyExternalMove`, `showFrame`, `setSelection`; events `move-played`, `move-landed`, `square-tapped` | rules, shared-types (Foundation) | Pointer Events, `setPointerCapture`, `touch-action: none` (sourced); WAAPI/CSS, `prefers-reduced-motion` (NOT SOURCEABLE) |
 | curriculum (#4) | Level → lesson → exercise, topic catalogue, `refutations`, `habitHints`, `version/status/replacedBy` | Topic → lesson lookup, `checkExercises`, lesson order, lesson-name keys | rules (build-time), i18n (keys) | JSON import, lazy per level |
-| shared-types | Annotation roles, UCI/FEN types, shared constants | types only | — | none |
 
 ### Feature
 
 | Module | Owns | Exposes | Consumes |
 |---|---|---|---|
 | mistake-detection (#5) | Mistake type → topic table, per-move results, scan progress | `beginTurn`, `submitMove`, `endGame`, `takeBack`, `scanGame` | rules, engine, curriculum (catalogue), i18n |
-| consequence-replay (#6) | Sessions `exercise` / `coached-move` / `post-game`, game copy for replay | open a session; events `retry-requested`, `dismissed`, `cancelled` | rules, board, mistake-detection results, curriculum, engine (soft) |
+| consequence-replay (#6) | Sessions `exercise` / `coached-move` / `post-game`, game copy for replay | open a session; events `retry-requested`, `dismissed`, `cancelled` | rules, board, mistake-detection results (payload only, no call), curriculum, engine (soft) |
 | lesson-runner (#7) | Lesson and exercise state machine, grading of 4 exercise kinds | `open(lessonId, mode)`; events `exercise-result`, `practice-complete`, `check-graded` | board, curriculum, consequence-replay, rules, engine (soft) |
 | mastery (#8) | Pass/lock state per lesson, pass threshold | `canPractice`, `canTakeCheck`, `getLessonState`, `nextLesson`, `learnedTimestamps` | curriculum, runner events, storage |
 | ai-opponent (#9) | Game session (coached / real-play), game record | create session; events `game-ended`, `scan-finished` | rules, engine, board, mistake-detection, consequence-replay |
-| post-game (#10) | Mistake list by topic for the last game | `hasAnalysis()`; events `lesson-link-opened`, `replay-opened` | curriculum, mistake-detection, ai-opponent events, mastery |
+| post-game (#10) | Mistake list by topic for the last game | `hasAnalysis()`; events `lesson-link-opened`, `replay-opened` | curriculum, mistake-detection results (payload only, no call), ai-opponent events, mastery, consequence-replay (opens `post-game` session) |
 | mistake-log (#12) | Per-game mistake records, before/after metric, data export | metric queries, export | ai-opponent events, mastery, curriculum, storage |
 
 ### Presentation
@@ -130,17 +131,15 @@ Engine-risk flags for Foundation and Core: engine HIGH (Vite 8 worker/wasm, NOT 
 ### Dependency diagram (→ direct call, ⇢ events only)
 
 ```
-PRESENTATION   home ──────────────┐            audio ⇢ board, runner, mastery
-                                  ▼
-FEATURE   ai-opponent → consequence-replay ← lesson-runner → mastery
-              │  ↓            ↓                    │            │
-              │ mistake-detection ←────────────────┘            │
-              ↓            ↓                                    │
-         post-game ⇢ ai-opponent    mistake-log ⇢ ai-opponent   │
-CORE            board          curriculum ◄────────────────────┘
-                  │                │
-FOUNDATION  rules ◄──── engine     storage     i18n     events (all modules)
+PRESENTATION   home → (features, core, foundation)          audio ⇢ board, runner (listens only)
+FEATURE   ai-opponent → mistake-detection
+          ai-opponent → consequence-replay ← lesson-runner
+                        consequence-replay ← post-game → mastery ← mistake-log
+          post-game ⇢ ai-opponent    mistake-log ⇢ ai-opponent    mastery ⇢ lesson-runner
+CORE      board      curriculum
+FOUNDATION rules ← engine    storage → i18n    events    shared-types (used by all)
 ```
+Same-layer arrows are the complete allowed list (ADR-0001 §2); lesson-runner does not call mistake-detection (`lesson-runner.md` Dependencies).
 
 API verification status:
 - ⚠️ `new Worker(...)` + `WebAssembly` under Vite 8 — NEEDS VERIFICATION (the reference lists only the `worker.rolldownOptions` rename).
@@ -181,7 +180,7 @@ Rules: only lower layers emit upward; a throwing listener is caught and logged p
 ```
 main thread                                    Worker (Stockfish WASM)
 engine.play/analyse ──postMessage(UCI)────────►  search
-  per-owner queue; a new request from the         │
+  one shared FIFO queue; a new request from the   │
   same owner cancels the old one (stop if running)│
   ◄──postMessage(bestmove, score, PV)─────────────┘
 rules re-validates the returned move ──► then delivered to the caller
@@ -237,7 +236,7 @@ Pseudocode in TypeScript. Types are architecture sketches; final signatures are 
 ### events
 
 ```ts
-interface EventMap {
+interface EventMap {   // lives in shared-types (ADR-0001); flat keys only
   'move-played':        { uci: string; san: string; flags: MoveFlags; source: 'learner' | 'external' };
   'move-landed':        { uci: string; flags: MoveFlags; source: string; motion: 'drop' | 'slide' };
   'square-tapped':      { square: Square };
@@ -246,8 +245,11 @@ interface EventMap {
   'check-graded':       { lessonId: string; passed: boolean };
   'game-ended':         { record: GameRecord };
   'scan-finished':      { gameId: string; result: ScanResult; scanComplete: boolean };
-  'retry-requested' | 'dismissed' | 'cancelled': { sessionId: string };
-  'lesson-link-opened' | 'replay-opened':        { gameId: string };
+  'retry-requested':    { sessionId: string };
+  'dismissed':          { sessionId: string };
+  'cancelled':          { sessionId: string };
+  'lesson-link-opened': { gameId: string };
+  'replay-opened':      { gameId: string };
   'storage-status':     { status: StorageStatus };
 }
 interface EventBus {
@@ -278,16 +280,20 @@ Invariants: no module except `rules` imports chess.js; all exchange is FEN and l
 ```ts
 type Owner = string;
 type EngineState = 'unloaded'|'loading'|'ready'|'searching'|'stopping'|'restarting'|'failed';
-type EngineResult<T> = { ok: true; value: T }
-  | { ok: false; error: 'cancelled'|'engine-unavailable'|'unknown-level'|'illegal-engine-move'|'no-move' };
+type Score = { cp: number } | { mate: number };   // White's point of view
+type EngineError =
+  | { error: 'cancelled'|'engine-unavailable'|'unknown-level'|'illegal-engine-move'|'invalid-fen' }
+  | { error: 'no-move'; reason: string };          // checkmate | stalemate | draw kind from rules
+type EngineResult<T> = { ok: true; value: T } | ({ ok: false } & EngineError);
 interface Engine {
-  play(req: { fen: string; moves?: string[]; level: string; owner: Owner; rng: () => number }): Promise<EngineResult<{ uci: string }>>;
+  play(req: { fen: string; moves?: string[]; level: string; owner: Owner; rng: () => number }):
+    Promise<EngineResult<{ uci: string; truncated: boolean }>>;
   analyse(req: { fen: string; moves?: string[]; k?: number; owner: Owner }):
-    Promise<EngineResult<{ lines: { uci: string; score: Score; pv: string[] }[]; depth: number; truncated: boolean }>>;
+    Promise<EngineResult<{ lines: { uci: string; score: Score | null; pv: string[] }[]; depth: number; truncated: boolean }>>;
   levels(): string[];  state(): EngineState;  cancel(owner: Owner): void;
 }
 ```
-Invariants: FEN passes `rules.validateFen` first; `free-move` positions are never sent; scores are from White's view; a new request from the same `owner` cancels the old one; returned moves are re-validated by `rules`; **no hint API exists** (Pillar 5). Guarantees: `play` never fails on timeout; `rng` is injected so tests repeat. Worker `tsconfig` under TS 7 is NEEDS VERIFICATION.
+Invariants: FEN passes `rules.validateFen` first; `free-move` positions are never sent; scores are from White's view; a new request from the same `owner` cancels the old one; returned moves are re-validated by `rules`; **no hint API exists** (Pillar 5). Guarantees: `play` never fails on timeout; `rng` is injected so tests repeat. Worker `tsconfig` under TS 7 is NEEDS VERIFICATION. Updated 2026-12-10 per ADR-0003 (one shared FIFO queue with owner supersede; adds `invalid-fen`, `no-move` reason, nullable score, `play` `truncated`; no `evaluate`).
 
 ### storage
 
@@ -377,7 +383,7 @@ Contracts use plain TypeScript types. The one browser type in a boundary is `Wor
 | TR-chess-rules-002 | chess-rules | `free-move` exercise mode | Core | — GAP |
 | TR-stockfish-001 | stockfish-integration | Stockfish 19 lite WASM, single-thread, one Worker | Core / Threading | — GAP |
 | TR-stockfish-002 | stockfish-integration | Worker + wasm packaging under Vite 8; GPL-3.0 | Build | — GAP |
-| TR-stockfish-003 | stockfish-integration | Strength-reduction layer, levels `beginner-1…4`, per-owner queue | Core | — GAP |
+| TR-stockfish-003 | stockfish-integration | Strength-reduction layer, levels `beginner-1…4`, shared FIFO queue with owner supersede | Core | — GAP |
 | TR-board-001 | interactive-board | Board and pieces in SVG or Canvas | UI / Rendering | — GAP |
 | TR-board-002 | interactive-board | Pointer, touch and keyboard input; modes `play`/`view`/`select`; `move-landed` | Input | — GAP |
 | TR-board-003 | interactive-board | Colour-blind-safe annotation layer; reduced motion | UI / A11y | — GAP |
@@ -434,7 +440,7 @@ ADRs 2 and 3 first, because they carry the highest risk and depend on whether wo
 
 1. **Consequences teach; the engine never leaks into a real game.** The code structure guards Pillars 1 and 5: neither `engine` nor `board` has a hint API, and the `real-play` branch of `ai-opponent` has no path to `analyse`.
 2. **Rules and engine are black boxes behind narrow modules.** Only `rules` imports chess.js; only `engine` speaks UCI. Everyone else uses FEN and lowercase UCI.
-3. **Calls go down, events go up.** No sideways imports across a layer. The bus is typed and synchronous, and the event catalogue lives in one place.
+3. **Calls go down, events go up.** Same-layer imports only along ADR-0001's fixed edge list. The bus is typed and synchronous, and the event catalogue lives in one place.
 4. **Nothing unsourced is decided from memory.** Every NOT SOURCEABLE item is verified with evidence (a spike, a document) in its ADR before other systems depend on it.
 5. **Failure reduces function; it does not block.** A failed store leaves Home reachable; a failed engine only locks Start game; audio is an optional layer. Content and strings are data checked at build time, never hard-coded.
 

@@ -40,7 +40,7 @@
 #   unsupported layout, with its number.
 
 version: 1
-last_updated: ""
+last_updated: "2026-12-10"
 
 # ─── STATE OWNERSHIP ─────────────────────────────────────────────────────────
 # Who is the authoritative owner of each piece of shared game state.
@@ -53,7 +53,27 @@ last_updated: ""
 # interface: how other systems access this state (read-only property, method call,
 #   signal, shared resource, etc.) — this is the contract other ADRs depend on.
 
-state_ownership: []
+state_ownership:
+  - state: engine_state
+    status: active
+    owner_system: engine
+    adr: docs/architecture/adr-0003-stockfish-engine.md
+    interface: "Engine.state(): 'unloaded'|'loading'|'ready'|'searching'|'stopping'|'restarting'|'failed' (read-only)"
+    write_access: engine-only
+    referenced_by:
+      - docs/architecture/adr-0003-stockfish-engine.md
+    added: 2026-12-10
+    revised: ""
+  - state: screen_route
+    status: active
+    owner_system: home
+    adr: docs/architecture/adr-0001-layers-event-bus.md
+    interface: "home.navigate / Back; other modules request a screen change by event or return value, never change the screen or URL themselves"
+    write_access: home-only
+    referenced_by:
+      - docs/architecture/adr-0001-layers-event-bus.md
+    added: 2026-12-10
+    revised: ""
 
 # Example:
 #
@@ -81,7 +101,34 @@ state_ownership: []
 #
 # pattern options: signal | direct_call | event_bus | shared_resource | rpc | none
 
-interfaces: []
+interfaces:
+  - contract: engine_api
+    status: active
+    pattern: direct_call
+    producer: engine
+    consumers:
+      - ai-opponent
+      - lesson-runner
+      - mistake-detection
+      - consequence-replay
+    adr: docs/architecture/adr-0003-stockfish-engine.md
+    signal_signature: "play(req) / analyse(req) -> Promise<EngineResult<T>>; levels(); state(); cancel(owner). Expected outcomes are EngineResult errors (cancelled, engine-unavailable, unknown-level, illegal-engine-move, invalid-fen, no-move+reason), never rejections. No evaluate, no hint API."
+    referenced_by:
+      - docs/architecture/adr-0003-stockfish-engine.md
+    added: 2026-12-10
+    revised: ""
+  - contract: event_bus
+    status: active
+    pattern: typed_sync_bus
+    producer: events
+    consumers:
+      - all modules
+    adr: docs/architecture/adr-0001-layers-event-bus.md
+    signal_signature: "emit<K>(type, payload: EventMap[K]): void; on<K>(type, fn): () => void. Synchronous, registration order, nested emits depth-first (maxDepth 16, then logged and dropped), per-listener try/catch incl. rejected thenables, emit never throws. EventMap with flat keys lives in shared-types; payloads deeply read-only."
+    referenced_by:
+      - docs/architecture/adr-0001-layers-event-bus.md
+    added: 2026-12-10
+    revised: ""
 
 # Example:
 #
@@ -141,7 +188,47 @@ performance_budgets: []
 # Register an API decision when the choice is non-obvious and other ADRs might
 # make a different choice for the same purpose without knowing this was decided.
 
-api_decisions: []
+api_decisions:
+  - purpose: engine_worker_loading
+    status: active
+    api: "classic Worker by URL: new Worker(url) where url = BASE_URL + 'stockfish-19-lite-single.js' resolved against document.baseURI, file served from public/, url injected into the engine wrapper"
+    not: "Vite-bundled worker (?worker, new Worker(new URL(..., import.meta.url)))"
+    adr: docs/architecture/adr-0002-build-packaging-release.md
+    reason: "Proven in prototypes/stockfish-spike on vite dev, vite preview and a sub-path static host with no COOP/COEP; the bundled route is untested under Rolldown"
+    referenced_by:
+      - docs/architecture/adr-0002-build-packaging-release.md
+    added: 2026-12-10
+    revised: ""
+  - purpose: engine_request_queue
+    status: active
+    api: "one shared FIFO queue, one search at a time; a new request from the same owner cancels that owner's old one (cancelled)"
+    not: "a queue per owner, round-robin or priority scheduling"
+    adr: docs/architecture/adr-0003-stockfish-engine.md
+    reason: "stockfish GDD Core Rule 8; ai-opponent Core Rule 5 already removes the contention that priority would solve"
+    referenced_by:
+      - docs/architecture/adr-0003-stockfish-engine.md
+    added: 2026-12-10
+    revised: ""
+  - purpose: engine_weakening
+    status: active
+    api: "own MultiPV weakening layer (F2-F3) with rng injected per play request; engine always at Skill 20"
+    not: "Stockfish Skill Level or UCI_LimitStrength/UCI_Elo for MVP levels"
+    adr: docs/architecture/adr-0003-stockfish-engine.md
+    reason: "Lower Skill uses Stockfish's unseeded internal randomness, so tests cannot repeat (GDD Core Rule 7)"
+    referenced_by:
+      - docs/architecture/adr-0003-stockfish-engine.md
+    added: 2026-12-10
+    revised: ""
+  - purpose: module_imports
+    status: active
+    api: "src/<layer>/<module>/index.ts; imports go down a layer, plus 8 fixed same-layer edges (engine->rules, storage->i18n, ai-opponent->mistake-detection, ai-opponent/lesson-runner/post-game->consequence-replay, post-game/mistake-log->mastery); events and shared-types usable by all; checked by tests/unit/architecture/layers.test.ts"
+    not: "dependency-cruiser or ESLint import rules"
+    adr: docs/architecture/adr-0001-layers-event-bus.md
+    reason: "No new tool dependency; TS 7 has no JS compiler API, so the test scans imports with a regex"
+    referenced_by:
+      - docs/architecture/adr-0001-layers-event-bus.md
+    added: 2026-12-10
+    revised: ""
 
 # Example:
 #
@@ -167,7 +254,55 @@ api_decisions: []
 # Register a pattern when an ADR explicitly bans it AND other ADRs might
 # unknowingly use it (i.e., it's a tempting but wrong approach for this project).
 
-forbidden_patterns: []
+forbidden_patterns:
+  - pattern: bundling_engine_files
+    status: active
+    description: "Stockfish js/wasm must never be imported, bundled, renamed or minified; they are copied byte-for-byte into public/ by the tools/ copy script."
+    why: "The engine finds its wasm from its own script URL, and the files must stay identical to the pinned npm package (licence, integrity)."
+    adr: docs/architecture/adr-0002-build-packaging-release.md
+    added: 2026-12-10
+  - pattern: engine_check_on_dist_single
+    status: active
+    description: "No check that needs the engine runs against dist-single/ or a file:// page; engine checks use a served dist/ (vite preview or a static server)."
+    why: "build:single has no engine (publicDir is false in single mode) and file:// cannot load module scripts or fetch the wasm."
+    adr: docs/architecture/adr-0002-build-packaging-release.md
+    added: 2026-12-10
+  - pattern: cross_origin_isolation_requirement
+    status: active
+    description: "No change may require COOP/COEP headers or switch to a multi-threaded Stockfish build without a new ADR."
+    why: "Release targets plain static hosts; lite-single runs without cross-origin isolation."
+    adr: docs/architecture/adr-0002-build-packaging-release.md
+    added: 2026-12-10
+  - pattern: raw_uci_outside_engine
+    status: active
+    description: "No module other than engine may create the engine worker, send UCI or parse engine output; callers use FEN and lowercase UCI moves through the Engine API."
+    why: "Keeps one owner for every engine failure mode and keeps the engine replaceable (licence, performance)."
+    adr: docs/architecture/adr-0003-stockfish-engine.md
+    added: 2026-12-10
+  - pattern: release_before_licence_decision
+    status: active
+    description: "No release outside club-internal use until the project owner records the GPL-3.0 licence decision (amendment to ADR-0003 or a new ADR)."
+    why: "Stockfish is GPL-3.0 and its obligations for this app need legal advice (stockfish GDD OQ 7); nothing has been decided."
+    adr: docs/architecture/adr-0003-stockfish-engine.md
+    added: 2026-12-10
+  - pattern: unlisted_import_edge
+    status: active
+    description: "No import of an upper layer, no same-layer import outside ADR-0001's edge list, and no deep import past a module's index.ts (import type included)."
+    why: "Keeps the module graph acyclic and the layer rules checkable."
+    adr: docs/architecture/adr-0001-layers-event-bus.md
+    added: 2026-12-10
+  - pattern: module_instance_outside_app
+    status: active
+    description: "Modules are created only in src/app/ through createX(deps); no module-level mutable state, no singleton, no global bus."
+    why: "Every module must be buildable with fakes in tests (coding standards: DI over singletons)."
+    adr: docs/architecture/adr-0001-layers-event-bus.md
+    added: 2026-12-10
+  - pattern: event_not_in_eventmap
+    status: active
+    description: "No emit of an event missing from shared-types EventMap; listeners never mutate payloads or read the emitter's state instead of the payload."
+    why: "One typed catalogue keeps producers and consumers in step."
+    adr: docs/architecture/adr-0001-layers-event-bus.md
+    added: 2026-12-10
 
 # Example:
 #

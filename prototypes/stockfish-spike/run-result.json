@@ -1,0 +1,140 @@
+[
+  {
+    "label": "dev",
+    "url": "http://localhost:5181/",
+    "spike": {
+      "crossOriginIsolated": false,
+      "workerUrl": "http://localhost:5181/stockfish-19-lite-single.js",
+      "done": true,
+      "idName": "Stockfish 19 Lite WASM",
+      "readyMs": 157,
+      "lastInfo": "info depth 14 seldepth 24 multipv 1 score cp 119 nodes 92645 nps 511850 hashfull 30 time 181 pv f3d4 e5d4 e1g1 c7c6 f1e1 f8e7 d1f3 g8f6 e4e5 f6d5 c4d5 c6d5 d2d3",
+      "searchMs": 194,
+      "bestmove": "bestmove f3d4 ponder e5d4"
+    },
+    "files": [
+      {
+        "url": "http://localhost:5181/",
+        "status": 200,
+        "type": "text/html",
+        "coop": null,
+        "coep": null
+      },
+      {
+        "url": "http://localhost:5181/stockfish-19-lite-single.js",
+        "status": 200,
+        "type": "text/javascript",
+        "coop": null,
+        "coep": null
+      },
+      {
+        "url": "http://localhost:5181/stockfish-19-lite-single.wasm",
+        "status": 200,
+        "type": "application/wasm",
+        "coop": null,
+        "coep": null
+      },
+      {
+        "url": "http://localhost:5181/",
+        "status": 200,
+        "type": "text/html",
+        "coop": null,
+        "coep": null
+      },
+      {
+        "url": "http://localhost:5181/stockfish-19-lite-single.js",
+        "status": 200,
+        "type": "text/javascript",
+        "coop": null,
+        "coep": null
+      },
+      {
+        "url": "http://localhost:5181/stockfish-19-lite-single.wasm",
+        "status": 200,
+        "type": "application/wasm",
+        "coop": null,
+        "coep": null
+      }
+    ],
+    "consoleErrors": [],
+    "screenshot": "production\\qa\\evidence\\2026-12-10-stockfish-spike-dev.png"
+  },
+  {
+    "label": "preview",
+    "url": "http://localhost:5182/",
+    "spike": {
+      "crossOriginIsolated": false,
+      "workerUrl": "http://localhost:5182/stockfish-19-lite-single.js",
+      "done": true,
+      "idName": "Stockfish 19 Lite WASM",
+      "readyMs": 167,
+      "lastInfo": "info depth 14 seldepth 24 multipv 1 score cp 119 nodes 92645 nps 609506 hashfull 30 time 152 pv f3d4 e5d4 e1g1 c7c6 f1e1 f8e7 d1f3 g8f6 e4e5 f6d5 c4d5 c6d5 d2d3",
+      "searchMs": 168,
+      "bestmove": "bestmove f3d4 ponder e5d4"
+    },
+    "files": [
+      {
+        "url": "http://localhost:5182/",
+        "status": 200,
+        "type": "text/html",
+        "coop": null,
+        "coep": null
+      },
+      {
+        "url": "http://localhost:5182/stockfish-19-lite-single.js",
+        "status": 200,
+        "type": "text/javascript",
+        "coop": null,
+        "coep": null
+      },
+      {
+        "url": "http://localhost:5182/stockfish-19-lite-single.wasm",
+        "status": 200,
+        "type": "application/wasm",
+        "coop": null,
+        "coep": null
+      }
+    ],
+    "consoleErrors": [],
+    "screenshot": "production\\qa\\evidence\\2026-12-10-stockfish-spike-preview.png"
+  },
+  {
+    "label": "static-subpath",
+    "url": "http://localhost:5183/games/ichess/",
+    "spike": {
+      "crossOriginIsolated": false,
+      "workerUrl": "http://localhost:5183/games/ichess/stockfish-19-lite-single.js",
+      "done": true,
+      "idName": "Stockfish 19 Lite WASM",
+      "readyMs": 161,
+      "lastInfo": "info depth 14 seldepth 24 multipv 1 score cp 119 nodes 92645 nps 643368 hashfull 30 time 144 pv f3d4 e5d4 e1g1 c7c6 f1e1 f8e7 d1f3 g8f6 e4e5 f6d5 c4d5 c6d5 d2d3",
+      "searchMs": 156,
+      "bestmove": "bestmove f3d4 ponder e5d4"
+    },
+    "files": [
+      {
+        "url": "http://localhost:5183/games/ichess/",
+        "status": 200,
+        "type": "text/html",
+        "coop": null,
+        "coep": null
+      },
+      {
+        "url": "http://localhost:5183/games/ichess/stockfish-19-lite-single.js",
+        "status": 200,
+        "type": "text/javascript",
+        "coop": null,
+        "coep": null
+      },
+      {
+        "url": "http://localhost:5183/games/ichess/stockfish-19-lite-single.wasm",
+        "status": 200,
+        "type": "application/wasm",
+        "coop": null,
+        "coep": null
+      }
+    ],
+    "consoleErrors": [],
+    "screenshot": "production\\qa\\evidence\\2026-12-10-stockfish-spike-static-subpath.png"
+  }
+]
