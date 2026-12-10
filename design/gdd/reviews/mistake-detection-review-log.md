@@ -81,3 +81,57 @@ Reviewed-Content-Hash: design/gdd/ai-opponent.md ae09ceedf2351773d6699b995877534
 Reviewed-Content-Hash: design/gdd/mistake-log.md 47bbb0eeddcff18522d65ded9695996b095a8274
 Reviewed-Content-Hash: design/gdd/post-game-analysis.md f5c5874578fc6b30f5b87549539d42bb347f8dc8
 Reviewed-Content-Hash: design/gdd/i18n.md eb06c5af212e9351120e3eae61866a455273bb4d
+
+## Review — 2026-12-09 — Verdict: APPROVED
+Review mode: lean · Workflow: standard
+Scope signal: L
+Specialists: none (lean)
+Blocking items: 0 | Recommended: 3
+Summary: Re-review after the cross-review sync (2026-12-08: C-01 takeBack only resets and beginTurn starts analysis, C-04 wait for the learner's game-ending check, C-07/C-11/C-14 text sync). Registry values (200/3/3/8, depth 14, 1500 ms, piece values 1/3/9) match, 0 conflicts. The call contract (beginTurn, submitMove, endGame reasons, takeBack, scanGame, cancelScan) matches ai-opponent.md, and the result fields match what post-game-analysis.md and mistake-log.md read. Recommended items were applied the same day (wording only, no design change); receipt stamps the pre-edit text that was reviewed. Correction 2026-12-09 (review-all-gdds): the `result` wording first added to Core Rule 12 (use the replayed result, log scan-result-mismatch) was wrong because `resign`, `abandoned` and `aborted` cannot be reproduced by replaying moves; it now says `result` is passed through and never compared.
+Prior verdict resolved: Yes (2026-12-08 APPROVED; #5 was set to Needs Revision by the 2026-12-08 cross-review, whose items are now applied)
+Findings:
+- [RECOMMENDED] Dependencies (i18n row): still says "đề xuất" for `mistake.*`, but i18n.md OQ 6 confirmed the prefix on 2026-12-08 — fixed
+- [RECOMMENDED] Core Rule 12: `scanGame` takes `result` but no rule uses it — fixed: `result` is passed through to the scan result, never used to pick a mistake type and never compared with the replay (first wording corrected, see Summary)
+- [RECOMMENDED] Game Feel: worst case "1500 ms + 50 ms" holds only when `P_before` is already analysed; moving at once can wait ~3050 ms (matches ai-opponent's 4550 ms chain); duplicated bot-wait bullet — fixed
+- [NICE] Core Rule 4: `missed-capture` says "bốn điều kiện" but lists three bullets plus the engine gate — not changed
+- [ADVISORY at standard] Player Fantasy and Tuning Knobs sections absent (Overview carries the fantasy; constants and safe ranges are in the Formulas constants table) — not changed
+Reviewed-Content-Hash: design/gdd/mistake-detection.md dd79db9d5f167f1479f768363be81ab8f3ac73c1
+Reviewed-Content-Hash: design/registry/entities.yaml 2626bb74d7f130f81c272c1abef4946b25d6c43e
+Reviewed-Content-Hash: .claude/skills/design-review/SKILL.md 4dcc8b81162613c757144532f1b72708ab3ba27f
+Reviewed-Content-Hash: design/gdd/chess-rules.md b42756e6e09d8c1f1f26c70be6ede791090b615c
+Reviewed-Content-Hash: design/gdd/stockfish-integration.md 95030802519d02c616f54be0191806381e0150ff
+Reviewed-Content-Hash: design/gdd/curriculum.md 7e6e43d6702263953db282ff21069e81d2f20992
+Reviewed-Content-Hash: design/gdd/consequence-replay.md b4b8f62f770fccf752220d860457e5b10ebf30c6
+Reviewed-Content-Hash: design/gdd/game-concept.md 529924926db19ba939f093d00f3ae7b0fced71d5
+Reviewed-Content-Hash: design/gdd/ai-opponent.md 8dad14f315bff9e61db73ac99319cb0a59540156
+Reviewed-Content-Hash: design/gdd/mistake-log.md d90ff1353d4cec92037186f8bffde51984c0b366
+Reviewed-Content-Hash: design/gdd/post-game-analysis.md 5f0e673d7a7dc6022bef1b6cc7cb49b4456f47e9
+Reviewed-Content-Hash: design/gdd/i18n.md de8047aa61639c8839839cf2c0fe540b125e0d97
+
+## Review — 2026-12-10 — Verdict: APPROVED
+Review mode: lean · Workflow: standard
+Scope signal: L
+Specialists: none (lean)
+Blocking items: 0 | Recommended: 4 (all applied in this session)
+Summary: Re-review after the 2026-12-09 correction of Core Rule 12 (result is no longer compared with the replay). Registry constants (200/3/3/8, depth 14, 1500 ms) match; all dependency files exist; the call contract agrees with ai-opponent. Only the new result wording was weak, and it is fixed.
+Prior verdict resolved: Yes (2026-12-09 APPROVED)
+Findings:
+- [RECOMMENDED] Core Rule 12: text said result is "passed into the scan result" but the return shape does not carry it — fixed: scanGame receives result, does not use it and does not return it (the caller keeps it in the game record); AC 35 gained a clause for resign / abandoned / aborted
+- [RECOMMENDED] Core Rule 12: awkward wording of the result sentence — rewritten
+- [RECOMMENDED] ai-opponent.md Core Rule 11: result list omitted loss and resign — now "thắng/thua/hòa kèm lý do, gồm resign, hoặc abandoned / aborted"
+- [RECOMMENDED] Core Rules 10, 12 and Edge Cases: duplicated word "gọi gọi" — fixed (4 places)
+- [NICE] Core Rule 4: missed-capture says "bốn điều kiện" but lists three bullets plus the engine gate — not changed
+- [NICE] Header "Last Updated" still 2026-12-08 — not changed
+- [ADVISORY at standard] Player Fantasy and Tuning Knobs absent — not changed
+Reviewed-Content-Hash: design/gdd/mistake-detection.md b11ffe35a8ac0f52df85cceea9f9fd26568f0720
+Reviewed-Content-Hash: design/registry/entities.yaml 2626bb74d7f130f81c272c1abef4946b25d6c43e
+Reviewed-Content-Hash: .claude/skills/design-review/SKILL.md 4dcc8b81162613c757144532f1b72708ab3ba27f
+Reviewed-Content-Hash: design/gdd/chess-rules.md b42756e6e09d8c1f1f26c70be6ede791090b615c
+Reviewed-Content-Hash: design/gdd/stockfish-integration.md 95030802519d02c616f54be0191806381e0150ff
+Reviewed-Content-Hash: design/gdd/curriculum.md 7e6e43d6702263953db282ff21069e81d2f20992
+Reviewed-Content-Hash: design/gdd/consequence-replay.md b4b8f62f770fccf752220d860457e5b10ebf30c6
+Reviewed-Content-Hash: design/gdd/game-concept.md 529924926db19ba939f093d00f3ae7b0fced71d5
+Reviewed-Content-Hash: design/gdd/ai-opponent.md 1765ba999f9698b3848da14c5d940b1fec35bb58
+Reviewed-Content-Hash: design/gdd/mistake-log.md d90ff1353d4cec92037186f8bffde51984c0b366
+Reviewed-Content-Hash: design/gdd/post-game-analysis.md df5f595c3bec702d5c0d2896fe808748e016566c
+Reviewed-Content-Hash: design/gdd/i18n.md de8047aa61639c8839839cf2c0fe540b125e0d97

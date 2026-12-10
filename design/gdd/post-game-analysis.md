@@ -1,9 +1,9 @@
 # Phân tích sau ván
 
-> **Status**: In Design
+> **Status**: Approved (review 2026-12-09, lần 2)
 > **Author**: mrtitoong + Claude
-> **Last Updated**: 2026-12-07
-> **Last Verified**: 2026-12-07
+> **Last Updated**: 2026-12-09
+> **Last Verified**: 2026-12-09
 > **Implements Pillar**: Pillar 2 — Mọi lỗi có đường về bài học; Pillar 1 — Hậu quả dạy tốt hơn lời nói (xem lại từng lỗi)
 
 ## Summary
@@ -76,8 +76,9 @@ mỗi lỗi chỉ cho tôi đi đâu tiếp"), không phải một bảng điể
    | "Không có bài" | Chỉ tên chủ đề, không nút |
 
    Nút mở bài gửi yêu cầu mở bài `lessonId` (nguồn `post-game-analysis`) cho điều hướng
-   (Màn hình chính nhận, kiểm tra `canPractice` rồi mở phiên `practice`; `home-navigation.md` quy tắc 10). Khi quay lại, màn hình dựng lại từ
-   phân tích đang giữ trong bộ nhớ.
+   (Màn hình chính nhận, kiểm tra `canPractice` rồi mở phiên `practice`; `home-navigation.md` quy tắc 10). Thoát khỏi phiên học về Màn hình chính (quy tắc 10 của Home);
+   người học vào lại bằng liên kết "Xem lại ván vừa rồi" và màn hình dựng lại từ phân tích đang
+   giữ trong bộ nhớ.
 7. **Xem hậu quả.** Nút "Xem hậu quả" mở một phiên `post-game`: `fen` = `P_before`, `m`,
    `result` (nguyên kết quả quét của nước đó, gồm PV), `gameMode = none`,
    `allowRetry = false` (ván đã kết thúc, không có gì để thử lại). `P_before` do hệ dựng bằng
@@ -128,8 +129,8 @@ mỗi lỗi chỉ cho tôi đi đâu tiếp"), không phải một bảng điể
 | `none` | Chưa có ván nào trong bộ nhớ | `pending` khi `game-ended` đến |
 | `pending` | Có bản ghi, quét chưa xong | `ready` khi `scan-finished` đến; `pending` mới (thay thế) khi `game-ended` khác đến |
 | `ready` | Có đủ kết quả (hoặc dở), màn hình đóng | `viewing` khi mở (quy tắc 2); `pending` khi ván mới kết thúc |
-| `viewing` | Đang hiện danh sách | `replaying` khi bấm "Xem hậu quả"; `ready` khi rời màn hình hoặc mở bài học |
-| `replaying` | Một phiên `post-game` đang chạy | `viewing` khi phiên kết thúc hoặc không mở được; `ready` nếu rời màn hình (phiên nhận `cancelled`) |
+| `viewing` | Đang hiện danh sách | `replaying` khi bấm "Xem hậu quả"; `ready` khi rời màn hình hoặc mở bài học; `pending` khi `game-ended` của ván khác đến (màn hình đóng; chỉ có thể khi sau này có ván online, Edge Cases) |
+| `replaying` | Một phiên `post-game` đang chạy | `viewing` khi phiên kết thúc hoặc không mở được; `ready` nếu rời màn hình (phiên nhận `cancelled`); `pending` khi `game-ended` của ván khác đến (phiên nhận `cancelled`, màn hình đóng) |
 
 ### Interactions with Other Systems
 
@@ -157,8 +158,8 @@ khi vào production.*
 
 - **If `scan-finished` đến mà chưa có bản ghi `game-ended` tương ứng**: bỏ qua và ghi log. Đấu
   với AI luôn phát `game-ended` trước (Đấu với AI Core Rule 11), nên đây chỉ là lỗi hợp đồng.
-- **If `scan-finished` đến lần thứ hai cho cùng một ván**: kết quả mới **thay** kết quả cũ,
-  không gộp.
+- **If `scan-finished` đến lần thứ hai cho cùng một ván** (xử lý phòng thủ: Đấu với AI phát
+  đúng một lần, `ai-opponent.md` Core Rule 11): kết quả mới **thay** kết quả cũ, không gộp.
 - **If ván là `aborted` (engine hỏng) và hầu hết kết quả là `unassessed`**: danh sách trống,
   hiện ghi chú "y nước chưa phân tích được" (quy tắc 8–9). Không coi đó là "không có lỗi".
 - **If ván là `abandoned` hoặc `resign`**: phân tích dùng các nước đã đi. Không khác ván đã
@@ -282,7 +283,8 @@ Màn hình tĩnh, không có thao tác thời gian thực. Các mục tiêu cả
   Xem hậu quả); xong thì về đúng dòng đó, **giữ vị trí cuộn**.
 - **Một lối dẫn về bài, không dồn:** mỗi chủ đề chỉ một nút, nằm ở đầu khối; không nhắc lại ở
   từng dòng.
-- **Quay lại từ bài học** về đúng danh sách đã xem, với nút đã cập nhật theo bài vừa học.
+- **Quay lại từ bài học** đi qua Màn hình chính rồi liên kết "Xem lại ván vừa rồi" (hai chạm), vào đúng
+  danh sách đã xem, với nút đã cập nhật theo bài vừa học.
 
 ## UI Requirements
 
@@ -359,7 +361,7 @@ tra thành thạo, Xem hậu quả và Luật cờ giả; **[Int]** dùng hệ t
 
 18. **[Unit]** **GIVEN** `moves` có một nước bất hợp lệ trước nửa nước của một lỗi, **THEN** dòng đó hiện "Không dựng lại được vị trí này", nút "Xem hậu quả" tắt, nút bài học của khối bật, không lỗi chương trình.
 19. **[Unit]** **GIVEN** kết quả có `m` khác `moves[ply]`, **THEN** mục đó bị bỏ và ghi log, các lỗi còn lại vẫn hiện.
-20. **[Unit]** **GIVEN** `scan-finished` thứ hai cho cùng ván với kết quả khác, **THEN** kết quả mới thay hoàn toàn (không gộp); **GIVEN** `scan-finished` không có bản ghi tương ứng, **THEN** bỏ qua, ghi log, trạng thái không đổi.
+20. **[Unit]** **GIVEN** `scan-finished` thứ hai cho cùng ván với kết quả khác (xử lý phòng thủ, luồng thường chỉ có một), **THEN** kết quả mới thay hoàn toàn (không gộp); **GIVEN** `scan-finished` không có bản ghi tương ứng, **THEN** bỏ qua, ghi log, trạng thái không đổi.
 21. **[Unit]** **GIVEN** ván `aborted`, 10 nước của người học đều `unassessed`, **THEN** không có khối nào, ghi chú "10 nước chưa phân tích được".
 22. **[Unit]** **GIVEN** mã chủ đề không có trong danh mục của Giáo trình, **THEN** các dòng lỗi vẫn hiện và xem hậu quả được, khối không có tiêu đề chủ đề và không có khu dẫn bài.
 23. **[Unit]** **GIVEN** thiếu một khóa i18n, **THEN** không có chuỗi khóa thô nào hiện trên màn hình (chữ bị ẩn).

@@ -56,3 +56,32 @@ Reviewed-Content-Hash: design/gdd/consequence-replay.md 47bad768d03436449baf7f96
 Reviewed-Content-Hash: design/gdd/stockfish-integration.md bc2de890dcd48e2dba7f11826f2a246a5b6808c6
 Reviewed-Content-Hash: design/gdd/feedback-audio.md b75a3e7fb6fb406f110ca5aed0207df260916193
 Reviewed-Content-Hash: design/gdd/game-concept.md 529924926db19ba939f093d00f3ae7b0fced71d5
+
+## Review — 2026-12-09 — Verdict: APPROVED
+Review mode: lean · Workflow: standard
+Scope signal: L
+Specialists: none (lean)
+Blocking items: 0 | Recommended: 3
+Summary: Re-review after the 2026-12-08 cross-review sync (C-01 to C-04, C-06, C-10, S-07, D-01). Registry values (bot_min_think_ms 800, analysis and play caps 1500, levels beginner-1..4) match, 0 conflicts; the 4550 ms chain in F1 agrees with mistake-detection Game Feel. The calls into mistake-detection, consequence-replay, interactive-board and chess-rules, and the Home, i18n and feedback-audio contracts, all agree. Recommended items were applied the same day (header and acceptance criteria only, no design change); receipt stamps the pre-edit text that was reviewed.
+Prior verdict resolved: Yes (2026-12-08 APPROVED; #9 was set to Needs Revision by the 2026-12-08 cross-review, whose items are now applied)
+Findings:
+- [RECOMMENDED] Header: Status said "Approved (review 2026-12-08, lần 2)" while the index read Needs Revision after the cross-review — fixed
+- [RECOMMENDED] Acceptance Criteria: Core Rule 1 preset mode from Home (home-navigation.md rule 5) had no AC — fixed: AC 34
+- [RECOMMENDED] AC 13 / AC 31: C-03 order (new play session and setGame before bot or beginTurn after dismissed; none when Xem hậu quả rejects) not tested — fixed
+- [NICE] AC numbering: 31, 32, 33 sit before 30 — not changed
+- [NICE] AC 26 tests the internal flag gameActive, which no system reads now — not changed
+- [ADVISORY at standard] Player Fantasy and Tuning Knobs sections absent (Overview carries the fantasy; bot_min_think_ms and its safe range are in the constants table) — not changed
+Reviewed-Content-Hash: design/gdd/ai-opponent.md 8dad14f315bff9e61db73ac99319cb0a59540156
+Reviewed-Content-Hash: design/registry/entities.yaml 2626bb74d7f130f81c272c1abef4946b25d6c43e
+Reviewed-Content-Hash: .claude/skills/design-review/SKILL.md 4dcc8b81162613c757144532f1b72708ab3ba27f
+Reviewed-Content-Hash: design/gdd/mistake-detection.md 5ec58669d748f6b54534b8296bace9b135a43c61
+Reviewed-Content-Hash: design/gdd/post-game-analysis.md 5f0e673d7a7dc6022bef1b6cc7cb49b4456f47e9
+Reviewed-Content-Hash: design/gdd/mistake-log.md d90ff1353d4cec92037186f8bffde51984c0b366
+Reviewed-Content-Hash: design/gdd/home-navigation.md cb31221528e9f7e0fd8ec0a7d9c9d96cdc2201c0
+Reviewed-Content-Hash: design/gdd/consequence-replay.md b4b8f62f770fccf752220d860457e5b10ebf30c6
+Reviewed-Content-Hash: design/gdd/stockfish-integration.md 95030802519d02c616f54be0191806381e0150ff
+Reviewed-Content-Hash: design/gdd/feedback-audio.md f6d56adc4b6ceaf5b3727cedecd1b374b3e183f0
+Reviewed-Content-Hash: design/gdd/chess-rules.md b42756e6e09d8c1f1f26c70be6ede791090b615c
+Reviewed-Content-Hash: design/gdd/interactive-board.md 245dcba848bdb0af3f649350d93cf7f2b3d3aba0
+Reviewed-Content-Hash: design/gdd/i18n.md de8047aa61639c8839839cf2c0fe540b125e0d97
+Reviewed-Content-Hash: design/gdd/game-concept.md 529924926db19ba939f093d00f3ae7b0fced71d5

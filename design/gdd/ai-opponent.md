@@ -1,9 +1,9 @@
 # Đấu với AI
 
-> **Status**: Approved (review 2026-12-08, lần 2)
+> **Status**: Approved (review 2026-12-09, lần 3)
 > **Author**: mrtitoong + Claude
-> **Last Updated**: 2026-12-08
-> **Last Verified**: 2026-12-08
+> **Last Updated**: 2026-12-09
+> **Last Verified**: 2026-12-09
 > **Implements Pillar**: Pillar 5 — Đấu thật là đấu thật; Pillar 1 — Hậu quả dạy tốt hơn lời nói (ván có thầy kèm); Pillar 2 — Mọi lỗi có đường về bài học
 
 ## Summary
@@ -128,7 +128,7 @@ lại.
     - Lập **bản ghi ván**: `gameId` (chuỗi không trong suốt, cấp lúc ván được tạo, **duy nhất
       qua các lần mở ứng dụng** vì Nhật ký lỗi lưu lâu dài và bỏ trùng theo nó; cách sinh là việc
       của kiến trúc), `startFen`, `moves` (chuỗi cuối, không gồm nước đã lùi),
-      `learner`, `level`, `mode`, `result` (thắng/hòa kèm lý do, hoặc `abandoned` /
+      `learner`, `level`, `mode`, `result` (thắng/thua/hòa kèm lý do, gồm `resign`, hoặc `abandoned` /
       `aborted`), `flagged` (rỗng ở `real-play`).
     - **Ngay khi bản ghi được lập** (trước khi quét), phát `game-ended` kèm bản ghi (có `gameId`) cho
       Phân tích sau ván, Nhật ký lỗi và Màn hình chính (`home-navigation.md` quy tắc 3, Edge
@@ -452,6 +452,8 @@ Nhãn: **[Unit]** dùng engine, Bàn, Luật cờ và Phát hiện lỗi giả; 
 3. **[Unit]** **GIVEN** Stockfish `failed`, **THEN** nút Bắt đầu bị khóa; **GIVEN** `loading`, **THEN** Bắt đầu được và yêu cầu `play` đầu tiên xếp hàng.
 4. **[Unit]** **GIVEN** người học cầm Trắng, **WHEN** ván bắt đầu, **THEN** `orientation` = w, `movableSide` = w, `showLegalMoves` = bật, chế độ hòa `auto`. **GIVEN** cầm Đen, **THEN** `movableSide` = none, một yêu cầu `play` (owner `ai-opponent`) được gửi ngay, và `beginTurn` chưa được gọi cho đến khi nước của bot đã áp.
 
+34. **[Unit]** **GIVEN** màn thiết lập được mở từ Màn hình chính kèm chế độ chọn sẵn `coached`, **THEN** chế độ `coached` đang được chọn và màu, mức chưa bị khóa; **WHEN** người học đổi sang `real-play`, đổi màu và đổi mức rồi bấm Bắt đầu, **THEN** ván dùng đúng ba giá trị vừa chọn. **GIVEN** màn thiết lập mở không kèm chế độ chọn sẵn, **THEN** chưa có chế độ nào được chọn *(số 34 đặt ở đây cho cùng nhóm với quy tắc 1; đánh số theo thứ tự thêm vào)*.
+
 **Bot (quy tắc 4, F1)**
 
 5. **[Unit]** **GIVEN** ván có `moves` = [e2e4, e7e5, g1f3], **WHEN** đến lượt bot, **THEN** có đúng một yêu cầu `play` mang tên mức, cặp (FEN gốc, `moves` tính từ lần bắt quân hoặc đi Tốt gần nhất) lấy từ Luật cờ, owner `ai-opponent`, nguồn ngẫu nhiên truyền vào; nước trả về đến Bàn qua `applyExternalMove` và hệ này không tự áp lên ván.
@@ -465,7 +467,7 @@ Nhãn: **[Unit]** dùng engine, Bàn, Luật cờ và Phát hiện lỗi giả; 
 10. **[Unit]** **GIVEN** kết quả `unassessed`, hoặc `mistake` có `hidden = true`, hoặc `primary = unclassified`, **THEN** không mở phiên và bot được thả.
 11. **[Unit]** **GIVEN** nước của người học làm hòa (hết nước đi) và `submitMove` trả `mistake` do bỏ lỡ chiếu hết 1 nước, **THEN** không mở phiên, ván `finished`, và bản ghi chứa nước đó.
 12. **[Unit]** **GIVEN** người học cầm Đen, `gameMoves` = [e2e4, a7a6] và `a7a6` bị gọi là lỗi, **WHEN** `retry-requested`, **THEN** theo thứ tự: mục `flagged` {`ply` 1, `m` a7a6, `retried` true} được ghi; `takeBack(1)` được gọi; Luật cờ lùi nước; Bàn nhận `setGame(game, instant)`; `beginTurn` được gọi lại; trạng thái `learner-turn`. **GIVEN** người học cầm Trắng và nước đầu tiên bị gọi là lỗi, **THEN** `takeBack(0)`.
-13. **[Unit]** **GIVEN** `dismissed`, **THEN** mục `flagged` với `retried = false` được ghi, `m` vẫn nằm trong `moves`, bot được thả và `t_ref` được đặt lại.
+13. **[Unit]** **GIVEN** `dismissed`, **THEN** mục `flagged` với `retried = false` được ghi, `m` vẫn nằm trong `moves`, Bàn nhận một phiên `play` mới rồi `setGame(game, instant)` **trước** khi bot được thả, bot được thả và `t_ref` được đặt lại.
 14. **[Unit]** **GIVEN** 3 lỗi liên tiếp trong một ván, **THEN** mở đủ 3 phiên, không có giới hạn; **GIVEN** một ván coached không có lỗi nào, **THEN** Luật cờ giả nhận 0 lời gọi lùi nước.
 
 **Đấu thật (quy tắc 8)**
@@ -494,7 +496,7 @@ Nhãn: **[Unit]** dùng engine, Bàn, Luật cờ và Phát hiện lỗi giả; 
 
 28. **[Int]** **GIVEN** Stockfish 19.0.1 thật, Luật cờ thật và Phát hiện lỗi thật, **WHEN** người học (kịch bản) treo Mã ở vị trí lấy từ bộ test của Phát hiện lỗi trong ván `coached` ở `beginner-1`, **THEN** phiên `coached-move` mở với `primary = hanging-piece`, bot chưa đi cho tới khi phiên kết thúc, sau `dismissed` bot đi, và bản ghi trong `game-ended` có đúng một mục `flagged`.
 29. **[Perf]** **GIVEN** `coached`, Stockfish thật, trên PC, **WHEN** đo từ lúc người học đi đến lúc bot đi (F1), **THEN** trung vị ≤ 1000 ms và lớn nhất ≤ 4600 ms *(ước lượng, hiệu chỉnh sau khi đo; 4600 = giới hạn xấu nhất 4550 ms của F1 cộng sai số)*.
-31. **[Unit]** **GIVEN** `replaying` sắp mở và Xem hậu quả giả trả `invalid-request`, **THEN** không có phiên, log có 1 dòng, mục `flagged` {`retried` false} được ghi, `t_ref` đặt lại và một yêu cầu `play` được gửi (trạng thái `bot-thinking`).
+31. **[Unit]** **GIVEN** `replaying` sắp mở và Xem hậu quả giả trả `invalid-request`, **THEN** không có phiên, Bàn không nhận phiên `play` mới hay `setGame` (chưa có phiên `view` nào để đóng), log có 1 dòng, mục `flagged` {`retried` false} được ghi, `t_ref` đặt lại và một yêu cầu `play` được gửi (trạng thái `bot-thinking`).
 32. **[Unit]** **GIVEN** coached và nước của người học chiếu hết bot trong khi kết quả `submitMove` chưa về, **THEN** chưa có `game-ended` hay `scanGame` và `endGame` không được gọi; **WHEN** kết quả về, **THEN** `game-ended` rồi `scanGame` được gọi theo thứ tự đó.
 33. **[Unit]** **GIVEN** `scanning`, **THEN** nút Xem phân tích và Ván mới bị khóa; **WHEN** quét xong hoặc bấm Hủy quét, **THEN** cả hai mở.
 30. **[UI]** **GIVEN** mỗi trạng thái `setup`, `learner-turn` (coached), `replaying`, `bot-thinking`, `scanning`, màn kết quả ván, **THEN** có ảnh chụp màn hình giữ lại trong `production/qa/evidence/`.
