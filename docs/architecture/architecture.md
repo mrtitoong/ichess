@@ -262,18 +262,23 @@ Invariants: listeners do not throw out of the bus and do not mutate payloads.
 ### rules
 
 ```ts
+type R<T> = { ok: true; value: T } | { ok: false; error: { code: RejectCode; detail?: string } };
 interface Rules {
-  create(fen?: string, opts?: { drawMode: 'auto' | 'fide'; freeMove?: boolean }): Result<Game, RulesError>;
-  legalMovesFrom(g: Game, sq: Square): Move[];
-  apply(g: Game, uci: string): Result<AppliedMove, RulesError>;
+  create(fen?: string, opts?: { drawMode: 'auto' | 'fide'; freeMove?: boolean }): R<Game>;
+  validateFen(fen: string): R<true>;
+  legalMoves(g: Game, from?: Square): UciMove[];
+  apply(g: Game, uci: string): R<AppliedMove>;
+  undo(g: Game): R<true>;                    // repeated undo replaces takeBack(g, toPly)
   copy(g: Game): Game;
-  takeBack(g: Game, toPly: number): void;             // ai-opponent only, after "Thử lại"
-  status(g: Game): { over: boolean; kind?: EndKind; check: boolean; turn: 'w' | 'b' };
-  validateFen(fen: string): boolean;
-  toSan(g: Game, uci: string): string;  toPgn(g: Game): string;
+  status(g: Game): { state: 'playing'|'ended'|'exercise'; turn: 'w'|'b'; check: boolean; result?: GameResult; drawClaimable?: 'threefold'|'fifty-move' };
+  external(g: Game, ev: ExternalEvent): R<GameResult>;
+  pieceAt(g: Game, sq: Square): Piece | null;
+  fen(g: Game): string;  pgn(g: Game, headers: PgnHeaders): R<string>;
+  engineExport(g: Game): R<{ fen: string; moves: UciMove[] }>;
+  toSan(g: Game, uci: string): R<string>;
 }
 ```
-Invariants: no module except `rules` imports chess.js; all exchange is FEN and lowercase UCI. Detailed types (`EndKind`, `freeMove`) belong to `chess-rules.md` and the chess.js ADR.
+Invariants: no module except `rules` imports chess.js; all exchange is FEN and lowercase UCI; rejections use the `chess-rules.md` code table and never throw; draws, repetition and insufficient material are computed by the wrapper, not the library. Details: ADR-0004 (updated 2026-12-10).
 
 ### engine
 

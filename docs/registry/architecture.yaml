@@ -129,6 +129,27 @@ interfaces:
       - docs/architecture/adr-0001-layers-event-bus.md
     added: 2026-12-10
     revised: ""
+  - contract: rules_api
+    status: active
+    pattern: direct_call
+    producer: rules
+    consumers:
+      - engine
+      - board
+      - curriculum
+      - lesson-runner
+      - mistake-detection
+      - consequence-replay
+      - ai-opponent
+      - post-game
+      - mistake-log
+    adr: docs/architecture/adr-0004-chess-rules-wrapper.md
+    signal_signature: "create/validateFen/legalMoves/apply/undo/copy/status/external/pieceAt/fen/pgn/engineExport/toSan; results R<T> with chess-rules.md rejection codes, never thrown; Game is an opaque handle; FEN + lowercase UCI only"
+    referenced_by:
+      - docs/architecture/adr-0004-chess-rules-wrapper.md
+      - docs/architecture/adr-0003-stockfish-engine.md
+    added: 2026-12-10
+    revised: ""
 
 # Example:
 #
@@ -302,6 +323,12 @@ forbidden_patterns:
     description: "No emit of an event missing from shared-types EventMap; listeners never mutate payloads or read the emitter's state instead of the payload."
     why: "One typed catalogue keeps producers and consumers in step."
     adr: docs/architecture/adr-0001-layers-event-bus.md
+    added: 2026-12-10
+  - pattern: library_draw_or_legality_state
+    status: active
+    description: "Never read draw, repetition, insufficient-material or game-over state from chess.js (only isCheckmate/isStalemate), and never use the library's move() as the legality test; a move is legal only on an exact lan match from moves({verbose:true})."
+    why: "chess.js 1.4.0 lacks fivefold/75-move, its repetition and insufficient-material definitions are unverified against the GDD, and it accepts spurious promotion pieces (e2e4q)."
+    adr: docs/architecture/adr-0004-chess-rules-wrapper.md
     added: 2026-12-10
 
 # Example:
