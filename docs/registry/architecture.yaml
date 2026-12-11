@@ -74,6 +74,26 @@ state_ownership:
       - docs/architecture/adr-0001-layers-event-bus.md
     added: 2026-12-10
     revised: ""
+  - state: storage_status
+    status: active
+    owner_system: storage
+    adr: docs/architecture/adr-0005-local-storage.md
+    interface: "Storage.status(): 'opening'|'ready'|'degraded'|'unavailable'|'other-tab' (read-only); event storage-status on change; tabGuard(): 'on'|'off'"
+    write_access: storage-only
+    referenced_by:
+      - docs/architecture/adr-0005-local-storage.md
+    added: 2026-12-11
+    revised: ""
+  - state: published_ids
+    status: active
+    owner_system: curriculum
+    adr: docs/architecture/adr-0006-curriculum-data.md
+    interface: "data/curriculum/published-ids.json { lessonId: { version, hash } }; read by the content checks; written only by tools/content/publish.mjs (author-run)"
+    write_access: "tools/content/publish.mjs only; build and CI read-only"
+    referenced_by:
+      - docs/architecture/adr-0006-curriculum-data.md
+    added: 2026-12-11
+    revised: ""
 
 # Example:
 #
@@ -149,6 +169,62 @@ interfaces:
       - docs/architecture/adr-0004-chess-rules-wrapper.md
       - docs/architecture/adr-0003-stockfish-engine.md
     added: 2026-12-10
+    revised: ""
+  - contract: storage_api
+    status: active
+    pattern: direct_call
+    producer: storage
+    consumers:
+      - mastery
+      - mistake-log
+      - audio
+      - home
+    adr: docs/architecture/adr-0005-local-storage.md
+    signal_signature: "open() -> Promise<StorageStatus> (never rejects); loadAll(ns) -> {records, corruptKeys, state: 'ok'|'newer-version'}; put/remove(ns, key[, data]) -> {ok:true} | {ok:false, reason: PutFailure}; status(); registerSchema(ns, version, upgrade); tabGuard(). PutFailure = not-ready|other-tab|read-only|unknown-namespace|quota|io; expected failures are results, never throws."
+    referenced_by:
+      - docs/architecture/adr-0005-local-storage.md
+    added: 2026-12-11
+    revised: ""
+  - contract: id_source
+    status: active
+    pattern: direct_call
+    producer: app
+    consumers:
+      - ai-opponent
+      - mistake-log
+    adr: docs/architecture/adr-0005-local-storage.md
+    signal_signature: "IdSource.newId(): string — opaque id, unique across launches; injected by app; tests inject a fixed sequence"
+    referenced_by:
+      - docs/architecture/adr-0005-local-storage.md
+    added: 2026-12-11
+    revised: ""
+  - contract: curriculum_api
+    status: active
+    pattern: direct_call
+    producer: curriculum
+    consumers:
+      - lesson-runner
+      - mastery
+      - post-game
+      - mistake-log
+      - home
+    adr: docs/architecture/adr-0006-curriculum-data.md
+    signal_signature: "lessons(); lesson(id) -> Promise<Lesson | null>; lessonForTopic(topic, learnerLevelOrder) -> {lesson, aboveLevel} | null; topics(); checkExercises(id); levelOrder(levelId). Lesson.level is a level id; numeric comparisons use levelOrder()."
+    referenced_by:
+      - docs/architecture/adr-0006-curriculum-data.md
+    added: 2026-12-11
+    revised: ""
+  - contract: i18n_api
+    status: active
+    pattern: direct_call
+    producer: i18n
+    consumers:
+      - all modules with visible text
+    adr: docs/architecture/adr-0007-i18n.md
+    signal_signature: "t<K extends I18nKey>(key: K, ...params) — keys and params typed from generated keys.generated.ts, checked by tsc; tData(key: string) for keys read from validated data (no params); lang(). Never throws; missing key -> '' (or the injected dev marker) + log once per key."
+    referenced_by:
+      - docs/architecture/adr-0007-i18n.md
+    added: 2026-12-11
     revised: ""
 
 # Example:
@@ -250,6 +326,66 @@ api_decisions:
       - docs/architecture/adr-0001-layers-event-bus.md
     added: 2026-12-10
     revised: ""
+  - purpose: storage_mechanism
+    status: active
+    api: "IndexedDB database 'ichess' v1, one object store 'records' (keyPath id = ns/key, index by-ns), value {id, ns, json} with json = JSON.stringify({v, writtenAt, data}); one put/delete per readwrite transaction with durability 'strict'; QuotaExceededError read from transaction.error -> failed('quota')"
+    not: "localStorage, an IndexedDB wrapper library (idb, Dexie), structured-clone values, IndexedDB version upgrades for schema changes"
+    adr: docs/architecture/adr-0005-local-storage.md
+    reason: "Whole-record writes via transaction rollback (MDN); JSON string is the Alpha sync format (local-storage GDD rule 12); no new dependency"
+    referenced_by:
+      - docs/architecture/adr-0005-local-storage.md
+    added: 2026-12-11
+    revised: ""
+  - purpose: primary_tab_guard
+    status: active
+    api: "navigator.locks.request('ichess-primary-tab', {signal aborted after lock_wait_ms}, cb) with cb holding a never-settling promise; AbortError -> other-tab; no navigator.locks or SecurityError -> ready with tabGuard 'off'"
+    not: "ifAvailable (false other-tab on reload), heartbeat or lease in storage, BroadcastChannel election"
+    adr: docs/architecture/adr-0005-local-storage.md
+    reason: "Locks are origin-scoped and released when the callback's task ends (MDN); crash and reload release are acceptance tests, not assumptions"
+    referenced_by:
+      - docs/architecture/adr-0005-local-storage.md
+    added: 2026-12-11
+    revised: ""
+  - purpose: curriculum_data_loading
+    status: active
+    api: "one JSON file per lesson in data/curriculum/lessons/; tools/content/build-index.mjs generates src/core/curriculum/generated/lessons.generated.ts with static JSON imports of published and retired lessons (drafts only with --include-drafts in dev); every script that runs tsc, Vite or Vitest regenerates it first"
+    not: "import.meta.glob, lazy per-level dynamic import, a Vite plugin filter, one JSON file per level"
+    adr: docs/architecture/adr-0006-curriculum-data.md
+    reason: "Keeps drafts out of dist/ without depending on Vite plugin APIs; MVP content is small; lesson() stays async for later lazy loading"
+    referenced_by:
+      - docs/architecture/adr-0006-curriculum-data.md
+    added: 2026-12-11
+    revised: ""
+  - purpose: content_checks
+    status: active
+    api: "pure validateLesson() -> {errors, warnings} run by the Vitest 5 project 'content' (test.projects in vite.config.ts); report written to .vitest/content-report.json; release gate via node tools/content/check.mjs --release"
+    not: "JSON Schema / ajv, a separate vitest.config.ts, inline VAR=value env prefixes in package.json, reading warnings from console output"
+    adr: docs/architecture/adr-0006-curriculum-data.md
+    reason: "Checks need the rules module and cross-file logic; publish.mjs must read warnings without importing TypeScript on Node 22.12; npm scripts run under Windows cmd"
+    referenced_by:
+      - docs/architecture/adr-0006-curriculum-data.md
+    added: 2026-12-11
+    revised: ""
+  - purpose: i18n_key_checking
+    status: active
+    api: "tools/i18n/gen-keys.mjs generates src/foundation/i18n/generated/keys.generated.ts (I18nParams, I18nKey) from data/i18n/vi (lesson files excluded); tsc --noEmit rejects unknown keys, missing params, extra params in object literals and family members without a key; regex scan only for the unused-key warning"
+    not: "an i18n library (i18next, FormatJS), a regex scan of t() calls as the build gate"
+    adr: docs/architecture/adr-0007-i18n.md
+    reason: "TS 7 has no JS compiler API; generated types make tsc check keys, families and params exactly at the call site"
+    referenced_by:
+      - docs/architecture/adr-0007-i18n.md
+    added: 2026-12-11
+    revised: ""
+  - purpose: i18n_string_format
+    status: active
+    api: "data/i18n/<lang>/<prefix>.json (flat full keys) and data/i18n/<lang>/lesson/<lessonId>.json (bundled only with their lesson via ADR-0006 index); data/i18n/prefixes.json is an array of {prefix, owner}; escapes {{ and }} via one shared tokenizer template.js; plurals as {one?, ..., other} with param count, Intl.PluralRules then fallback to other"
+    not: "one file per language, an object-keyed prefixes.json, backslash escapes, ICU MessageFormat"
+    adr: docs/architecture/adr-0007-i18n.md
+    reason: "Per-owner files avoid clashes; JSON.parse hides duplicate object keys; {{ }} needs no JSON escaping; other fallback makes the unsourced vi plural rule irrelevant"
+    referenced_by:
+      - docs/architecture/adr-0007-i18n.md
+    added: 2026-12-11
+    revised: ""
 
 # Example:
 #
@@ -330,6 +466,42 @@ forbidden_patterns:
     why: "chess.js 1.4.0 lacks fivefold/75-move, its repetition and insufficient-material definitions are unverified against the GDD, and it accepts spurious promotion pieces (e2e4q)."
     adr: docs/architecture/adr-0004-chess-rules-wrapper.md
     added: 2026-12-10
+  - pattern: browser_storage_outside_storage
+    status: active
+    description: "No module other than storage may use indexedDB, localStorage, sessionStorage, navigator.locks or navigator.storage."
+    why: "One owner for atomic writes, the tab guard and every storage failure mode; keeps storage replaceable by a fake in tests."
+    adr: docs/architecture/adr-0005-local-storage.md
+    added: 2026-12-11
+  - pattern: multi_record_transaction
+    status: active
+    description: "storage never writes several records in one transaction, never retries a failed write and never deletes a corrupt record."
+    why: "local-storage GDD rules 3-5: whole-record writes, callers own retry by rewriting on the next change, corrupt data is kept for investigation."
+    adr: docs/architecture/adr-0005-local-storage.md
+    added: 2026-12-11
+  - pattern: runtime_import_of_lesson_files
+    status: active
+    description: "Runtime code never imports data/curriculum/lessons/ or the mistake-detection topic table directly; lessons reach the app only through the generated index."
+    why: "Keeps drafts out of the learner build (curriculum States) and keeps the curriculum/mistake-detection link build-time only (ADR-0001)."
+    adr: docs/architecture/adr-0006-curriculum-data.md
+    added: 2026-12-11
+  - pattern: second_hash_implementation
+    status: active
+    description: "No answer-hash code other than tools/content/hash.mjs; build and CI never write data/curriculum/published-ids.json."
+    why: "The check and publish must never disagree on a lesson's hash (curriculum Core Rule 11)."
+    adr: docs/architecture/adr-0006-curriculum-data.md
+    added: 2026-12-11
+  - pattern: untranslated_or_html_text
+    status: active
+    description: "No visible text that does not come from t or tData; text is set with textContent, never innerHTML; code never builds a key from an unconstrained string (only literals or template literals over a closed union)."
+    why: "i18n GDD: every visible string goes through i18n, HTML-like text is shown literally, dynamic families use closed lists."
+    adr: docs/architecture/adr-0007-i18n.md
+    added: 2026-12-11
+  - pattern: dev_marker_in_production
+    status: active
+    description: "The i18n module never reads import.meta.env (dev behaviour is injected by app); the dev marker character must never appear in dist/ or dist-single/ (checked by tools/i18n/check-dist.mjs)."
+    why: "Learners must never see a raw key (i18n GDD Core Rule 6); an injected boolean cannot be tree-shaken, only the call-site import.meta.env.DEV can."
+    adr: docs/architecture/adr-0007-i18n.md
+    added: 2026-12-11
 
 # Example:
 #

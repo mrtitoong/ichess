@@ -22,7 +22,7 @@ These are decisions of the project owner taken while writing this document. They
 | Release form | **Static `dist/`**, `base: './'`; Stockfish worker + wasm in `public/` | `build:single` (singlefile) cannot inline `public/`; it stays only as an engine-less boot smoke test. Engine tests run through `vite preview`. |
 | UI | **Plain TypeScript**, own router, typed event bus, no UI framework | More hand-written UI code; fewer unverified dependencies. |
 
-Proposed but not decided (each becomes an ADR): chess.js 1.4.0 behind a `rules` module; Stockfish 19 lite WASM, single-threaded, one Worker; curriculum as JSON per level validated by Vitest tests; small in-house i18n; IndexedDB behind a wrapper; Web Audio.
+Proposed but not decided (each becomes an ADR): chess.js 1.4.0 behind a `rules` module; Stockfish 19 lite WASM, single-threaded, one Worker; curriculum as one JSON file per lesson validated by Vitest tests (ADR-0006); small in-house i18n; IndexedDB behind a wrapper; Web Audio.
 
 ## Engine Knowledge Gap Summary
 
@@ -107,7 +107,7 @@ Engine-risk flags for Foundation and Core: engine HIGH (Vite 8 worker/wasm, NOT 
 | Module | Owns | Exposes | Consumes | Browser APIs |
 |---|---|---|---|---|
 | board (#3) | SVG/DOM tree, modes `play`/`view`/`select`, selection, annotation layer, slide animation | `open`, `setGame`, `applyExternalMove`, `showFrame`, `setSelection`; events `move-played`, `move-landed`, `square-tapped` | rules, shared-types (Foundation) | Pointer Events, `setPointerCapture`, `touch-action: none` (sourced); WAAPI/CSS, `prefers-reduced-motion` (NOT SOURCEABLE) |
-| curriculum (#4) | Level → lesson → exercise, topic catalogue, `refutations`, `habitHints`, `version/status/replacedBy` | Topic → lesson lookup, `checkExercises`, lesson order, lesson-name keys | rules (build-time), i18n (keys) | JSON import, lazy per level |
+| curriculum (#4) | Level → lesson → exercise, topic catalogue, `refutations`, `habitHints`, `version/status/replacedBy` | Topic → lesson lookup, `checkExercises`, lesson order, lesson-name keys | rules (build-time), i18n (keys) | JSON import, all published content bundled (ADR-0006) |
 
 ### Feature
 
@@ -196,14 +196,14 @@ mastery, mistake-log, audio ──put(ns, key, data)──► storage ──► 
         └────────── loadAll(ns) after open() ◄─────────┘
 ```
 
-Storage owns the envelope `{v, writtenAt, data}`, the namespaces `mastery`, `mistakelog`, `meta`, `settings`, and store status (`opening / ready / degraded / unavailable / other-tab`). Each calling module owns the shape of its `data`, its schema version and its `upgrade` steps. Each record is written whole or not at all; no multi-record transactions; storage never retries (the caller keeps data in memory and writes again on the next change). Only the primary tab writes. An in-progress game is not saved in the MVP. `gameId` is proposed as `crypto.randomUUID()` at game creation — NEEDS VERIFICATION.
+Storage owns the envelope `{v, writtenAt, data}`, the namespaces `mastery`, `mistakelog`, `meta`, `settings`, and store status (`opening / ready / degraded / unavailable / other-tab`). Each calling module owns the shape of its `data`, its schema version and its `upgrade` steps. Each record is written whole or not at all; no multi-record transactions; storage never retries (the caller keeps data in memory and writes again on the next change). Only the primary tab writes. An in-progress game is not saved in the MVP. `gameId` comes from the injected `IdSource` at game creation (ADR-0005, Proposed).
 
 ### 5. Initialisation order
 
 ```
 1  events
 2  i18n                 string table loaded synchronously before any UI
-3  rules, curriculum    (level index at once; level content lazily)
+3  rules, curriculum    (all published content bundled; indexes built once, ADR-0006)
 4a storage.open()   ──► async, up to open_timeout_ms (provisional 5000 ms, NOT SOURCEABLE)
 4b engine.load()    ──► async, never blocks the UI
 5  once storage is ready/degraded/unavailable:
@@ -305,15 +305,20 @@ Invariants: FEN passes `rules.validateFen` first; `free-move` positions are neve
 ```ts
 type Namespace = 'mastery' | 'mistakelog' | 'meta' | 'settings';
 type StorageStatus = 'opening' | 'ready' | 'degraded' | 'unavailable' | 'other-tab';
+type PutFailure = 'not-ready' | 'other-tab' | 'read-only' | 'unknown-namespace' | 'quota' | 'io';
 interface Storage {
   open(): Promise<StorageStatus>;
   loadAll(ns: Namespace): Promise<{ records: Map<string, unknown>; corruptKeys: string[]; state: 'ok' | 'newer-version' }>;
-  put(ns: Namespace, key: string, data: unknown): Promise<{ ok: true } | { ok: false; reason: string }>;
-  remove(ns: Namespace, key: string): Promise<{ ok: true } | { ok: false; reason: string }>;
+  put(ns: Namespace, key: string, data: unknown): Promise<{ ok: true } | { ok: false; reason: PutFailure }>;
+  remove(ns: Namespace, key: string): Promise<{ ok: true } | { ok: false; reason: PutFailure }>;
   status(): StorageStatus;
   registerSchema(ns: Namespace, version: number, upgrade: (from: number, data: unknown) => unknown): void;
+  tabGuard(): 'on' | 'off';
 }
+// built by `app`, injected into ai-opponent (gameId) and mistake-log (deviceId)
+interface IdSource { newId(): string; }
 ```
+Updated 2026-12-11 per ADR-0005 (Proposed): IndexedDB + Web Locks; `PutFailure`, `tabGuard`, `IdSource` added.
 Invariants: `loadAll` only after `open()`; unknown namespace is rejected; storage never inspects `data`. Guarantees: each record is written whole or not at all; corrupt data is never deleted; a namespace with a newer schema version becomes `read-only`.
 
 ### board
@@ -355,7 +360,8 @@ interface Mastery {
   learnedTimestamps(id: string): { firstPracticedAt?: number; passedAt?: number };
 }
 interface Curriculum {
-  lessons(): LessonSummary[];  lesson(id: string): Promise<Lesson>;
+  lessons(): LessonSummary[];  lesson(id: string): Promise<Lesson | null>;
+  levelOrder(levelId: string): number;   // ADR-0006: lesson `level` is a level id; compare by order
   lessonForTopic(topic: string, learnerLevel: number): LessonRef | null;   // name provisional
   topics(): TopicCode[];  checkExercises(id: string): Exercise[];
 }
@@ -420,8 +426,8 @@ At `standard` only the critical ADRs are listed. Numbers are a proposed order, n
 | 3 | Stockfish: packaging, worker protocol, GPL-3.0 | TR-stockfish-001/002/003 | ⚠️ Worker/wasm NOT SOURCEABLE; GPL needs legal advice (stockfish GDD Open Question 7) |
 | 4 | chess.js 1.4.0 wrapper (checks †, 5-fold and 75-move counting, `free-move`, result in PGN) | TR-chess-rules-001/002 | Checks listed in `chess-rules.md` Open Question 1 |
 | 5 | Local storage (IndexedDB, whole-record writes, tab detection, persistent storage, quota, re-fix `max_games`) | TR-local-storage-001 | ⚠️ All NOT SOURCEABLE |
-| 6 | Curriculum data format and loading (JSON per level, build checks as Vitest tests; `level` = `id` or `order`; `find-move` check) | TR-curriculum-001/002 | Vitest 5 sourced; closes curriculum Open Questions 5, 11, 13 |
-| 7 | i18n (small in-house, file format, build-time key scan, `{` escape syntax) | TR-i18n-001 | ⚠️ NOT SOURCEABLE |
+| 6 | Curriculum data format and loading — **written as ADR-0006 (Proposed)**: one JSON per lesson, bundled via generated index, Vitest `content` project; also amends ADR-0002's npm script list | TR-curriculum-001/002 | Vitest 5 sourced; Vite JSON and Node docs read 2026-12-11; closes curriculum Open Questions 5, 11, 13 once Accepted |
+| 7 | i18n — **written as ADR-0007 (Proposed)**: in-house `t()`, per-prefix and per-lesson string files, generated key types checked by `tsc`, `Intl.PluralRules` with `other` fallback, `{{`/`}}` escape; amends ADR-0006 scripts (`gen`, `check-dist`) | TR-i18n-001 | MDN and Vite docs read 2026-12-11; Vietnamese plural categories NOT SOURCEABLE (design does not depend on them) |
 
 ### Should have before the relevant system is built
 
@@ -429,7 +435,7 @@ At `standard` only the critical ADRs are listed. Numbers are a proposed order, n
 |---|---|---|---|
 | 8 | Board: pointer/touch handling and animation (Pointer Events, `setPointerCapture`, CSS/WAAPI, `prefers-reduced-motion`) | TR-board-002/003 | Pointer Events sourced; animation and reduced motion NOT SOURCEABLE |
 | 9 | Audio (Web Audio, file format, licensed sources) | TR-audio-001 | Unlock rules sourced; sound sources NOT SOURCEABLE |
-| 10 | Identifiers (`gameId`, `deviceId`; may merge into ADR 5) | ai-opponent, mistake-log | ⚠️ NEEDS VERIFICATION |
+| 10 | Identifiers (`gameId`, `deviceId`) — **merged into ADR-0005** (2026-12-11) | ai-opponent, mistake-log | See ADR-0005 |
 
 ### Can defer
 
@@ -456,10 +462,10 @@ ADRs 2 and 3 first, because they carry the highest risk and depend on whether wo
 | 1 | How does Stockfish lite load in a Worker under Vite 8 (worker/wasm import syntax, `build:single` conflict)? | ADR 2, 3 + spike | Any engine code |
 | 2 | GPL-3.0 licence and release direction (publish source, own engine, other). Needs legal advice | ADR 3 (project owner) | Other systems depend further on a bundled Stockfish |
 | 3 | Stockfish lite performance on the club tablets: not measured | Device measurement, ADR 3 | Pre-Production gate |
-| 4 | Storage mechanism, quota, other-tab detection, persistent-storage request | ADR 5 | `storage` code |
+| 4 | Storage mechanism, quota, other-tab detection, persistent-storage request — proposed in ADR-0005 (Proposed); quota and `max_games` still unmeasured | ADR 5 | `storage` code |
 | 5 | Payloads of `exercise-result` and `check-graded`; final signatures of the four `mistake-detection` calls (pending ai-opponent Open Question 10) | First runner / ai-opponent story | Runner and ai-opponent code |
 | 6 | ~~setGame second parameter~~ — resolved 2026-12-10: `instant` in the GDDs is the value of `motion`, not a different signature. No GDD change | — | — |
-| 7 | How `gameId` and `deviceId` are generated (`crypto.randomUUID()` unverified) | ADR 5 or 10 | ai-opponent code |
+| 7 | How `gameId` and `deviceId` are generated — proposed in ADR-0005 (Proposed): injected `IdSource`, `crypto.randomUUID()` (secure context only, MDN) with a `getRandomValues` fallback | ADR 5 | ai-opponent code |
 | 8 | TS 7 configuration for the worker file (`lib` `WebWorker` vs `DOM`, `types: []`) | ADR 2 | `engine` code |
 | 9 | Slide animation (CSS/WAAPI) and `prefers-reduced-motion` | ADR 8 + accessibility requirements | Board code |
 | 10 | `src/` holds pixel-art template sample code; `technical-preferences.md` still says Canvas 2D and lists no allowed libraries. These must match the SVG + DOM decision (`project.yaml` fixed 2026-12-10) | Owner approval, then a separate edit | First story |

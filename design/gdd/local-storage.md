@@ -87,7 +87,10 @@ SOURCEABLE** trong `docs/engine-reference/web/`).*
    chạy thì vào `other-tab`: không ghi gì và hiện màn chặn "Ứng dụng đang mở ở một tab khác.
    Hãy dùng tab đó, hoặc đóng nó rồi tải lại trang này." Khi tab chính đóng, tab `other-tab`
    **không** tự giành quyền; người dùng tải lại trang. Nút "Dùng ở tab này" (giành quyền ghi)
-   là Open Question. Cơ chế phát hiện tab thuộc ADR (**NOT SOURCEABLE**).
+   là Open Question. Cơ chế phát hiện tab thuộc ADR (đề xuất: ADR-0005, Proposed).
+   **Ngoại lệ** (ADR-0005, 2026-12-11): khi trình duyệt không có cơ chế khoá tab (ví dụ chạy
+   qua http không an toàn), kho vẫn mở `ready` nhưng không bảo vệ tab; `meta` ghi
+   `tabGuard: 'off'` và xuất kèm. Khi đó hai tab có thể ghi đè nhau.
 9. **Xin lưu lâu dài.** Ở lần mở đầu tiên, hệ xin trình duyệt giữ dữ liệu lâu dài (không tự
    xóa khi máy thiếu chỗ), để đợt đo 4 tuần không mất dữ liệu giữa chừng; kết quả ghi vào
    `meta` và xuất kèm. Bị từ chối thì hệ vẫn chạy bình thường. Khả năng hỗ trợ của từng trình
@@ -177,7 +180,7 @@ mức). `max_games` thuộc Nhật ký lỗi; hạn mức dung lượng thật *
   `other-tab`; tab chính đã chết không còn tính là đang chạy. Cơ chế thuộc ADR; đây là yêu cầu
   cứng.
 - **If hai tab mở gần như cùng lúc**: đúng một tab thành tab chính, không bao giờ hai; tab kia
-  vào `other-tab`.
+  vào `other-tab` (trừ khi `tabGuard: 'off'`, quy tắc 8).
 - **If tab chính bị ẩn hoặc chạy nền lâu**: vẫn là tab chính.
 
 **Dữ liệu biến mất ngoài ý muốn**
@@ -329,8 +332,8 @@ trình duyệt, **NOT SOURCEABLE**; AC 19 chỉ kiểm tra việc xin và ghi k�
 | 1 | Máy dùng chung ở CLB: có cần nhiều hồ sơ học viên trên một trình duyệt? (thay Kiểm tra thành thạo OQ 3, Nhật ký lỗi OQ 3) | Người dùng / Tài khoản & đồng bộ | Trước đợt đo ở CLB |
 | 2 | Nút "Dùng ở tab này" để giành quyền ghi | Hệ này | Vertical Slice |
 | 3 | Nhắc người phụ trách xuất dữ liệu định kỳ trong đợt đo 4 tuần (chống mất khi trình duyệt xóa) | Người dùng / Nhật ký lỗi | Trước đợt đo |
-| 4 | ADR: cơ chế lưu, ghi trọn vẹn từng bản ghi, phát hiện tab (kể cả tab chết), xin lưu lâu dài, hạn mức dung lượng; chốt lại `max_games` của Nhật ký lỗi | ADR Lưu trên máy | Trước khi code |
+| 4 | ADR: cơ chế lưu, ghi trọn vẹn từng bản ghi, phát hiện tab (kể cả tab chết), xin lưu lâu dài, hạn mức dung lượng; chốt lại `max_games` của Nhật ký lỗi | ADR Lưu trên máy (đề xuất: ADR-0005, Proposed; `max_games` giữ 200 đến khi đo trên máy CLB) | Trước khi code |
 | 5 | Nút xóa/đặt lại dữ liệu cho người dùng (CLB đổi máy cho học viên khác) | Hệ này / Màn hình chính | Vertical Slice |
-| 6 | Có phát hiện được chế độ ẩn danh để cảnh báo không (**NOT SOURCEABLE**) | ADR | Trước khi code |
+| 6 | Có phát hiện được chế độ ẩn danh để cảnh báo không (**NOT SOURCEABLE**) | ADR (đề xuất ở ADR-0005, Proposed: không phát hiện được một cách tin cậy; chấp nhận ở MVP) | Trước khi code |
 | 7 | Chuyển lên tài khoản khi cả máy và tài khoản đều có dữ liệu: gộp hay chọn một | Tài khoản & đồng bộ | Alpha |
 | 8 | Xem lại ván cũ cần lưu bản ghi đầy đủ kèm PV (Phân tích sau ván OQ 1): không gian tên mới, dung lượng | Phân tích sau ván / hệ này | Vertical Slice |

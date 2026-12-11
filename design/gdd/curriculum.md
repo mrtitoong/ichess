@@ -61,7 +61,7 @@ bậc 1, khoảng 6–8 bài. Cấu trúc dữ liệu phải đủ để mở r�
      yếu tố ngẫu nhiên và cần engine, nên bài kiểm tra phải tất định và chấm được khi
      không có engine (cross-review 2026-12-10, P3-02).
 3. **Danh mục chủ đề** là danh sách mã chủ đề cố định. Mỗi mã có khóa tên và khóa
-   mô tả. Chủ đề **cắt ngang các bậc**: cùng một chủ đề có thể là `primaryTheme`
+   mô tả (`topic.<mã>`, `topic.<mã>.desc`; tiền tố `topic.` thêm 2026-12-11 theo ADR-0007). Chủ đề **cắt ngang các bậc**: cùng một chủ đề có thể là `primaryTheme`
    của nhiều bài ở nhiều bậc khác nhau.
 4. Danh mục chủ đề tối thiểu cho MVP, gồm mã chủ đề và bài chính dùng mã đó:
 
@@ -257,6 +257,8 @@ bậc 1, khoảng 6–8 bài. Cấu trúc dữ liệu phải đủ để mở r�
     - Bài `find-move` có mục tiêu `material-gain` mà một nước chấp nhận ở bất kỳ lượt
       nào (kể cả lượt cuối) thiếu nước đáp trong `line`.
     - Số bài tập nằm ngoài khoảng cho phép.
+    - Bài `find-move` có hai đường đi được chấp nhận với số lượt của người học khác nhau
+      (quy tắc 7; ADR-0006, 2026-12-11, đóng Open Questions 11 khi ADR được Accepted).
     - Một id có trong danh sách `published-ids` (lưu trong repo) biến mất; hoặc
       bài `retired` không có `replacedBy` trỏ tới một bài `published`.
     - Hash đáp án của một bài khác hash ghi trong `published-ids` mà `version`
@@ -705,6 +707,7 @@ Loại: **[Unit]** Vitest tự động (Stockfish giả qua dependency injection
 53. **[Unit]** **GIVEN** chủ đề `T` không có bài `published` ở bậc ≤ `L`, và có hai bài `published` cùng bậc nhỏ nhất trên `L` với `order` 3 và 1, **WHEN** tra cứu `T`, **THEN** trả về bài `order` 1 với `aboveLevel = true`.
 54. **[Build]** **GIVEN** `published-ids` ghi bài `version` 2, **WHEN** dữ liệu có `version` 1 (hash giống hoặc khác), **THEN** cả build thường lẫn bản build phát hành thất bại và báo `id` đó.
 55. **[Build]** (cross-review 2026-12-10, P3-02) **GIVEN** bài `published` có một bài `play-to-goal` trong `checkExercises`, **WHEN** chạy build, **THEN** build thất bại và báo `id` bài; **GIVEN** cùng bài đó ở `draft`, **THEN** chỉ cảnh báo.
+56. **[Build]** (ADR-0006, 2026-12-11; Open Questions 11) **GIVEN** bài `published` có một bài tập `find-move` mà hai đường đi được chấp nhận dài 2 và 3 lượt của người học, **WHEN** chạy build, **THEN** build thất bại và báo `id` bài; **GIVEN** cùng bài đó ở `draft`, **THEN** chỉ cảnh báo.
 
 **Không tự động hóa được:** gợi ý thói quen không lộ đáp án (quy tắc 6) — mục trong
 checklist duyệt bài.
@@ -721,13 +724,13 @@ Concept chưa có lịch cụ thể, nên mốc giải quyết ghi theo sự ki�
 | 2 | ~~Thư viện luật cờ có hỗ trợ vị trí không có Vua đối thủ và người học đi liên tiếp không?~~ **Đã giải quyết 2026-12-02:** có, xem `chess-rules.md` Core Rules 10–12 | GDD Luật cờ | Xong |
 | 3 | Danh sách chính xác 6–8 bài của bậc 1 (danh mục mới có 6 chủ đề) | Tác giả giáo trình | Trước khi soạn nội dung MVP |
 | 4 | Mỗi bậc ứng với mốc Elo nào (từ concept); có cần trường cho bậc không | Giáo trình | Vertical Slice |
-| 5 | Định dạng file và cách tải dữ liệu (bundle hay theo bậc) | ADR (`/architecture-decision`) | Trước khi code hệ này |
+| 5 | Định dạng file và cách tải dữ liệu (bundle hay theo bậc) — đề xuất ở ADR-0006 (Proposed): mỗi bài một file JSON, gói hết bài `published`/`retired` vào bundle | ADR (`/architecture-decision`) | Trước khi code hệ này |
 | 6 | Kho puzzle Lichess có thật là CC0 không | GDD Kho bài tập | Trước Alpha |
 | 7 | Có cần người thứ hai duyệt nội dung các bậc cao không | Chủ dự án | Trước khi soạn bậc 3 |
 | 8 | ~~Ai sở hữu bảng ánh xạ loại lỗi → chủ đề: Giáo trình hay Phát hiện lỗi~~ **Đã giải quyết 2026-12-03:** Phát hiện lỗi sở hữu bảng (`mistake-detection.md` Core Rule 7); Giáo trình đọc lúc build (quy tắc 10) | GDD Phát hiện lỗi | Xong |
 | 9 | Bài tập nhập từ Kho bài tập có tính vào trần 8 bài luyện tập mỗi bài không | GDD Kho bài tập | Trước Alpha |
 | 10 | Bài còn khóa ở màn phân tích: có cần cách xem trước (preview) không | GDD Phân tích sau ván / Kiểm tra thành thạo | Khi viết các GDD đó |
-| 11 | Build có từ chối `find-move` mà các đường đi chấp nhận có số lượt khác nhau không (Core Rule 7 nói mọi đường đi cùng số lượt, nhưng Core Rule 10 chưa có kiểm tra)? Đề xuất: thêm vào Core Rule 10 kèm một AC | Giáo trình | Trước khi viết ADR định dạng file / code bước build |
+| 11 | Build có từ chối `find-move` mà các đường đi chấp nhận có số lượt khác nhau không (Core Rule 7 nói mọi đường đi cùng số lượt, nhưng Core Rule 10 chưa có kiểm tra)? Đề xuất: thêm vào Core Rule 10 kèm một AC. *Đã thêm 2026-12-11 (quy tắc 10, AC 56) theo ADR-0006 (Proposed)* | Giáo trình | Trước khi viết ADR định dạng file / code bước build |
 | 12 | Bài `retired` bị thay tiếp (A → B, rồi B → C): `replacedBy` của A trỏ tới bài `retired` thì build thất bại, mà bài `retired` không chuyển tiếp. Cho phép sửa `replacedBy` của bài `retired`, hay lần theo chuỗi tới bài `published`? Cần chặn vòng. *Ghi chú 2026-12-07:* Kiểm tra thành thạo lần theo chuỗi tới bài `published` và chặn vòng (`mastery-check.md` Core Rule 3, Edge Cases); nếu Giáo trình cấm chuỗi thì quy tắc đó vẫn đúng | Giáo trình | Trước khi retire bài đầu tiên |
-| 13 | Trường `level` của bài là `id` hay `order` của bậc? Tra cứu (Core Rule 5) so sánh bậc dưới dạng số nên phải chọn một | Giáo trình | Trước khi viết ADR định dạng file |
+| 13 | Trường `level` của bài là `id` hay `order` của bậc? Tra cứu (Core Rule 5) so sánh bậc dưới dạng số nên phải chọn một. *Đề xuất ở ADR-0006 (Proposed): `level` là `id` của bậc; so sánh qua `order` của bậc đó* | Giáo trình | Trước khi viết ADR định dạng file |
 | 14 | Core Rule 7 nói mỗi nước chấp nhận có đúng một nước đáp, còn Edge Cases chỉ bắt lượt cuối có nước đáp khi mục tiêu là `material-gain`. Ghi ngoại lệ vào Core Rule 7 và ghi "kết thúc sớm bằng lối tắt" vào cột "Kết thúc khi" của bảng | Giáo trình | Lần sửa GDD kế tiếp |
