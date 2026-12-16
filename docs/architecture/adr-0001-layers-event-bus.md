@@ -94,7 +94,8 @@ Everything else between Feature modules (and anything upward) goes through the b
 ### 3. Enforcement
 `tests/unit/architecture/layers.test.ts` (Vitest) reads `src/**/*.{ts,js}` from the project root found via `import.meta.dirname` (not the cwd), strips comments, and extracts specifiers from static `import`/`import type`/`export … from`/`export * from`, dynamic `import('…')` (a non-literal specifier fails the test), `import.meta.glob(…)` patterns and `new URL('…', import.meta.url)`; query suffixes (`?raw`, `?worker`) are removed and directory imports resolve to `index.ts`. It resolves relative paths to `<layer>/<module>`, and fails on any import that breaks §2 (wrong direction, unlisted edge, deep import, forbidden package). The allowed-edge table is a constant in that test and must match §2. `import type` counts as an edge.
 - **Why a regex scan, not an AST:** TypeScript 7 ships no JavaScript compiler API (`breaking-changes.md`), so `typescript` cannot parse files from a test; the 5.9.3 fallback would be a second compiler only for this.
-- **Typing tests:** a `tsconfig.test.json` (extends the root, `include: ["tests", "src"]`, `types: ["vite/client", "node"]`) is checked by `tsc --noEmit -p tsconfig.test.json` in `npm run build`'s type step or a separate script. This needs **`@types/node` 24.19.4** (exact pin, matching the Node 24 line; owner decision 2026-12-10) as a devDependency (also needed by ADR-0003's `NodeTransport`); it is not installed today.
+- **Typing tests and tools:** one `tsconfig.node.json` (extends the root, `include: ["tests", "tools", "src"]`, `types: ["vite/client", "node"]`) is checked by `tsc --noEmit -p tsconfig.node.json`, right after `tsc --noEmit`, in both `build` and `build:single`. It is the only config for `tests/` and `tools/`; ADR-0003 and ADR-0006 refer to it. This needs **`@types/node` 24.19.4** (exact pin, matching the Node 24 line; owner decision 2026-12-10) as a devDependency (also needed by ADR-0003's `NodeTransport`); it is not installed today.
+- **Amended 2026-12-16** (architecture review 2026-12-11, Conflict 2): `tsconfig.test.json` became the single `tsconfig.node.json` above, which also covers `tools/`, and the check runs in both builds.
 
 ### 4. Event bus
 ```ts
@@ -206,11 +207,11 @@ FOUNDATION rules ◄── engine    storage ──► i18n    events    shared-
 
 ## Migration Plan
 1. architecture.md: move `shared-types` to Foundation and `app` out of Foundation (to `src/app/`, outside the layers) in the Layer Map and Module Ownership; reword the Consumes entries "mistake-detection" (post-game) and "mistake-detection results" (consequence-replay) to "payload only"; write `EventMap` with flat keys; reword principle 3 and the "Features talk through the bus" rule to the §2 edge list; fix the dependency diagram (remove `lesson-runner → mistake-detection`, add `post-game → consequence-replay`); fix "per-owner queue" in the engine row (ADR-0003 sync).
-2. First code story: install `@types/node` (exact pin), add `tsconfig.test.json`, create the folder skeleton, `events`, `shared-types`, `app/main.ts`, and `layers.test.ts`; remove or move the template sample code in `src/`.
+2. First code story: install `@types/node` (exact pin), add `tsconfig.node.json`, create the folder skeleton, `events`, `shared-types`, `app/main.ts`, and `layers.test.ts`; remove or move the template sample code in `src/`.
 
 ## Validation Criteria
 - `layers.test.ts` passes on the skeleton and fails on a planted upward import, an unlisted same-layer import, a deep import, an `import type` upward, and a non-literal dynamic import; it ignores an import written inside a comment.
-- `tsc --noEmit -p tsconfig.test.json` passes.
+- `tsc --noEmit -p tsconfig.node.json` passes.
 - Bus unit tests: registration order; listener added during emit not called; listener removed during emit skipped; duplicate registration counted once; rejected async listener logged; nested emit delivered before the outer emit continues; depth above the limit logged and dropped; a throwing listener logged while others still run.
 - ai-opponent AC 12 passes as an integration test.
 

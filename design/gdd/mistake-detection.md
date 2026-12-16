@@ -109,10 +109,11 @@ làm đúng, người học có cảm giác có một người thầy nhìn th�
    - Chiếu hết đứng đầu vì được mất lớn nhất và chắc chắn.
    - Quân bị treo đứng thứ hai vì hậu quả hiện ngay trên bàn (Pillar 1).
    - `unclassified` chỉ có mặt khi không có loại nào khác.
-7. **Bảng loại lỗi → chủ đề** do hệ này sở hữu, lưu trong **một file dữ liệu của hệ**
-   cùng bốn hằng số (`mistake_loss_min_cp`, `hang_material_min`, `capture_gain_min`,
-   `verdict_min_depth`); đường dẫn và định dạng file do kiến trúc chốt (Open Questions
-   9). Câu hỏi mở số 8 của Giáo trình được chốt ở đây.
+7. **Bảng loại lỗi → chủ đề** do hệ này sở hữu, lưu trong file dữ liệu riêng
+   `data/mistake-detection/topics.json`; bốn hằng số (`mistake_loss_min_cp`,
+   `hang_material_min`, `capture_gain_min`, `verdict_min_depth`) nằm ở phần
+   `mistakeDetection` của `data/tuning/tuning.json` (ADR-0008, Open Questions 9). Câu hỏi
+   mở số 8 của Giáo trình được chốt ở đây.
 
    | Loại lỗi | Chủ đề |
    |---|---|
@@ -643,5 +644,5 @@ vị trí cụ thể nằm trong bộ test vị trí (AC 28), do tác giả so�
 | 6 | ~~Đấu với AI có cho lùi nước ở chế độ có thầy kèm không; bot có chờ kết quả kiểm tra rồi mới đi không~~ **Đã trả lời 2026-12-08:** chỉ lùi nước qua "Thử lại"; bot chờ kết quả kiểm tra rồi mới đi (`ai-opponent.md` Core Rules 5, 7) | GDD Đấu với AI | Xong |
 | 7 | Kết quả phân tích chỉ giữ trong bộ nhớ hay lưu qua phiên | GDD Nhật ký lỗi, Lưu trên máy | **Đã trả lời:** không lưu kết quả đầy đủ; Nhật ký lỗi lưu bản tối giản (`mistake-log.md` quy tắc 8, `local-storage.md` quy tắc 13) |
 | 8 | Cửa sổ 2 nửa nước của F5 (`gain_b`) có thể ước lượng cao khi đối thủ đáp bằng chiếu rồi lấy lại quân; có cần đo hết chuỗi bắt quân trong PV (đến nước yên đầu tiên) không | Kết quả bộ test (vị trí mồi, AC 28) | Sau khi có bộ test |
-| 9 | Đường dẫn và định dạng file dữ liệu (bảng loại lỗi → chủ đề và bốn hằng số) | Kiến trúc (ADR hoặc `/create-architecture`) | Trước khi code hệ này |
+| 9 | Đường dẫn và định dạng file dữ liệu (bảng loại lỗi → chủ đề và bốn hằng số) | **Đã trả lời (ADR-0008, Proposed):** bảng ở `data/mistake-detection/topics.json`, bốn hằng số ở `data/tuning/tuning.json` phần `mistakeDetection`; ràng buộc chặn lúc build do ADR-0008 kiểm | Trước khi code hệ này |
 | 10 | Chữ ký cuối cùng của `beginTurn`, `submitMove`, `endGame`, `takeBack`, `scanGame` và `cancelScan` (Core Rules 10, 12). Ngữ nghĩa và các lý do `endGame` đã khớp ai-opponent.md (OQ 5, 13); còn lại là kiểu dữ liệu cụ thể | Kiến trúc, cùng GDD Đấu với AI | Trước khi code hệ này |

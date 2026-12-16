@@ -38,9 +38,240 @@
 #   line in any other shape is reported as unsupported layout, with its number.
 
 version: 1
-last_updated: ""
+last_updated: "2026-12-11"
 
-requirements: []
+requirements:
+- id: TR-chess-rules-001
+  system: chess-rules
+  gdd: design/gdd/chess-rules.md
+  requirement: "Wrap chess.js 1.4.0; systems exchange FEN and UCI only"
+  created: 2026-12-11
+  revised: ""
+  status: active
+
+- id: TR-chess-rules-002
+  system: chess-rules
+  gdd: design/gdd/chess-rules.md
+  requirement: "free-move exercise mode"
+  created: 2026-12-11
+  revised: ""
+  status: active
+
+- id: TR-stockfish-001
+  system: stockfish-integration
+  gdd: design/gdd/stockfish-integration.md
+  requirement: "Stockfish 19 lite WASM, single-thread, one Web Worker"
+  created: 2026-12-11
+  revised: ""
+  status: active
+
+- id: TR-stockfish-002
+  system: stockfish-integration
+  gdd: design/gdd/stockfish-integration.md
+  requirement: "Worker + wasm packaging under Vite 8; GPL-3.0 licence decision"
+  created: 2026-12-11
+  revised: ""
+  status: active
+
+- id: TR-stockfish-003
+  system: stockfish-integration
+  gdd: design/gdd/stockfish-integration.md
+  requirement: "Strength-reduction layer, levels beginner-1..4; one shared FIFO queue with owner supersede"
+  created: 2026-12-11
+  revised: ""
+  status: active
+
+- id: TR-board-001
+  system: interactive-board
+  gdd: design/gdd/interactive-board.md
+  requirement: "Board and pieces rendered in SVG + DOM"
+  created: 2026-12-11
+  revised: ""
+  status: active
+
+- id: TR-board-002
+  system: interactive-board
+  gdd: design/gdd/interactive-board.md
+  requirement: "Pointer, touch and keyboard input; modes play/view/select; move-played and move-landed events"
+  created: 2026-12-11
+  revised: ""
+  status: active
+
+- id: TR-board-003
+  system: interactive-board
+  gdd: design/gdd/interactive-board.md
+  requirement: "Colour-blind-safe annotation layer; slide animation; reduced motion"
+  created: 2026-12-11
+  revised: ""
+  status: active
+
+- id: TR-curriculum-001
+  system: curriculum
+  gdd: design/gdd/curriculum.md
+  requirement: "Lesson data in files, validated at build"
+  created: 2026-12-11
+  revised: ""
+  status: active
+
+- id: TR-curriculum-002
+  system: curriculum
+  gdd: design/gdd/curriculum.md
+  requirement: "Lesson file format and loading strategy"
+  created: 2026-12-11
+  revised: ""
+  status: active
+
+- id: TR-mistake-detection-001
+  system: mistake-detection
+  gdd: design/gdd/mistake-detection.md
+  requirement: "Detect 3 mistake types; test-position suite; scanGame contract"
+  created: 2026-12-11
+  revised: ""
+  status: active
+
+- id: TR-consequence-replay-001
+  system: consequence-replay
+  gdd: design/gdd/consequence-replay.md
+  requirement: "Replay on a game copy via board showFrame"
+  created: 2026-12-11
+  revised: ""
+  status: active
+
+- id: TR-lesson-runner-001
+  system: lesson-runner
+  gdd: design/gdd/lesson-runner.md
+  requirement: "Exercise state machine; events exercise-result, practice-complete, check-graded"
+  created: 2026-12-11
+  revised: ""
+  status: active
+
+- id: TR-mastery-001
+  system: mastery-check
+  gdd: design/gdd/mastery-check.md
+  requirement: "Unlock and pass state per lesson, persisted"
+  created: 2026-12-11
+  revised: ""
+  status: active
+
+- id: TR-ai-opponent-001
+  system: ai-opponent
+  gdd: design/gdd/ai-opponent.md
+  requirement: "Game-session controller; emits game-ended and scan-finished; strict ordering of AC 12"
+  created: 2026-12-11
+  revised: ""
+  status: active
+
+- id: TR-post-game-001
+  system: post-game-analysis
+  gdd: design/gdd/post-game-analysis.md
+  requirement: "Mistake list by topic linking to lessons"
+  created: 2026-12-11
+  revised: ""
+  status: active
+
+- id: TR-local-storage-001
+  system: local-storage
+  gdd: design/gdd/local-storage.md
+  requirement: "Browser storage, whole-record writes, other-tab detection, quota handling"
+  created: 2026-12-11
+  revised: ""
+  status: active
+
+- id: TR-mistake-log-001
+  system: mistake-log
+  gdd: design/gdd/mistake-log.md
+  requirement: "Per-game mistake records, before/after metric, JSON export file per device"
+  created: 2026-12-11
+  revised: ""
+  status: active
+
+- id: TR-i18n-001
+  system: i18n
+  gdd: design/gdd/i18n.md
+  requirement: "String keys, file format, plural rules, build-time key checks"
+  created: 2026-12-11
+  revised: ""
+  status: active
+
+- id: TR-home-001
+  system: home-navigation
+  gdd: design/gdd/home-navigation.md
+  requirement: "Single screen router for the 7 screens"
+  created: 2026-12-11
+  revised: ""
+  status: active
+
+- id: TR-audio-001
+  system: feedback-audio
+  gdd: design/gdd/feedback-audio.md
+  requirement: "Web Audio; unlock on pointerup/click/keydown; persisted mute"
+  created: 2026-12-11
+  revised: ""
+  status: active
+
+- id: TR-build-001
+  system: build
+  gdd: CLAUDE.md
+  requirement: "build:single (single-file) conflicts with Stockfish worker/wasm in public/"
+  created: 2026-12-11
+  revised: ""
+  status: active
+
+- id: TR-board-004
+  system: interactive-board
+  gdd: design/gdd/interactive-board.md
+  requirement: "F2 animation constants from data; build fails if anim_max_ms or view_anim_ms exceed ply_delay_ms or return_anim_ms exceeds anim_max_ms; input feedback within 100 ms"
+  created: 2026-12-11
+  revised: ""
+  status: active
+
+- id: TR-mistake-detection-002
+  system: mistake-detection
+  gdd: design/gdd/mistake-detection.md
+  requirement: "Tuning constants read from data; data file rejected at build on constraint violation (AC 15)"
+  created: 2026-12-11
+  revised: ""
+  status: active
+
+- id: TR-mistake-detection-003
+  system: mistake-detection
+  gdd: design/gdd/mistake-detection.md
+  requirement: "Rules part of per-move detection within 50 ms on PC (AC 31)"
+  created: 2026-12-11
+  revised: ""
+  status: active
+
+- id: TR-consequence-replay-002
+  system: consequence-replay
+  gdd: design/gdd/consequence-replay.md
+  requirement: "Tuning constants read from data; build rejects replay_max_plies below 3 and auto-play longer than auto_play_max_ms (AC 38)"
+  created: 2026-12-11
+  revised: ""
+  status: active
+
+- id: TR-mastery-002
+  system: mastery-check
+  gdd: design/gdd/mastery-check.md
+  requirement: "pass_pct read from data; build fails outside 51-100 (AC 17)"
+  created: 2026-12-11
+  revised: ""
+  status: active
+
+- id: TR-ai-opponent-002
+  system: ai-opponent
+  gdd: design/gdd/ai-opponent.md
+  requirement: "Coached mode: learner move to bot move median within 1000 ms, max within 4600 ms on PC (AC 29)"
+  created: 2026-12-11
+  revised: ""
+  status: active
+
+- id: TR-home-002
+  system: home-navigation
+  gdd: design/gdd/home-navigation.md
+  requirement: "Screen routing decision: URL or not, and browser Back button behaviour"
+  created: 2026-12-11
+  revised: ""
+  status: active
 
 # --- EXAMPLE ENTRIES (remove when first real entries are added) ---
 #

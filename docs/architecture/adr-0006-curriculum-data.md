@@ -31,10 +31,10 @@ Project owner; Claude (drafting). Engine validation: `lead-programmer` (2026-12-
 
 | Field | Value |
 |-------|-------|
-| **Depends On** | ADR-0001 (curriculum is Core; build-time-only read of the mistake-detection table; `shared-types` for annotation roles) — Proposed. ADR-0002 (npm scripts, static `dist/`) — Proposed. ADR-0004 (`rules` validates FEN, moves and goals in the checks) — Proposed. ADR-0003 (level table in data, for `play-to-goal` strength names) — Proposed. ADR-0007 i18n (missing-key check) — not yet written; this ADR only collects the keys. |
+| **Depends On** | ADR-0001 (curriculum is Core; build-time-only read of the mistake-detection table; `shared-types` for annotation roles) — Proposed. ADR-0002 (npm scripts, static `dist/`) — Proposed. ADR-0004 (`rules` validates FEN, moves and goals in the checks) — Proposed. ADR-0003 (level table in data, for `play-to-goal` strength names) — Proposed. |
 | **Enables** | Lesson content authoring; `lesson-runner`, `mastery`, `post-game`, `home` stories that read lessons; ADR-0007 (key collection contract). |
 | **Blocks** | Curriculum epic; first lesson content in the repo; any story that loads a lesson. |
-| **Ordering Note** | ADR-0007 must define where the key list lives before the missing-key check (Core Rule 10) can be written. |
+| **Ordering Note** | This ADR only collects the i18n keys the content references. The key existence check (Core Rule 10 "missing i18n key") and the `content:index` → `gen` script change belong to ADR-0007, which depends on this ADR and amends Decision 6. |
 
 ## Context
 
@@ -87,7 +87,7 @@ data/curriculum/
 
 ### 4. Build checks: Vitest 5 `content` project
 - The project has no `vitest.config.ts`; the `test` block lives in `vite.config.ts` (lines 23–25) and Vitest 5 does no parent-folder config lookup **[S]**. That block gains `test.projects` (Vitest 5 `projects` **[S]**) with two entries: `unit` (today's `include: ['tests/unit/**/*.test.ts']`, excluding `tests/unit/curriculum/content/**`) and `content` (only that folder). So `test:unit` never runs the content checks without the release flag.
-- Every check is a pure function `validateLesson(lesson, ctx) → { errors: Finding[]; warnings: Finding[] }` (plus cross-lesson checks with the same result shape), in `src/core/curriculum/validate/`. `ctx` carries the real `rules` module (ADR-0004) for FEN, move legality, goal satisfaction and the `free-move` start check, the `mistake-detection` topic table (build-time read only, ADR-0001), the level table data of ADR-0003 for `strength` names, `curriculum.json` and `published-ids.json`. Hand-written validators, no JSON Schema library.
+- Every check is a pure function `validateLesson(lesson, ctx) → { errors: Finding[]; warnings: Finding[] }` (plus cross-lesson checks with the same result shape), in `src/core/curriculum/validate/`. `ctx` carries the real `rules` module (ADR-0004) for FEN, move legality, goal satisfaction and the `free-move` start check, the `mistake-detection` topic table (`data/mistake-detection/topics.json`, build-time read only, ADR-0001 and ADR-0008), the level names in `data/tuning/tuning.json` `engine.levels` (ADR-0003, ADR-0008) for `strength` names, `curriculum.json` and `published-ids.json`. Hand-written validators, no JSON Schema library.
 - **Draft vs published**: for a `published` or `retired` lesson every finding is an error; for a `draft` every finding is a warning. The tests assert that `errors` is empty. Independently of pass or fail, the project writes a machine-readable report `.vitest/content-report.json` (`{ lessonId: { status, errors, warnings } }`) into the folder Vitest 5 already uses for reports **[S]** (git-ignored). This file, not the console, is how warnings reach `publish`.
 - **New check (closes Open Question 11):** every accepted path of a `find-move` tree has the same number of learner turns (Core Rule 7 already requires it; Core Rule 10 gains the check and an AC).
 - **i18n keys:** the tests collect every key the content references (lesson keys, topic and habit catalogue keys); the existence check against the string files belongs to ADR-0007.
@@ -106,15 +106,17 @@ Every script that runs `tsc`, Vite or Vitest regenerates the index first, so a f
 "dev":            "node tools/gen.mjs --include-drafts && vite",
 "test:unit":      "npm run gen && vitest run --project unit",
 "test:content":   "npm run gen && node tools/content/check.mjs",
-"build":          "npm run gen && node tools/content/check.mjs --release && <ADR-0002 engine copy script> && tsc --noEmit && vite build && node tools/i18n/check-dist.mjs dist",
-"build:single":   "npm run gen && tsc --noEmit && vite build --mode single && node tools/i18n/check-dist.mjs dist-single",
+"test:tuning":    "npm run gen && vitest run --project tuning",
+"build":          "npm run gen && node tools/content/check.mjs --release && vitest run --project tuning && <ADR-0002 engine copy script> && tsc --noEmit && tsc --noEmit -p tsconfig.node.json && vite build && node tools/i18n/check-dist.mjs dist",
+"build:single":   "npm run gen && vitest run --project tuning && tsc --noEmit && tsc --noEmit -p tsconfig.node.json && vite build --mode single && node tools/i18n/check-dist.mjs dist-single",
 "publish:lesson": "node tools/content/publish.mjs"
 ```
 `test:e2e` and `smoke` already call `build:single` and inherit the step. The copy-script name comes from ADR-0002's first story.
 **Amended 2026-12-11 by ADR-0007:** the generation step is `gen` (`tools/gen.mjs` runs `build-index.mjs`, forwarding `--include-drafts`, and the i18n `gen-keys.mjs`); `build-index.mjs` also emits the imports of `data/i18n/<lang>/lesson/<lessonId>.json` for exactly the lessons it includes, so draft lesson strings stay out of `dist/`; both builds end with `check-dist.mjs`. Read `content:index` elsewhere in this ADR as `gen`.
+**Amended 2026-12-11 by ADR-0008:** the `tuning` Vitest project (third entry of `test.projects`, beside `unit` and `content`) runs before `vite build` in `build` and `build:single`; `test:tuning` runs it alone. The mistake-detection topic table lives in `data/mistake-detection/topics.json`; level names for `strength` come from `data/tuning/tuning.json` `engine.levels`.
 
 ### 7. Type checking of tools and tests (first story)
-Today `tsconfig.json` includes only `src` (line 15) and `types` is only `vite/client` (line 7), so tests and tools are not type-checked and `node:crypto` / `node:fs` have no types. The first curriculum story adds `@types/node` to devDependencies (version matching Node 22, pinned in the lockfile at install), a `tsconfig.node.json` for `tests/` and `tools/` with `types: ["node"]`, and runs both configs in `build`. The generated index casts its JSON imports (`as unknown as Lesson[]`) because inferred JSON types do not match `Lesson` / `LineNode`; the content tests are what guarantee the shape.
+Today `tsconfig.json` includes only `src` (line 15) and `types` is only `vite/client` (line 7), so tests and tools are not type-checked and `node:crypto` / `node:fs` have no types. The first code story adds `@types/node` **24.19.4** (exact pin, ADR-0001) to devDependencies and the `tsconfig.node.json` defined in ADR-0001 (`tests`, `tools`, `src`; `types: ["vite/client", "node"]`), checked by `tsc --noEmit -p tsconfig.node.json` in `build` and `build:single` (amended 2026-12-16, architecture review Conflict 2). The generated index casts its JSON imports (`as unknown as Lesson[]`) because inferred JSON types do not match `Lesson` / `LineNode`; the content tests are what guarantee the shape.
 
 ### Architecture Diagram
 ```
@@ -239,4 +241,4 @@ No content exists. `data/config.json` (template) is unrelated and untouched. Fir
 ## Related
 - `design/gdd/curriculum.md` (primary; Core Rules 1–11, Open Questions 5, 11, 13), `mistake-detection.md` (Core Rule 7), `stockfish-integration.md` (level names), `mastery-check.md` (`version`, `replacedBy`), `i18n.md`.
 - `docs/architecture/architecture.md` §mastery and curriculum, §Data Flow 5, Required ADR 6.
-- ADR-0001, ADR-0002 (scripts amended), ADR-0003, ADR-0004; ADR-0007 (key existence check, pending).
+- ADR-0001, ADR-0002 (scripts amended), ADR-0003, ADR-0004; amended by ADR-0007 (scripts → `gen`, key existence check).

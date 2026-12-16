@@ -31,7 +31,7 @@ The `engine` module runs Stockfish 19.0.1 lite-single in one Web Worker behind a
 
 | Field | Value |
 |-------|-------|
-| **Depends On** | ADR-0002 (Proposed): file layout and worker URL rule. ADR 4, chess.js `rules` wrapper (not yet written): `validateFen`, legal moves, move and PV re-validation |
+| **Depends On** | ADR-0002 (Proposed): file layout and worker URL rule. ADR-0004 (Proposed), chess.js `rules` wrapper: `validateFen`, legal moves, move and PV re-validation |
 | **Enables** | Stories for ai-opponent, mistake-detection, consequence-replay (exercise without refutation), lesson-runner `play-to-goal` |
 | **Blocks** | The `engine` module epic and every story above that calls it |
 | **Ordering Note** | The licence decision (Open Decision below) does not block MVP code for club-internal use; it blocks any wider release |
@@ -71,7 +71,7 @@ callers ──► Engine (public API) ──► EngineCore
                                           ├─ WorkerTransport  (browser: new Worker(url), url injected)
                                           └─ NodeTransport    (tests only: require('stockfish')('lite-single'))
 ```
-`EngineCore` takes by injection: a transport factory, a clock (timers), `rules` (needs: validate FEN, validate and apply `moves`, legal moves, game-end kind, check one move, truncate a PV at the first illegal move; exact names in ADR 4), the level table and constants (`analysis_depth`, `analysis_time_cap_ms`, `play_time_cap_ms`, `engine_load_timeout_ms`, `engine_restart_max`, read from data, never hard-coded).
+`EngineCore` takes by injection: a transport factory, a clock (timers), `rules` (needs: validate FEN, validate and apply `moves`, legal moves, game-end kind, check one move, truncate a PV at the first illegal move; exact names in ADR 4), the level table and constants (`analysis_depth`, `analysis_time_cap_ms`, `play_time_cap_ms`, `engine_load_timeout_ms`, `engine_restart_max`, read from data, never hard-coded; **amended 2026-12-11:** the file is `data/tuning/tuning.json`, section `engine` (constants plus `levels`), passed in as `deps.tuning`, ADR-0008).
 
 ### 3. Transport contract
 ```ts
@@ -144,10 +144,10 @@ Gate: **no release outside club-internal use until the owner records the licence
 - Must send `ucinewgame` before every request.
 - Must re-validate every returned move and truncate PV at the first illegal move via `rules`.
 - Must resolve every request exactly once; late lines for a cancelled id are dropped.
-- Must read all limits and the level table from data.
+- Must read all limits and the level table from data: `data/tuning/tuning.json`, section `engine`, injected as `deps.tuning` (ADR-0008); never import the file from the module.
 - A Node transport must defer every command out of the engine callback.
 - Must not import anything from `prototypes/`.
-- Tests: a separate test tsconfig with `types: ["node"]` (TS 7 defaults to `types: []`); the Vitest config limits `include`/`dir` so `prototypes/` is never collected; `.vitest/` is git-ignored; every `expect(...).resolves` is awaited.
+- Tests: type-checked by `tsconfig.node.json` (ADR-0001; `types: ["vite/client", "node"]`, TS 7 defaults to `types: []`); the Vitest config limits `include`/`dir` so `prototypes/` is never collected; `.vitest/` is git-ignored; every `expect(...).resolves` is awaited.
 
 ## Alternatives Considered
 
@@ -223,6 +223,6 @@ No engine code exists. architecture.md §Data Flow 3 ("per-owner queue") and §A
 
 ## Related
 - ADR-0002 (build, packaging, release): depends on
-- ADR 4 (chess.js `rules` wrapper): depends on, not yet written
+- ADR-0004 (chess.js `rules` wrapper): depends on
 - `design/gdd/stockfish-integration.md`, `design/gdd/ai-opponent.md`, `docs/architecture/architecture.md`
 - `prototypes/stockfish-spike/README.md`

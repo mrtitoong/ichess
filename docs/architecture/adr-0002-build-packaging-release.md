@@ -83,7 +83,7 @@ build:single -> dist-single/index.html  (no engine; boot smoke only)
 
 ### Key Interfaces
 - Engine script URL rule: `BASE_URL + 'stockfish-19-lite-single.js'` resolved against `document.baseURI`. Only the `engine` module may create this worker (architecture principle 2).
-- Build scripts: `build` (dist/), `build:single` (smoke), `preview`, `test:unit` (Vitest), `test:e2e` (Playwright).
+- Build scripts: `build` (dist/), `build:single` (smoke), `preview`, `test:unit` (Vitest), `test:tuning` (Vitest project `tuning`), `test:e2e` (Playwright). **Amended 2026-12-11:** the full script list, with the content and tuning gates, is ADR-0006 §6 as amended by ADR-0008 Decision 5.
 
 ### Implementation Guidelines
 - Must keep `base: './'` and `publicDir: mode === 'single' ? false : 'public'` in `vite.config.ts`.

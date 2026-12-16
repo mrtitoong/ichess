@@ -70,7 +70,7 @@ The MVP proves its value by measuring 5 games before and 5 after a lesson across
 - `durability: 'strict'` is a hint **[S]**; MDN does not state that `complete` implies the data is on disk, and notes Firefox may fire `complete` before the flush **[S]**. The MVP accepts a small loss window on power loss (see Risks).
 
 ### 3. Tab guard: Web Locks
-- At `open()`, call `navigator.locks.request('ichess-primary-tab', { signal }, cb)` where `signal` aborts after `lock_wait_ms` (provisional 1500 ms, **NOT SOURCEABLE**, config value). If `cb` runs, this tab is primary and `cb` returns `new Promise<never>(() => {})`, holding the lock for the lifetime of the page **[S: lock released when the callback's task completes; locks scoped to origin]**. The request is deliberately not awaited (lint exception noted at the call). If the request rejects with `AbortError` **[S: rejects if the request is aborted]**, the status is `other-tab` and nothing is written.
+- At `open()`, call `navigator.locks.request('ichess-primary-tab', { signal }, cb)` where `signal` aborts after `lock_wait_ms` (provisional 1500 ms, **NOT SOURCEABLE**, tuning value in `data/tuning/tuning.json` section `storage`, ADR-0008). If `cb` runs, this tab is primary and `cb` returns `new Promise<never>(() => {})`, holding the lock for the lifetime of the page **[S: lock released when the callback's task completes; locks scoped to origin]**. The request is deliberately not awaited (lint exception noted at the call). If the request rejects with `AbortError` **[S: rejects if the request is aborted]**, the status is `other-tab` and nothing is written.
 - **Why a bounded wait, not `ifAvailable`:** on a reload of the primary tab the new page may ask for the lock before the old page has released it (from memory, unverified). `ifAvailable` would then report `other-tab` with no other tab open, and GDD rule 8 uses reload as the way out of `other-tab`. Waiting up to `lock_wait_ms` lets the old page's release arrive. Chosen with the owner on 2026-12-11. Cost: a second real tab waits `lock_wait_ms` before its blocked screen.
 - Opening is an async race with `open_timeout_ms`; a timeout gives `unavailable` (GDD rule 7). `lock_wait_ms` must be smaller than `open_timeout_ms`.
 - **If `navigator.locks` is missing or `request` throws `SecurityError` [S]** (typical for non-secure contexts), the store opens as `ready`, `meta` records `tabGuard: 'off'`, the export carries it, and two tabs may overwrite each other. Chosen with the owner on 2026-12-11 over `unavailable` (loses progress) and a heartbeat lease (unsourced, fragile in hidden tabs). **This is an exception to the GDD rule "exactly one primary tab, never two"**; `local-storage.md` rule 8 and Edge Cases are amended alongside this ADR (owner decision 2026-12-11).
@@ -128,7 +128,7 @@ interface IdSource { newId(): string; }
 - `put` / `remove` must use exactly one transaction and one request each; must never batch several records into one transaction.
 - `storage` must never delete a corrupt record and must never retry a failed write.
 - `storage` must never inspect `data`; schema steps must be idempotent (GDD Edge Cases).
-- Constants (`open_timeout_ms`, `lock_wait_ms`, lock name, database name, `durability`) live in one config file, not inline.
+- The two timeouts (`open_timeout_ms`, `lock_wait_ms`) are tuning values: they live in `data/tuning/tuning.json`, section `storage`, and arrive as `deps.tuning` (ADR-0008, which also checks `lock_wait_ms` < `open_timeout_ms` at build). Identity constants (lock name, database name, store name, `durability`) are named constants in `src/foundation/storage/constants.ts`, never inline and never tuning. **Amended 2026-12-11:** replaces "live in one config file".
 - `open()` must never reject: every failure becomes a `StorageStatus` (`unavailable`) so Home always mounts.
 - Every API absent in the current context must be feature-tested (`typeof navigator.locks`, `navigator.storage?.persist`, `crypto.randomUUID`), never assumed.
 
@@ -166,7 +166,7 @@ interface IdSource { newId(): string; }
 
 ## Risks
 - **Lock not released on crash** — would trap learners in `other-tab`. Mitigation: acceptance condition; if the check fails, replace the guard (new ADR) before any storage code ships.
-- **Reload slower than `lock_wait_ms`** — a reload would show the blocked screen. Mitigation: reload test (Validation Criteria 3); the value is config, raise it if the test fails on the club tablets.
+- **Reload slower than `lock_wait_ms`** — a reload would show the blocked screen. Mitigation: reload test (Validation Criteria 3); the value is tuning data (`tuning.json` section `storage`), raise it if the test fails on the club tablets.
 - **`persist()` asked only once** — Chromium may deny at first and grant later (from memory, unverified); the MVP does not ask again, to avoid a Firefox popup at every launch. Revisit if exported `meta` shows `persisted: false` on club devices.
 - **Lock held for the page lifetime** may keep the page out of the back/forward cache (from memory, unverified). Harmless for this app.
 - **Non-secure deployment** — tab guard and persistence silently off. Mitigation: `tabGuard()` is visible in `meta` and export; deployment over HTTPS is an item for ADR-0002's owner decision.

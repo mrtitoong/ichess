@@ -40,7 +40,7 @@
 #   unsupported layout, with its number.
 
 version: 1
-last_updated: "2026-12-10"
+last_updated: "2026-12-11"
 
 # ─── STATE OWNERSHIP ─────────────────────────────────────────────────────────
 # Who is the authoritative owner of each piece of shared game state.
@@ -386,6 +386,26 @@ api_decisions:
       - docs/architecture/adr-0007-i18n.md
     added: 2026-12-11
     revised: ""
+  - purpose: tuning_data_delivery
+    status: active
+    api: "data/tuning/tuning.json, one section per module (board, replay, mistakeDetection, mastery, aiOpponent, mistakeLog, engine incl. levels, storage), keys named as in the GDDs; app assigns the imported JSON to TuningConfig with a type annotation (not a cast) and passes each module only its section as deps.tuning; module tests use makeTuning() from tests/fixtures/tuning.ts"
+    not: "a module importing or fetching tuning.json, a TypeScript constants module, a runtime validator at startup, limits stored inside the JSON, the template data/config.json format"
+    adr: docs/architecture/adr-0008-tuning-data.md
+    reason: "GDDs name a data file as the source; limits in code mean editing a value cannot widen its own gate; tsc checks keys and types of the assignment (measured on TS 7.0.2), the validator checks extra keys, ranges and constraints"
+    referenced_by:
+      - docs/architecture/adr-0008-tuning-data.md
+    added: 2026-12-11
+    revised: ""
+  - purpose: tuning_checks
+    status: active
+    api: "Vitest 5 project 'tuning' (tests/tuning/**/*.test.ts) runs validateTuning() from tests/tuning/limits.ts over data/tuning/tuning.json (structure, LIMITS ranges, CONSTRAINTS); every finding is an error; run by vitest run --project tuning before vite build in both build and build:single; keys with no sourced range are returned in unsourced and printed"
+    not: "running the check only in test:unit, a warning level, a range invented where no GDD gives one, a check inside the shipped bundle"
+    adr: docs/architecture/adr-0008-tuning-data.md
+    reason: "Owner decision 2026-12-11: every declared range and constraint fails the build; values are fixed at build time so the build is where to fail; same project pattern as ADR-0006's content project"
+    referenced_by:
+      - docs/architecture/adr-0008-tuning-data.md
+    added: 2026-12-11
+    revised: ""
 
 # Example:
 #
@@ -501,6 +521,18 @@ forbidden_patterns:
     description: "The i18n module never reads import.meta.env (dev behaviour is injected by app); the dev marker character must never appear in dist/ or dist-single/ (checked by tools/i18n/check-dist.mjs)."
     why: "Learners must never see a raw key (i18n GDD Core Rule 6); an injected boolean cannot be tree-shaken, only the call-site import.meta.env.DEV can."
     adr: docs/architecture/adr-0007-i18n.md
+    added: 2026-12-11
+  - pattern: tuning_value_in_code
+    status: active
+    description: "No GDD tuning value (anything listed in data/tuning/tuning.json) is written as a literal in a module, in a test of that module or in app; modules read their section from deps.tuning and never import or fetch tuning.json; module tests use makeTuning(), never the data file."
+    why: "Values change during playtests and must stay in one place; unit tests must not break when a tuner edits a value; the gate in ADR-0008 can only check what lives in the data file."
+    adr: docs/architecture/adr-0008-tuning-data.md
+    added: 2026-12-11
+  - pattern: tests_import_in_src
+    status: active
+    description: "Nothing under src/ imports from tests/ (the limits table and validateTuning are build-time only); the token lock-lt-open must not appear in dist/ or dist-single/."
+    why: "The validator and the limits table must never ship to learners; a distinctive constraint id cannot appear in a bundle by accident."
+    adr: docs/architecture/adr-0008-tuning-data.md
     added: 2026-12-11
 
 # Example:
