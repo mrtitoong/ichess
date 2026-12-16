@@ -3,7 +3,7 @@
 > **Status**: In Review (was Approved 2026-12-04; reopened 2026-12-04 to add the `select` mode for `select-square` exercises, requested by `lesson-runner.md`; awaiting re-review)
 > **Creative Director Review (CD-GDD-ALIGN)**: skipped — Lean mode
 > **Author**: mrtitoong + Claude
-> **Last Updated**: 2026-12-04
+> **Last Updated**: 2026-12-16 (ADR-0009 follow-ups: input, reduced motion, `select` tap rule)
 > **Last Verified**: 2026-12-04
 > **Implements Pillar**: Pillar 1 — Hậu quả dạy tốt hơn lời nói; Pillar 4 — Thói quen tư duy có tên; Pillar 5 — Đấu thật là đấu thật
 
@@ -19,7 +19,7 @@ Bàn cờ tương tác là màn hình bàn cờ duy nhất của iChess. Ngườ
 
 Cảm giác nhắm tới là một bàn sạch như sơ đồ trong sách cờ: đọc được vị trí ngay, màu chỉ xuất hiện khi mang nghĩa (Visual Identity Anchor). Bàn không tự tính điều gì về cờ: luật do Luật cờ, nước tốt do Stockfish, chọn chú thích nào để hiện do hệ gọi.
 
-*(→ sẽ thành ADR: cách vẽ bàn và quân — SVG hay Canvas.)*
+*(Đã quyết: SVG + DOM; nhập liệu và chuyển động ở ADR-0009.)*
 
 ## Detailed Design
 
@@ -31,7 +31,7 @@ Cảm giác nhắm tới là một bàn sạch như sơ đồ trong sách cờ: 
 2. **Ba chế độ.**
    - **`play`**: bàn giữ một ván Luật cờ do hệ gọi đưa vào (`game`) và nhận nước đi của người học trên ván đó.
    - **`view`**: chỉ hiện các khung vị trí do hệ gọi gửi qua `showFrame` (Core Rule 10), không có ván, không nhận nước đi. Xem hậu quả dùng chế độ này; hết phiên thì tự rời `view`.
-   - **`select`** (thêm 2026-12-04, cho bài `select-square` của Trình chạy bài học): bàn hiện vị trí của ván do hệ gọi đưa vào qua `setGame` và **không nhận nước đi** (không nhấc, không kéo quân). Mỗi lần chạm vào một ô (F1, kể cả ô có quân) bàn phát `square-tapped(ô)`; chạm ra ngoài bàn ("không có ô") thì không phát gì. Hệ gọi gửi `setSelection(danh sách ô)` và bàn vẽ dấu **trung tính** "ô đang chọn" trên đúng các ô đó (Visual/Audio). Bàn **không biết** ô nào đúng và không tự đổi tập ô đang chọn; chỉ `setSelection` mới đổi.
+   - **`select`** (thêm 2026-12-04, cho bài `select-square` của Trình chạy bài học): bàn hiện vị trí của ván do hệ gọi đưa vào qua `setGame` và **không nhận nước đi** (không nhấc, không kéo quân). Mỗi lần chạm vào một ô (F1, kể cả ô có quân) bàn phát `square-tapped(ô)`; chạm ra ngoài bàn ("không có ô") thì không phát gì. Hệ gọi gửi `setSelection(danh sách ô)` và bàn vẽ dấu **trung tính** "ô đang chọn" trên đúng các ô đó (Visual/Audio). Bàn **không biết** ô nào đúng và không tự đổi tập ô đang chọn; chỉ `setSelection` mới đổi. Chạm = thả mà chưa vượt `drag_threshold_px` (F3); `square-tapped` mang ô tại điểm thả. Kéo (đã vượt ngưỡng) hoặc thao tác bị hủy thì không phát gì (ADR-0009 §2).
 3. **Bàn không tự quyết luật.** Mọi câu hỏi về luật đi hỏi Luật cờ, đồng bộ: nước hợp lệ từ một ô, quân trên ô, bên đến lượt, trạng thái chiếu, cờ của nước vừa đi, kết quả ván. Bàn không giữ bản sao luật riêng. *(Giả định tạm: bàn áp nước lên `game` rồi báo hệ gọi; khớp `chess-rules.md` dòng "Bàn cờ tương tác: Vào: nước UCI (có quân phong)".)*
 4. **Chỉ nhấc được quân của bên được đi.** Quân nhấc được khi nó thuộc `movableSide` **và** bên đó đang đến lượt. Quân khác không phản ứng gì, không có thông báo. Khi `movableSide = none` (bot đang nghĩ, đang xem hậu quả) cả bàn không nhận thao tác.
 5. **Hai cách đi, cùng kết quả.**
@@ -39,7 +39,7 @@ Cảm giác nhắm tới là một bàn sạch như sơ đồ trong sách cờ: 
    - **Kéo-thả**: di chuyển từ điểm nhấn ≥ `drag_threshold_px` (F3) là kéo; **đã là kéo thì giữ là kéo** đến lúc thả, kể cả khi con trỏ quay lại gần điểm nhấn. Ô được thả lên tính theo F1. Thả hợp lệ thì đi (Core Rules 8, 9); thả sai hoặc ngoài bàn theo Core Rule 7; thả lại đúng ô xuất phát thì không đi, quân về chỗ và không còn quân nào được chọn.
    - **Chạm quân** (thả khi chưa vượt ngưỡng): nếu quân đó đã được chọn từ trước thì bỏ chọn (`ready`), nếu chưa thì chọn nó (`selected`).
    - **Chạm ô đích** khi đang chọn một quân: nếu ô đó là ô đến hợp lệ (ô trống hoặc quân đối phương bắt được) thì đi. Chạm quân đối phương hoặc quân không đi được mà ô đó không phải ô đến hợp lệ, chạm ô trống mà quân không đi tới được, hoặc chạm ngoài bàn thì bỏ chọn, không đi, không báo gì. Nhấn vào ô không có quân của mình đi được thì không nhấc gì: chỉ tính là chạm nếu thả mà chưa vượt ngưỡng, còn đã vượt ngưỡng thì bỏ qua cả thao tác (lựa chọn giữ nguyên).
-   - Cách đi do thiết bị hay con trỏ kích hoạt cụ thể (sự kiện chuột, chạm, bút): **NOT SOURCEABLE** — `docs/engine-reference/web/` không có trang về giao diện, quyết khi viết ADR và cài đặt.
+   - Cách đi do thiết bị hay con trỏ kích hoạt cụ thể (sự kiện chuột, chạm, bút): Pointer Events trên phần tử gốc của bàn, `setPointerCapture`, `touch-action: none` (ADR-0009 §2).
 6. **Gợi ý ô đi hợp lệ.** Khi một quân được nhấc hoặc chọn và `showLegalMoves` bật, bàn đánh dấu mọi ô đến hợp lệ của quân đó (một dấu cho ô trống, một dấu khác cho ô có quân bắt được). Đây là luật cờ, không phải lời khuyên nước tốt, nên không vi phạm Pillar 5. Hệ gọi có thể tắt (`showLegalMoves = false`). Quân không có nước hợp lệ vẫn chọn được và không hiện ô nào.
 7. **Thả sai là im lặng.** Thả hoặc chạm vào ô không có trong danh sách hợp lệ thì quân về chỗ cũ ngay, không chữ, không âm thanh, không đổi màu bàn (khớp `chess-rules.md`). Quân **coi như đã ở nhà ngay**: trạng thái về `ready` lập tức và người học có thể nhấn lại quân ngay. Hình quân trượt về ô cũ trong `return_anim_ms` (F2) chỉ là hiệu ứng, không chặn thao tác; nếu người học nhấn lại trong lúc đó thì hiệu ứng bị cắt và quân theo con trỏ.
 8. **Quân phong.** Nếu nước tới ô đích là nước phong cấp, bàn **chưa gửi gì** mà hiện bộ chọn bốn quân (Hậu, Xe, Tượng, Mã) ngay tại ô đích. Chọn xong mới áp nước (UCI có quân phong). Bỏ chọn (chạm ngoài bộ chọn) thì quân về chỗ cũ, không đi. Không có quân phong mặc định.
@@ -139,7 +139,7 @@ return_anim_ms      = hằng số (hiệu ứng quân về chỗ sau khi thả s
 
 **Output Range:** `play`: 190 ms (d = 1), 390 ms (d = 6), 400 ms (chỉ d = 7 chạm trần); `view`: luôn 600 ms; quân về chỗ: luôn 150 ms. Mọi giá trị ≤ `ply_delay_ms`. Nhập thành: hai quân trượt cùng lúc, thời gian của nước là thời gian của quân đi xa hơn.
 **Ràng buộc kiểm tra lúc build:** `anim_max_ms` ≤ `ply_delay_ms` và `view_anim_ms` ≤ `ply_delay_ms` (nếu không các khung của Xem hậu quả chồng lên nhau); `return_anim_ms` ≤ `anim_max_ms` (quân về chỗ không chậm hơn nước đi dài nhất).
-**Biên:** `anim_per_square_ms` = 0 → thời gian không đổi; `anim_base_ms` = 0 và `anim_per_square_ms` = 0 → nước hiện tức thì (0 ms được phép). Nếu `anim_base_ms + 7 × anim_per_square_ms ≤ anim_max_ms` thì trần không bao giờ chạm (tham số `anim_max_ms` thành vô nghĩa).
+**Biên:** `anim_per_square_ms` = 0 → thời gian không đổi; `anim_base_ms` = 0 và `anim_per_square_ms` = 0 → nước hiện tức thì (0 ms được phép). Nếu `anim_base_ms + 7 × anim_per_square_ms ≤ anim_max_ms` thì trần không bao giờ chạm (tham số `anim_max_ms` thành vô nghĩa). **Giảm chuyển động** (`prefers-reduced-motion`): mọi thời gian trượt là 0 ms nhưng vẫn là `slide`, nên `move-played` và `move-landed` vẫn phát (khác `instant`) (ADR-0009 §4).
 **Example:** `play`, Tốt đi 1 ô: 150 + 40 × 1 = **190 ms**. Hậu đi 3 ô: 150 + 120 = **270 ms**. Xe đi 7 ô: min(430, 400) = **400 ms**. `view`: mọi nước **600 ms**. Thả sai (kể cả thả ngoài bàn): quân về chỗ trong **150 ms**.
 *Mọi giá trị ms ở đây là ước lượng của tác giả, chưa có nguồn: hiệu chỉnh khi chơi thử.*
 
@@ -177,7 +177,7 @@ Không có vòng lặp phản hồi dương (positive feedback loop).
 - **If người học nhấn quân trong lúc hiệu ứng quân về chỗ còn chạy**: hiệu ứng bị cắt, quân nhảy tới con trỏ và được nhấc như bình thường (AC 36).
 - **If hệ gọi đổi vị trí, đổi `movableSide` hoặc mở phiên mới trong lúc kéo, đang chọn quân hoặc đang hiện bộ chọn quân phong**: thao tác bị hủy, bộ chọn đóng, quân về chỗ. Không gửi nước nào, rồi mới áp khung mới.
 - **If cửa sổ đổi cỡ hoặc thiết bị xoay màn hình giữa lúc kéo**: hủy thao tác như trên, rồi tính lại bố cục (F1).
-- **If kéo quân bằng cảm ứng**: trang không được cuộn trong lúc đang kéo quân. Cách làm do cài đặt quyết (xử lý cảm ứng: **NOT SOURCEABLE**).
+- **If kéo quân bằng cảm ứng**: trang không được cuộn trong lúc đang kéo quân. `touch-action: none` trên bàn (ADR-0009 §2); kiểm tra trên máy (AC 30).
 
 **Cờ của nước đi**
 - **If nước là bắt tốt qua đường, nhập thành hoặc phong cấp kèm bắt quân**: sau mỗi nước, vị trí được vẽ **đọc lại từ Luật cờ**, không dùng sổ sách riêng của bàn, nên tốt bị bắt biến mất và Xe về đúng ô.
@@ -194,7 +194,7 @@ Không có vòng lặp phản hồi dương (positive feedback loop).
 - **If hai tô ô cùng nằm trên một ô**: vai trò ưu tiên cao hơn thắng (`threat` > `safe` > `idea`), mục thua ghi log. Tô ô theo vai trò **thay** dấu nước vừa đi trên cùng ô (không trộn màu, Core Rule 11); dấu chiếu luôn được vẽ.
 - **If hệ gọi đổi `showLegalMoves` giữa phiên**: có hiệu lực từ lần nhấc quân kế tiếp.
 
-**Chưa quyết (chuyển vào Open Questions):** điều khiển hoàn toàn bằng bàn phím; `prefers-reduced-motion` (F2 cho phép 0 ms nhưng chưa quy định khi nào dùng); kích thước bàn tối thiểu (`board_px` nhỏ nhất vẫn dùng được).
+**Chưa quyết (chuyển vào Open Questions):** điều khiển hoàn toàn bằng bàn phím; kích thước bàn tối thiểu (`board_px` nhỏ nhất vẫn dùng được).
 
 ## Dependencies
 
@@ -253,7 +253,7 @@ Không dùng dấu ✗, dấu tích, chữ "SAI" hay biểu tượng cảnh báo
 - **Rõ trước đẹp sau:** hiệu ứng nào làm khó đọc vị trí quân thì bỏ. Ký hiệu góc ô nhỏ, không che quân.
 - **Nhịp:** mọi chuyển động theo F2 và ≤ `ply_delay_ms`; khung của Xem hậu quả không chồng nhau.
 - **Giá trị màu, độ tương phản, kích thước ký hiệu, bộ quân SVG:** **NOT SOURCEABLE** — không có trong `docs/engine-reference/web/` và chưa có art bible. Concept ghi "bộ quân SVG giấy phép mở (kiểm tra giấy phép)", **chưa kiểm tra**. Quyết trong art bible.
-- **Giảm chuyển động:** **NOT SOURCEABLE** (`prefers-reduced-motion` không có trong tài liệu engine); F2 cho phép 0 ms nhưng chưa quy định khi nào dùng (Open Questions).
+- **Giảm chuyển động:** khi `prefers-reduced-motion` bật, mọi thời gian trượt là 0 ms, sự kiện giữ nguyên (F2; ADR-0009 §4). Bản thân truy vấn `prefers-reduced-motion` không có trong tài liệu engine; `app` đọc và được kiểm chứng ở đó.
 
 **4. Âm thanh:** Bàn **không tự phát âm thanh**. Bàn phát sự kiện `move-played` kèm cờ của nước (đi thường, bắt quân, chiếu, nhập thành, phong cấp, kết thúc ván) và `move-landed` lúc quân tới ô (Core Rule 10); Âm thanh phản hồi (`feedback-audio.md`) chọn tiếng theo `move-landed`. **Không có âm thanh cho thả sai**, và không có âm "thua" hay "sai" nào từ bàn.
 
@@ -288,7 +288,7 @@ Bàn là một **thành phần dùng chung**, không phải màn hình riêng: n
 
 - **Thành phần trên bàn:** 64 ô, quân, tọa độ a–h và 1–8 ở mép, lớp chú thích (tô ô và mũi tên), dấu ô đi hợp lệ, dấu nước vừa đi, dấu chiếu, bộ chọn quân phong.
 - **Bố cục:** bàn vuông, lấy cạnh lớn nhất vừa chỗ trống mà hệ gọi cho; tính lại khi đổi cỡ hoặc xoay thiết bị (Edge Cases). Kích thước tối thiểu dùng được: **NOT SOURCEABLE** (Open Questions).
-- **Con trỏ:** chuột, cảm ứng và bút đều đi quân được; cùng kết quả (Core Rule 5). Kích thước vùng chạm tối thiểu và cách xử lý sự kiện cảm ứng: **NOT SOURCEABLE** (`docs/engine-reference/web/` không có trang về giao diện).
+- **Con trỏ:** chuột, cảm ứng và bút đều đi quân được; cùng kết quả (Core Rule 5). Cách xử lý sự kiện con trỏ và cảm ứng: ADR-0009 §2. Kích thước vùng chạm tối thiểu: **NOT SOURCEABLE** (Open Questions 1).
 - **Chữ hiện cho người học:** bàn **không có chuỗi riêng** nào cần dịch. Tọa độ a–h và 1–8 là ký hiệu cờ, không qua i18n. Người học không bao giờ thấy thông báo lỗi luật (Core Rule 7).
 - **Khả năng tiếp cận:** vai trò chú thích phân biệt được không cần màu (ký hiệu góc ô và kiểu nét, Visual/Audio §2). Điều khiển bằng bàn phím và trình đọc màn hình (tên quân, tên ô, nhãn bộ chọn quân phong) **chưa quyết** (Open Questions); chưa có `design/accessibility-requirements.md`.
 
@@ -394,11 +394,11 @@ Nhãn: **[Unit]** Vitest, Luật cờ thật (chess.js 1.4.0) hoặc Luật cờ
 |---|---|---|---|
 | 1 | Kích thước bàn tối thiểu dùng được và kích thước vùng chạm tối thiểu (NOT SOURCEABLE) | Chủ dự án, đo trên máy tính bảng của CLB | Trước khi khóa MVP |
 | 2 | Điều khiển bằng bàn phím và trình đọc màn hình: tên quân, tên ô, nhãn bộ chọn quân phong (khóa i18n) | `design/accessibility-requirements.md`, `/ux-design` | Trước Pre-Production |
-| 3 | `prefers-reduced-motion`: khi nào dùng thời gian trượt 0 ms (NOT SOURCEABLE) | Accessibility requirements, ADR | Trước Pre-Production |
+| 3 | ~~`prefers-reduced-motion`: khi nào dùng thời gian trượt 0 ms (NOT SOURCEABLE)~~ | Accessibility requirements, ADR | **Đã trả lời 2026-12-16:** ADR-0009 (Proposed) §4: bật thì mọi thời gian trượt 0 ms, vẫn phát `move-landed` (F2) |
 | 4 | Trên cảm ứng có nâng quân lên khỏi ngón tay khi kéo không | Chơi thử MVP trên máy tính bảng | Khi chơi thử MVP |
 | 5 | Chế độ soạn chú thích (đặt tô ô và mũi tên) cho Công cụ soạn bài | GDD Công cụ soạn bài | Vertical Slice |
 | 6 | Giá trị màu, độ tương phản, kích thước ký hiệu, bộ quân SVG và kiểm tra giấy phép | `/art-bible` | Trước Production |
-| 7 | Cách vẽ bàn (SVG hay Canvas) và xử lý sự kiện con trỏ, cảm ứng | ADR (`/architecture-decision`) | Trước khi code hệ này |
+| 7 | ~~Cách vẽ bàn (SVG hay Canvas) và xử lý sự kiện con trỏ, cảm ứng~~ | ADR (`/architecture-decision`) | **Đã trả lời 2026-12-16:** SVG + DOM (`architecture.md`); Pointer Events, model thuần + view SVG, chuyển động rAF: ADR-0009 (Proposed) |
 | 8 | Hiệu chỉnh F2 và F3: 150 ms + 40 ms/ô, trần 400 ms, 600 ms khi `view`, 4 px, 0,15 (tất cả là ước lượng) | Chơi thử MVP, có trẻ em | Khi chơi thử MVP |
 | 9 | `move-played` phát lúc bắt đầu trượt: Âm thanh phản hồi có cần thêm sự kiện lúc quân tới ô (tiếng bắt quân)? | GDD Âm thanh phản hồi | **Đã trả lời 2026-12-08:** thêm `move-landed` (Core Rule 10; `feedback-audio.md` quy tắc 2) |
 | 10 | Giả định "bàn áp nước lên `game` rồi báo hệ gọi" (Core Rule 3) có hợp với Trình chạy bài học, Đấu với AI (lùi nước để thử lại) và Đấu online (nước đối thủ từ mạng) | GDD của ba hệ đó | Khi viết các GDD đó |

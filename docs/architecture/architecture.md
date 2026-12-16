@@ -106,7 +106,7 @@ Engine-risk flags for Foundation and Core: engine HIGH (Vite 8 worker/wasm, NOT 
 
 | Module | Owns | Exposes | Consumes | Browser APIs |
 |---|---|---|---|---|
-| board (#3) | SVG/DOM tree, modes `play`/`view`/`select`, selection, annotation layer, slide animation | `open`, `setGame`, `applyExternalMove`, `showFrame`, `setSelection`; events `move-played`, `move-landed`, `square-tapped` | rules, shared-types (Foundation) | Pointer Events, `setPointerCapture`, `touch-action: none` (sourced); WAAPI/CSS, `prefers-reduced-motion` (NOT SOURCEABLE) |
+| board (#3) | SVG/DOM tree, modes `play`/`view`/`select`, selection, annotation layer, slide animation | `open`, `setGame`, `applyExternalMove`, `showFrame`, `setSelection`; events `move-played`, `move-landed`, `square-tapped` | rules, shared-types (Foundation) | Pointer Events, `setPointerCapture`, `touch-action: none` (sourced); rAF + injected clock; reduced-motion getter in `app` (ADR-0009; `prefers-reduced-motion` NOT SOURCEABLE, verified in app) |
 | curriculum (#4) | Level → lesson → exercise, topic catalogue, `refutations`, `habitHints`, `version/status/replacedBy` | Topic → lesson lookup, `checkExercises`, lesson order, lesson-name keys | rules (build-time), i18n (keys) | JSON import, all published content bundled (ADR-0006) |
 
 ### Feature
@@ -164,7 +164,7 @@ Pointer Events (SVG)        synchronous                  synchronous
               audio listens to move-landed (only listens)
 ```
 
-Board owns the DOM and animation; rules owns the truth about rules; Board never reasons about rules. `move-played` fires when the slide **starts**; `move-landed` fires when the piece arrives and never for `instant` motion or an interrupted slide. Slide animation technology is NEEDS VERIFICATION.
+Board owns the DOM and animation; rules owns the truth about rules; Board never reasons about rules. `move-played` fires when the slide **starts**; `move-landed` fires when the piece arrives and never for `instant` motion or an interrupted slide. Slide animation: time-based rAF loop with an injected clock (ADR-0009).
 
 ### 2. Event path
 
@@ -327,14 +327,17 @@ Invariants: `loadAll` only after `open()`; unknown namespace is rejected; storag
 type Motion = 'slide' | 'instant';
 interface BoardSession { mode: 'play'|'view'|'select'; orientation: 'w'|'b'; showLegalMoves: boolean; movableSide: 'w'|'b'|'both'|'none' }
 interface Board {
+  readonly element: SVGSVGElement;        // mounted by home; no other module writes into it (ADR-0009)
   open(session: BoardSession): void;
   setGame(game: Game, motion: Motion): void;
   applyExternalMove(uci: string): void;
   showFrame(f: { fen: string; annotations: Annotation[]; lastMove?: string; checkSquare?: Square; motion: Motion }): void;
   setSelection(squares: Square[]): void;
   setMovableSide(s: BoardSession['movableSide']): void;
+  dispose(): void;
 }
 ```
+Updated 2026-12-16 per ADR-0009 (Proposed): `createBoard(deps: BoardDeps)`; `deps.view` is a `BoardView` built by `app` (`createSvgBoardView()`, a fake in tests), together with `clock`, `frame` and `reducedMotion`; events are delivered through a non-reentrant outbox in model order.
 Invariants: Board does not decide rules and does not know the engine; annotation roles are only `threat|safe|idea` (others dropped and logged); `showFrame`, `setGame` and `open` jump immediately and clear the queue; `applyExternalMove` queues FIFO. Guarantees: `move-played` fires at slide start, `move-landed` at arrival, never for `instant` or an interrupted slide. Note: the GDDs write `setGame(game, instant)` as shorthand for passing `instant` as `motion`; this is consistent with `setGame(game, motion)`.
 
 ### mistake-detection
@@ -434,7 +437,7 @@ At `standard` only the critical ADRs are listed. Numbers are a proposed order, n
 
 | # | ADR | Covers | Source status |
 |---|---|---|---|
-| 8 | Board: pointer/touch handling and animation (Pointer Events, `setPointerCapture`, CSS/WAAPI, `prefers-reduced-motion`) | TR-board-002/003 | Pointer Events sourced; animation and reduced motion NOT SOURCEABLE |
+| 8 | Board: pointer/touch handling and animation — **written as ADR-0009 (Proposed)**: Pointer Events on the SVG root, pure model + injected SVG view, rAF animation with an injected clock, reduced motion as 0 ms with events kept; keyboard part of TR-board-002 stays a GAP | TR-board-002/003 | Pointer Events sourced; touch behaviour on tablets, `prefers-reduced-motion` NOT SOURCEABLE (device checklist before Accepted) |
 | 9 | Audio (Web Audio, file format, licensed sources) | TR-audio-001 | Unlock rules sourced; sound sources NOT SOURCEABLE |
 | 10 | Identifiers (`gameId`, `deviceId`) — **merged into ADR-0005** (2026-12-11) | ai-opponent, mistake-log | See ADR-0005 |
 

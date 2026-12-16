@@ -40,7 +40,7 @@
 #   unsupported layout, with its number.
 
 version: 1
-last_updated: "2026-12-11"
+last_updated: "2026-12-16"
 
 # ─── STATE OWNERSHIP ─────────────────────────────────────────────────────────
 # Who is the authoritative owner of each piece of shared game state.
@@ -226,6 +226,21 @@ interfaces:
       - docs/architecture/adr-0007-i18n.md
     added: 2026-12-11
     revised: ""
+  - contract: board_api
+    status: active
+    pattern: direct_call
+    producer: board
+    consumers:
+      - lesson-runner
+      - ai-opponent
+      - consequence-replay
+      - home
+    adr: docs/architecture/adr-0009-board-input-animation.md
+    signal_signature: "createBoard({view, rules, bus, tuning, clock, frame, reducedMotion, log}) -> Board {element, open, setGame, applyExternalMove, showFrame, setSelection, setMovableSide, dispose}; view built by app via createSvgBoardView(), a fake in tests; events move-played, move-landed, square-tapped delivered through a non-reentrant outbox in model order after state is committed; home mounts element"
+    referenced_by:
+      - docs/architecture/adr-0009-board-input-animation.md
+    added: 2026-12-16
+    revised: ""
 
 # Example:
 #
@@ -406,6 +421,36 @@ api_decisions:
       - docs/architecture/adr-0008-tuning-data.md
     added: 2026-12-11
     revised: ""
+  - purpose: board_pointer_input
+    status: active
+    api: "Pointer Events (pointerdown/move/up/cancel, lostpointercapture) on the board's root svg only; setPointerCapture in try/catch; touch-action none, user-select none, -webkit-touch-callout none, contextmenu suppressed on the root; children pointer-events none; all hit-testing by F1 from a rect read at pointerdown; one active pointer, a gesture ends exactly once"
+    not: "separate mouse and touch handlers, HTML5 drag-and-drop, per-element hit-testing or handlers on child elements"
+    adr: docs/architecture/adr-0009-board-input-animation.md
+    reason: "Engine reference: Pointer Events cover mouse, touch and pen, capture keeps a drag's events, touch-action none stops panning (sourced); F1 hit-testing means overlays never steal input"
+    referenced_by:
+      - docs/architecture/adr-0009-board-input-animation.md
+    added: 2026-12-16
+    revised: ""
+  - purpose: board_animation
+    status: active
+    api: "time-based interpolation progress = clamp((now - start) / duration) in a requestAnimationFrame loop run only while animating; clock and frame scheduler injected; clock.now() read inside the frame callback; a queued move starts at previous.start + previous.duration"
+    not: "Web Animations API (element.animate), CSS transitions with transitionend, per-frame delta accumulation"
+    adr: docs/architecture/adr-0009-board-input-animation.md
+    reason: "Owner decision 2026-12-16: deterministic under fake timers, needs nothing unsourced, cannot overshoot after a hidden-tab pause"
+    referenced_by:
+      - docs/architecture/adr-0009-board-input-animation.md
+    added: 2026-12-16
+    revised: ""
+  - purpose: board_reduced_motion
+    status: active
+    api: "deps.reducedMotion() read when each animation is created; true makes every board duration 0 ms while move-played and move-landed are still emitted (F2's 0 ms case); app builds the getter from prefers-reduced-motion"
+    not: "turning motion into 'instant' (which emits no move-landed), the board calling matchMedia itself"
+    adr: docs/architecture/adr-0009-board-input-animation.md
+    reason: "Owner decision 2026-12-16; keeps move sounds for learners with reduced motion; prefers-reduced-motion is NOT SOURCEABLE, so the browser query lives in app and is verified there"
+    referenced_by:
+      - docs/architecture/adr-0009-board-input-animation.md
+    added: 2026-12-16
+    revised: ""
 
 # Example:
 #
@@ -534,6 +579,18 @@ forbidden_patterns:
     why: "The validator and the limits table must never ship to learners; a distinctive constraint id cannot appear in a bundle by accident."
     adr: docs/architecture/adr-0008-tuning-data.md
     added: 2026-12-11
+  - pattern: dom_in_board_model
+    status: active
+    description: "Code under src/core/board/model/ never references document, window, navigator, SVG*, Element, performance, requestAnimationFrame or setTimeout; createBoard creates no DOM nodes (the view is injected); the model never calls the bus."
+    why: "Keeps the board's rules testable in Vitest's node environment with a fake clock and a fake view; checked by tests/unit/board/model-purity.test.ts."
+    adr: docs/architecture/adr-0009-board-input-animation.md
+    added: 2026-12-16
+  - pattern: foreign_write_into_board_element
+    status: active
+    description: "No module other than board writes into board.element or attaches handlers to its children; hosts (home) only mount and size it."
+    why: "All input is hit-tested by F1 on the root and the scene is the only source of what is drawn; a foreign node or handler breaks both."
+    adr: docs/architecture/adr-0009-board-input-animation.md
+    added: 2026-12-16
 
 # Example:
 #
