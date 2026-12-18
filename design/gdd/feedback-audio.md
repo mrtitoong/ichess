@@ -3,7 +3,7 @@
 > **Status**: Approved (review 2026-12-08)
 > **Creative Director Review (CD-GDD-ALIGN)**: skipped — Lean mode
 > **Author**: mrtitoong + Claude
-> **Last Updated**: 2026-12-10
+> **Last Updated**: 2026-12-17 (ADR-0010 sync: quy tắc 8, bảng trạng thái `ready → locked`)
 > **Last Verified**: 2026-12-08
 > **Implements Pillar**: Sensation (ưu tiên 6 trong concept); giữ giọng không phạt (rủi ro "trẻ nhỏ thấy bị phạt")
 
@@ -94,7 +94,9 @@ tiếng có giấy phép: **NOT SOURCEABLE**).*
    khóa ở lần `pointerup`, `click` hoặc `keydown` đầu tiên, không dùng `pointerdown` từ cảm ứng
    (**[S]** `docs/engine-reference/web/current-best-practices.md`). Tiếng yêu cầu trước khi mở
    khóa bị **bỏ**, không xếp hàng. Màn hình chính luôn cần một lần bấm trước khi tới bàn cờ, nên
-   thực tế mọi tiếng trên bàn đều sau khi đã mở khóa.
+   thực tế mọi tiếng trên bàn đều sau khi đã mở khóa. Nếu trình duyệt treo lại âm thanh giữa
+   phiên (ví dụ máy tính bảng khóa màn hình hoặc có cuộc gọi), hệ về `locked` và thao tác kế tiếp
+   (cùng ba loại trên) mở khóa lại; tiếng trong lúc đó vẫn bị bỏ, không phát bù (ADR-0010 §4).
 9. **Tab ẩn:** không phát; tiếng yêu cầu lúc tab ẩn bị bỏ.
 10. **Tải file tiếng:** tải nền lúc khởi động, không chặn màn nào. Tiếng chưa tải xong hoặc tải
     lỗi thì bị bỏ, ghi log một lần. Ứng dụng chạy bình thường khi không có tiếng nào.
@@ -107,7 +109,7 @@ tiếng có giấy phép: **NOT SOURCEABLE**).*
 | Trạng thái | Ý nghĩa | Chuyển sang |
 |---|---|---|
 | `locked` | Chưa có thao tác đầu tiên; mọi tiếng bị bỏ | `ready` ở `pointerup` / `click` / `keydown` đầu tiên; `unavailable` nếu trình duyệt không hỗ trợ |
-| `ready` | Phát được (trừ khi `muted` hoặc tab ẩn) | `unavailable` nếu bộ phát âm thanh hỏng giữa chừng |
+| `ready` | Phát được (trừ khi `muted` hoặc tab ẩn) | `locked` nếu trình duyệt treo lại âm thanh (thao tác kế tiếp mở lại, quy tắc 8); `unavailable` nếu bộ phát âm thanh hỏng giữa chừng |
 | `unavailable` | Không phát được gì; ứng dụng chạy bình thường | Không đổi trong phiên |
 
 `muted` là cờ độc lập, lưu qua phiên.
@@ -266,7 +268,7 @@ và Edge Cases.
 
 | # | Câu hỏi | Ai quyết | Khi nào |
 |---|---|---|---|
-| 1 | ADR: cách phát (Web Audio), định dạng file, nguồn tiếng có giấy phép | ADR | Trước khi code |
+| 1 | ~~ADR: cách phát (Web Audio), định dạng file, nguồn tiếng có giấy phép~~ **Đã trả lời** bởi ADR-0010 (Proposed): Web Audio, WAV mono 16-bit trong `public/audio/`, nguồn tiếng chọn qua `/asset-spec` theo luật provenance | ADR | Trước khi code |
 | 2 | Âm lượng tương đối (dB) | Playtest, trộn âm | Khi playtest MVP |
 | 3 | Tiếng trung tính khi ván kết thúc (một tiếng cho mọi kết quả)? MVP: không | Playtest | Sau MVP |
 | 4 | Ở `check`, tiếng `correct` từng câu có gây áp lực không? MVP: có (Trình chạy đã hiện "Đúng") | Playtest với trẻ | Khi playtest MVP |

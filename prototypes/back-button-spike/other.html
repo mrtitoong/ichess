@@ -1,0 +1,25 @@
+<!DOCTYPE html>
+<!-- PROTOTYPE - NOT FOR PRODUCTION. ADR-0011 spike: the page "outside the app". -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>OUTSIDE</title>
+<style>
+  body { font: 20px/1.4 system-ui, sans-serif; margin: 0; padding: 24px; background: #333; color: #fff; }
+  h1 { font-size: 36px; }
+  a { font-size: 22px; padding: 14px 20px; border-radius: 8px; background: #fff; color: #000; text-decoration: none; display: inline-block; }
+</style>
+</head>
+<body>
+<h1>OUTSIDE — you are not in the app</h1>
+<p>If you got here by pressing Back, the app was left.</p>
+<a id="go" href="index.html">Go to spike</a>
+<script>
+  document.getElementById('go').href = 'index.html' + location.search; // keeps ?mode=alt4
+  const LOG_KEY = 'bbspike.log';
+  const line = `${new Date().toISOString().slice(11, 23)} OUTSIDE page shown\n`;
+  localStorage.setItem(LOG_KEY, (localStorage.getItem(LOG_KEY) || '') + line);
+</script>
+</body>
+</html>

@@ -1,0 +1,194 @@
+<!DOCTYPE html>
+<!-- PROTOTYPE - NOT FOR PRODUCTION. Throwaway spike for ADR-0011 (S1-S5). -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Back-button spike</title>
+<style>
+  body { font: 18px/1.4 system-ui, sans-serif; margin: 0; padding: 12px; }
+  .screen { padding: 16px; border-radius: 8px; margin-bottom: 12px; }
+  #home { background: #dfe9ff; }
+  #game { background: #ffe3c8; }
+  h1 { margin: 0 0 12px; font-size: 32px; }
+  button, a.btn { font-size: 20px; padding: 14px 20px; margin: 4px; border-radius: 8px; border: 1px solid #444; background: #fff; color: #000; text-decoration: none; display: inline-block; }
+  .marks button { font-size: 16px; padding: 10px 14px; }
+  #modal { position: fixed; inset: 0; background: rgba(0,0,0,.5); display: none; align-items: center; justify-content: center; }
+  #modal .box { background: #fff; padding: 24px; border-radius: 12px; text-align: center; }
+  #status { font-family: monospace; font-size: 14px; margin: 8px 0; }
+  textarea { width: 100%; height: 260px; font: 12px/1.3 monospace; }
+  [hidden] { display: none !important; }
+</style>
+</head>
+<body>
+<div id="status"></div>
+
+<section id="home" class="screen">
+  <h1>HOME</h1>
+  <button id="open">Open game</button>
+  <a class="btn" id="outside" href="other.html">Go outside (S5)</a>
+</section>
+
+<section id="game" class="screen" hidden>
+  <h1>GAME</h1>
+  <button id="leave">Leave game</button>
+</section>
+
+<div class="marks">
+  Mark test:
+  <button data-mark="S1">S1</button><button data-mark="S2">S2</button>
+  <button data-mark="S4">S4</button><button data-mark="S5">S5</button>
+</div>
+
+<div id="modal"><div class="box">
+  <p style="font-size:24px">Leave the game?</p>
+  <button id="stay">Stay</button> <button id="go">Leave</button>
+</div></div>
+
+<p>
+  <button id="select">Select log</button>
+  <button id="clear">Clear log</button>
+</p>
+<textarea id="log" readonly></textarea>
+
+<script>
+// ---- log, kept in localStorage so it survives reloads and leaving the page ----
+const LOG_KEY = 'bbspike.log';
+const logEl = document.getElementById('log');
+const t0 = Date.now();
+function act() {
+  const ua = navigator.userActivation;
+  return ua ? `act=${ua.isActive}` : 'act=n/a';
+}
+function log(msg) {
+  const line = `${new Date().toISOString().slice(11, 23)} ${msg}`;
+  const all = (localStorage.getItem(LOG_KEY) || '') + line + '\n';
+  localStorage.setItem(LOG_KEY, all);
+  logEl.value = all;
+  logEl.scrollTop = logEl.scrollHeight;
+}
+logEl.value = localStorage.getItem(LOG_KEY) || '';
+
+// ---- HistoryPort (ADR-0011 Key Interfaces) ----
+const hasMarker = () => history.state?.ichessScreen === true;
+function push() {
+  try { history.pushState({ ichessScreen: true }, '', location.href); return true; }
+  catch (e) { log(`  push FAILED ${e.name}`); return false; }
+}
+function back() {
+  try { history.back(); return true; }
+  catch (e) { log(`  back FAILED ${e.name}`); return false; }
+}
+function clearMarker() {
+  try { history.replaceState(null, '', location.href); return true; }
+  catch (e) { log(`  clearMarker FAILED ${e.name}`); return false; }
+}
+
+// ---- ScreenRouter policy (ADR-0011 Decisions 2, 3, 5), minimal ----
+// ?mode=alt4: Decision 3 as amended 2026-12-17 (no push in popstate; re-add only on Stay).
+// default:    the original restore-first Decision 3 (push inside popstate).
+const MODE = new URLSearchParams(location.search).get('mode') === 'alt4' ? 'alt4' : 'restore';
+document.getElementById('outside').href = 'other.html' + location.search;
+const POP_SETTLE_MS = 1000;
+let screen = 'loading';
+let pending = null;
+let expectedPops = 0;
+let backAt = 0;
+let pops = 0;
+
+function render() {
+  document.getElementById('home').hidden = screen !== 'home';
+  document.getElementById('game').hidden = screen !== 'game';
+  document.getElementById('status').textContent =
+    `mode=${MODE} screen=${screen} hasMarker=${hasMarker()} history.length=${history.length} pending=${!!pending} expectedPops=${expectedPops}`;
+}
+function show(s) { screen = s; render(); }
+function busy() {
+  return !!pending || (expectedPops === 1 && Date.now() - backAt < POP_SETTLE_MS);
+}
+function goHome() {
+  show('home');
+  if (hasMarker()) {
+    expectedPops = 1; backAt = Date.now();
+    if (!back()) expectedPops = 0;
+    log(`  leave-to-home: back() called`);
+  } else {
+    log(`  leave-to-home: no marker, no back()`);
+  }
+  render();
+}
+
+const modal = document.getElementById('modal');
+function requestLeave() {
+  // Stand-in for ai-opponent's guard: shows the confirm while the game runs.
+  modal.style.display = 'flex';
+  return new Promise((resolve) => {
+    document.getElementById('stay').onclick = () => { modal.style.display = 'none'; resolve('stayed'); };
+    document.getElementById('go').onclick = () => { modal.style.display = 'none'; resolve('left'); };
+  });
+}
+function startLeave(source) {
+  if (pending) { log(`  leave (${source}) joins pending`); return pending; }
+  log(`  leave started by ${source}: confirm shown`);
+  pending = requestLeave()
+    .then((ans) => {
+      log(`  answer=${ans} ${act()} hasMarker=${hasMarker()}`);
+      if (ans === 'left') goHome();
+      else if (!hasMarker()) log(`  Stay fallback re-push ok=${push()}`);
+      else log(`  Stay: marker present, no push`);
+      return ans;
+    })
+    .finally(() => { pending = null; render(); });
+  render();
+  return pending;
+}
+
+addEventListener('popstate', () => {
+  const m = hasMarker();
+  const now = Date.now();
+  pops++;
+  log(`POPSTATE #${pops} screen=${screen} hasMarker=${m} pending=${!!pending} expectedPops=${expectedPops} len=${history.length} ${act()}`);
+  if (expectedPops === 1 && now - backAt >= POP_SETTLE_MS) { expectedPops = 0; log('  settle window expired'); }
+  if (expectedPops === 1 && !m) { expectedPops = 0; log('  -> own back() landing'); render(); return; }
+  if (screen === 'home' || screen === 'loading') {
+    if (m) { expectedPops = 1; backAt = now; back(); log('  -> marker at home (Forward/leftover): back()'); }
+    else log('  -> home, no marker: nothing (next Back leaves app)');
+    render(); return;
+  }
+  if (MODE === 'alt4') log('  -> alt4: no push in popstate');
+  else if (!m) log(`  -> restore push ok=${push()}`);
+  else log('  -> marker present, no restore push');
+  if (pending) { log('  -> leave pending: nothing more'); render(); return; }
+  startLeave('Back');
+});
+
+document.getElementById('open').onclick = () => {
+  if (screen !== 'home' || busy()) { log('open refused (not home or busy)'); return; }
+  const pushed = !hasMarker() ? push() : false;
+  show('game');
+  log(`OPEN game pushed=${pushed} ${act()} len=${history.length}`);
+};
+document.getElementById('leave').onclick = () => startLeave('button');
+
+document.querySelectorAll('[data-mark]').forEach((b) => {
+  b.onclick = () => log(`===== ${b.dataset.mark} start =====`);
+});
+document.getElementById('select').onclick = () => { logEl.focus(); logEl.select(); };
+document.getElementById('clear').onclick = () => { localStorage.removeItem(LOG_KEY); logEl.value = ''; };
+
+addEventListener('pageshow', (e) => {
+  const consistent = (screen === 'home') === !hasMarker();
+  log(`PAGESHOW persisted=${e.persisted} screen=${screen} hasMarker=${hasMarker()} consistent=${consistent}`);
+  render();
+});
+addEventListener('pagehide', (e) => log(`PAGEHIDE persisted=${e.persisted} screen=${screen}`));
+
+// ---- boot (ADR-0011 Decision 4) ----
+const nav = performance.getEntriesByType('navigation')[0]?.type ?? 'n/a';
+log(`BOOT mode=${MODE} nav=${nav} state=${JSON.stringify(history.state)} hasMarker=${hasMarker()} len=${history.length}`);
+log(`UA ${navigator.userAgent}`);
+if (hasMarker()) log(`  S4: marker survived reload -> clearMarker ok=${clearMarker()}`);
+show('home');
+</script>
+</body>
+</html>

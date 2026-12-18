@@ -37,8 +37,8 @@
 #   its fields sit two columns past the dash. Quote a value that holds ": ". A
 #   line in any other shape is reported as unsupported layout, with its number.
 
-version: 1
-last_updated: "2026-12-11"
+version: 2
+last_updated: "2026-12-17"
 
 requirements:
 - id: TR-chess-rules-001
@@ -92,9 +92,9 @@ requirements:
 - id: TR-board-002
   system: interactive-board
   gdd: design/gdd/interactive-board.md
-  requirement: "Pointer, touch and keyboard input; modes play/view/select; move-played and move-landed events"
+  requirement: "Pointer and touch input; modes play/view/select; move-played, move-landed and square-tapped events (keyboard control deferred: interactive-board Open Question 2)"
   created: 2026-12-11
-  revised: ""
+  revised: "2026-12-17"
   status: active
 
 - id: TR-board-003

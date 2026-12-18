@@ -40,7 +40,7 @@
 #   unsupported layout, with its number.
 
 version: 1
-last_updated: "2026-12-16"
+last_updated: "2026-12-17"
 
 # ─── STATE OWNERSHIP ─────────────────────────────────────────────────────────
 # Who is the authoritative owner of each piece of shared game state.
@@ -72,6 +72,7 @@ state_ownership:
     write_access: home-only
     referenced_by:
       - docs/architecture/adr-0001-layers-event-bus.md
+      - docs/architecture/adr-0011-screen-routing-back.md
     added: 2026-12-10
     revised: ""
   - state: storage_status
@@ -95,6 +96,27 @@ state_ownership:
     added: 2026-12-11
     revised: ""
 
+  - state: audio_muted
+    status: active
+    owner_system: audio
+    adr: docs/architecture/adr-0010-feedback-audio.md
+    interface: "Audio.isMuted() / setMuted(muted); persisted as settings/audio data { muted: boolean } (schema v1); anything else means sound on"
+    write_access: audio-only
+    referenced_by:
+      - docs/architecture/adr-0010-feedback-audio.md
+    added: 2026-12-17
+    revised: ""
+
+  - state: device_id
+    status: active
+    owner_system: mistake-log
+    adr: docs/architecture/adr-0012-mistake-log-export.md
+    interface: "deviceId: string, made once by mistake-log.hydrate with IdSource.newId() when absent and written with the next put; read-only afterwards; in memory only for a session with storage unavailable"
+    write_access: mistake-log-only
+    referenced_by:
+      - docs/architecture/adr-0012-mistake-log-export.md
+    added: 2026-12-17
+    revised: ""
 # Example:
 #
 # state_ownership:
@@ -168,6 +190,7 @@ interfaces:
     referenced_by:
       - docs/architecture/adr-0004-chess-rules-wrapper.md
       - docs/architecture/adr-0003-stockfish-engine.md
+      - docs/architecture/adr-0012-mistake-log-export.md
     added: 2026-12-10
     revised: ""
   - contract: storage_api
@@ -183,6 +206,8 @@ interfaces:
     signal_signature: "open() -> Promise<StorageStatus> (never rejects); loadAll(ns) -> {records, corruptKeys, state: 'ok'|'newer-version'}; put/remove(ns, key[, data]) -> {ok:true} | {ok:false, reason: PutFailure}; status(); registerSchema(ns, version, upgrade); tabGuard(). PutFailure = not-ready|other-tab|read-only|unknown-namespace|quota|io; expected failures are results, never throws."
     referenced_by:
       - docs/architecture/adr-0005-local-storage.md
+      - docs/architecture/adr-0010-feedback-audio.md
+      - docs/architecture/adr-0012-mistake-log-export.md
     added: 2026-12-11
     revised: ""
   - contract: id_source
@@ -196,6 +221,7 @@ interfaces:
     signal_signature: "IdSource.newId(): string — opaque id, unique across launches; injected by app; tests inject a fixed sequence"
     referenced_by:
       - docs/architecture/adr-0005-local-storage.md
+      - docs/architecture/adr-0012-mistake-log-export.md
     added: 2026-12-11
     revised: ""
   - contract: curriculum_api
@@ -242,6 +268,83 @@ interfaces:
     added: 2026-12-16
     revised: ""
 
+  - contract: audio_api
+    status: active
+    pattern: direct_call
+    producer: audio
+    consumers:
+      - app
+      - home
+    adr: docs/architecture/adr-0010-feedback-audio.md
+    signal_signature: "createAudio({bus, player, storage, isHidden, log}) -> Audio {state, isMuted, setMuted, gesture(e), start, dispose}; SoundPlayer {available, load -> {failed}, resume, running, onStateChange, play(key) -> boolean, stopAll} built by app; pure isUnlockGesture(e); createMuteControl({audio, t, document}) -> {element, dispose} mounted by home; audio listens only to move-landed, exercise-result, practice-complete, check-graded"
+    referenced_by:
+      - docs/architecture/adr-0010-feedback-audio.md
+    added: 2026-12-17
+    revised: ""
+
+  - contract: history_port
+    status: active
+    pattern: direct_call
+    producer: app
+    consumers:
+      - home
+    adr: docs/architecture/adr-0011-screen-routing-back.md
+    signal_signature: "HistoryPort {push(): boolean = pushState({ichessScreen: true}, '', location.href); back(); hasMarker() = history.state?.ichessScreen === true; clearMarker() = replaceState(null, '', location.href); onPop(fn) -> remover}; never throws, false = failed; createScreenRouter({history, clock, log}) -> ScreenRouter {start, screen, show, open, replace, leave, dispose} in home"
+    referenced_by:
+      - docs/architecture/adr-0011-screen-routing-back.md
+    added: 2026-12-17
+    revised: ""
+  - contract: leave_guard
+    status: active
+    pattern: direct_call
+    producer: "screen modules: lesson-runner, ai-opponent, post-game, coach screen"
+    consumers:
+      - home
+    adr: docs/architecture/adr-0011-screen-routing-back.md
+    signal_signature: "LeaveGuard.requestLeave(): Promise<'left'|'stayed'>; does its own side effects (abandoned session, cancelled play, confirm while a game runs, no confirm while scanning) before resolving; resolves on every path; 'left' if its session already ended; one pending leave shared by Back and the in-app leave button"
+    referenced_by:
+      - docs/architecture/adr-0011-screen-routing-back.md
+    added: 2026-12-17
+    revised: ""
+
+  - contract: file_saver
+    status: active
+    pattern: direct_call
+    producer: app
+    consumers:
+      - home
+    adr: docs/architecture/adr-0012-mistake-log-export.md
+    signal_signature: "FileSaver.saveText(fileName, text, 'application/json') -> {ok:true} | {ok:false, reason:'unsupported'|'error'}; never throws; ok:true means the download was started, not that the file was saved"
+    referenced_by:
+      - docs/architecture/adr-0012-mistake-log-export.md
+    added: 2026-12-17
+    revised: ""
+
+  - contract: mistake_log_export
+    status: active
+    pattern: direct_call
+    producer: mistake-log
+    consumers:
+      - home
+    adr: docs/architecture/adr-0012-mistake-log-export.md
+    signal_signature: "mistakeLog.buildExport() -> {fileName, text, notPersisted}; synchronous; no storage call, no state change; called and saved in the same coach tap handler"
+    referenced_by:
+      - docs/architecture/adr-0012-mistake-log-export.md
+    added: 2026-12-17
+    revised: ""
+
+  - contract: wall_clock
+    status: active
+    pattern: direct_call
+    producer: app
+    consumers:
+      - mistake-log
+    adr: docs/architecture/adr-0012-mistake-log-export.md
+    signal_signature: "wallClock.nowMs(): number, epoch ms (Date.now wrapped by app); used for endedAt and exportedAt; distinct from the monotonic clock { now() } of ADR-0001/ADR-0009"
+    referenced_by:
+      - docs/architecture/adr-0012-mistake-log-export.md
+    added: 2026-12-17
+    revised: ""
 # Example:
 #
 # interfaces:
@@ -452,6 +555,68 @@ api_decisions:
     added: 2026-12-16
     revised: ""
 
+  - purpose: feedback_audio_playback
+    status: active
+    api: "one AudioContext created in SoundPlayer.load(); WAV files fetched and decoded with decodeAudioData; each play creates a new AudioBufferSourceNode started synchronously with start(0); master gain 1, loudness mixed into the files"
+    not: "HTMLAudioElement per sound, sounds generated at runtime, a volume setting or tuning.json section"
+    adr: docs/architecture/adr-0010-feedback-audio.md
+    reason: "Owner decision 2026-12-17; overlap and landing-time start (GDD Game Feel, Edge Cases); policy testable with a fake SoundPlayer"
+    referenced_by:
+      - docs/architecture/adr-0010-feedback-audio.md
+    added: 2026-12-17
+    revised: ""
+  - purpose: audio_unlock
+    status: active
+    api: "app forwards every pointerup, click and keydown to audio.gesture(e) for the whole session (capture listeners never removed); context.resume() called synchronously inside the gesture; context leaving running returns audio to locked"
+    not: "unlocking on touch pointerdown, removing the listeners after the first unlock, calling resume() from play() or any non-gesture code"
+    adr: docs/architecture/adr-0010-feedback-audio.md
+    reason: "Engine reference [S]: only gestures grant activation and touch pointerdown does not; lead-programmer blocking item 2 (iPadOS interruption needs a later gesture); owner decision 2026-12-17"
+    referenced_by:
+      - docs/architecture/adr-0010-feedback-audio.md
+    added: 2026-12-17
+    revised: ""
+  - purpose: audio_files
+    status: active
+    api: "five WAV files, mono 16-bit PCM 44.1 kHz, each <= 100 KB, in public/audio/; URL new URL(BASE_URL + 'audio/<name>.wav', document.baseURI) computed only in app; a replaced file gets a new name; every file has an assets/provenance.yaml entry; _ph placeholders never ship"
+    not: "importing sound files with ?url or any import (ADR-0001 section 2), assets/audio/, MP3 or Opus/OGG"
+    adr: docs/architecture/adr-0010-feedback-audio.md
+    reason: "ADR-0001 allows only data/**/*.json from outside src/ (lead-programmer blocking item 1); same URL rule as the engine files (ADR-0002); WAV has no encoder padding"
+    referenced_by:
+      - docs/architecture/adr-0010-feedback-audio.md
+    added: 2026-12-17
+    revised: ""
+  - purpose: screen_history
+    status: active
+    api: "History API only: base entry = Home plus at most one marker entry {ichessScreen: true} pushed with location.href when a screen opens from Home; push/back decided by hasMarker() read at that moment; screen switches make no history call and follow a fixed edge table (lesson->lesson, game->analysis, analysis->lesson); Back restores the marker first, then asks the screen's LeaveGuard; Forward at Home calls back(); stale marker cleared at boot"
+    not: "hash routes, path routes, deep links, Navigation API intercept, beforeunload, re-push only after a declined confirm (unless spike S1 forces it)"
+    adr: docs/architecture/adr-0011-screen-routing-back.md
+    reason: "Owner decisions 2026-12-17; GDD reload returns Home with nothing restored; path routes break ADR-0002's base URL rule; MDN: Navigation API cannot cancel traverse navigations yet. Acceptance gated on the back-button device spike (lead-programmer B1)"
+    referenced_by:
+      - docs/architecture/adr-0011-screen-routing-back.md
+    added: 2026-12-17
+    revised: ""
+
+  - purpose: export_file_download
+    status: active
+    api: "new Blob([text], {type}) -> URL.createObjectURL -> hidden <a download=name> appended, click(), removed -> URL.revokeObjectURL after 60 000 ms; only in src/app/file-saver.ts"
+    not: "showSaveFilePicker, navigator.share with files, data: URLs, a copy-by-hand text box"
+    adr: docs/architecture/adr-0012-mistake-log-export.md
+    reason: "MDN 2026-12-17: Blob, createObjectURL and <a> are available across browsers since 2015 and download works with same-origin blob: URLs; the picker and Web Share are Limited availability and secure-context only; a page cannot detect a blocked download"
+    referenced_by:
+      - docs/architecture/adr-0012-mistake-log-export.md
+    added: 2026-12-17
+    revised: ""
+
+  - purpose: export_file_format
+    status: active
+    api: "one file ichess-mistakelog-<device8>-<YYYYMMDD-HHmm UTC>.json; JSON.stringify(payload, null, 2) + newline, UTF-8 without BOM; payload schema 'ichess-mistakelog', schemaVersion 1 (raised on any change of a field's name, type or meaning), warnings list with 'not-persisted'"
+    not: "compact one-line JSON, a name without the device part, a verdict, names or e-mails"
+    adr: docs/architecture/adr-0012-mistake-log-export.md
+    reason: "Owner decisions 2026-12-17: files from many devices are pooled in one folder; readable in a text editor; mistake-log rules 9-10"
+    referenced_by:
+      - docs/architecture/adr-0012-mistake-log-export.md
+    added: 2026-12-17
+    revised: ""
 # Example:
 #
 # api_decisions:
@@ -592,6 +757,44 @@ forbidden_patterns:
     adr: docs/architecture/adr-0009-board-input-animation.md
     added: 2026-12-16
 
+  - pattern: sound_outside_sound_player
+    status: active
+    description: "No code other than the SoundPlayer built in app may create an AudioContext, decode or fetch a sound file, or play a sound; other modules emit events and audio decides."
+    why: "One context to unlock and one place that decides silence (no sound for wrong moves, losses or errors, GDD rule 6)."
+    adr: docs/architecture/adr-0010-feedback-audio.md
+    added: 2026-12-17
+  - pattern: browser_globals_in_audio_policy
+    status: active
+    description: "src/presentation/audio/ never uses document, window, navigator or matchMedia, except the mute-control file, which takes document by injection; checked by a grep unit test."
+    why: "The policy must run in Vitest under Node with a fake SoundPlayer; globals are not imports, so layers.test.ts cannot catch them."
+    adr: docs/architecture/adr-0010-feedback-audio.md
+    added: 2026-12-17
+  - pattern: history_outside_history_port
+    status: active
+    description: "No code other than the HistoryPort in src/app/history-port.ts uses history, location, pushState, replaceState, back, forward, go or popstate; the ScreenRouter in src/presentation/home/ uses none of window, document, history or location; checked by tests/unit/architecture/history-boundary.test.ts."
+    why: "One place decides what Back does; the router must run in Vitest under Node with a fake history (ADR-0011)."
+    adr: docs/architecture/adr-0011-screen-routing-back.md
+    added: 2026-12-17
+  - pattern: screen_in_url_or_history_state
+    status: active
+    description: "No screen, lesson id or other data in the URL (path, query, hash) or in history state, and no fragment links (href=\"#...\"); the coach link is a button."
+    why: "Nothing is restored on reload (home-navigation Edge Cases), locked lessons must not be reachable by link, and the URL must stay as loaded for ADR-0002's document.baseURI rule."
+    adr: docs/architecture/adr-0011-screen-routing-back.md
+    added: 2026-12-17
+
+  - pattern: download_outside_file_saver
+    status: active
+    description: "No code other than src/app/file-saver.ts uses URL.createObjectURL, URL.revokeObjectURL, a download attribute (property or setAttribute), showSaveFilePicker or navigator.share; checked by a grep unit test."
+    why: "One adapter keeps the browser out of Feature and Presentation logic and keeps the export testable in Node (ADR-0001 section 5)."
+    adr: docs/architecture/adr-0012-mistake-log-export.md
+    added: 2026-12-17
+
+  - pattern: browser_globals_in_mistake_log
+    status: active
+    description: "src/feature/mistake-log/ never uses document, window, navigator or Blob; checked by a grep unit test."
+    why: "buildExport must stay pure and synchronous, testable under Node with fakes."
+    adr: docs/architecture/adr-0012-mistake-log-export.md
+    added: 2026-12-17
 # Example:
 #
 # forbidden_patterns:

@@ -168,7 +168,12 @@ Pillar 4 (gợi ý nhắc thói quen, không đưa đáp án).
       owner) và hủy phiên Xem hậu quả đang mở.
     - **`exercise-result`** (thêm 2026-12-08 cho `feedback-audio.md`): không phải sự kiện kết
       thúc phiên; phát mỗi lần vào trạng thái `exercise-done`, mang `lessonId`, `mode`, chỉ số
-      bài tập và kết quả thô (quy tắc 10).
+      bài tập và kết quả thô (quy tắc 10). Khi kết quả đến từ một nước trên bàn (nước giải của
+      người học, hoặc nước đáp kết thúc bài), hệ phát `exercise-result` **sau `move-landed` của
+      nước đó** (từ listener `move-landed`), không phát trong lúc xử lý `move-played`: bus chạy
+      lồng theo chiều sâu (ADR-0001 §4) nên phát sớm làm tiếng "làm đúng" kêu trước tiếng nước
+      đi (ADR-0010 §3). Kết quả không đến từ nước nào (Bỏ qua, `unavailable`, sai ở `check` qua
+      Xem hậu quả) phát như cũ.
     - MVP không tiếp tục bài dở. Lần sau bài chạy lại từ đầu (từ intro với `practice`).
 12. **Hết luyện tập.** Sau `practice-complete`, hệ hiện màn tổng kết với nút **Làm bài
     kiểm tra** và nút rời đi. Bấm **Làm bài kiểm tra** thì hệ gọi mở một phiên `check`

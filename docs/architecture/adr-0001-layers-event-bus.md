@@ -7,10 +7,10 @@ Proposed
 2026-12-10
 
 ## Last Verified
-2026-12-10
+2026-12-17
 
 ## Decision Makers
-Project owner; Claude (drafting). Engine validation: `lead-programmer` (2026-12-10: 2 blocking items fixed: payload-only consumers stated, test typing via `tsconfig.test.json` + `@types/node` and the regex rationale; minor notes folded in). TD-ADR skipped (lean mode).
+Project owner; Claude (drafting). Engine validation: `lead-programmer` (2026-12-10: 2 blocking items fixed: payload-only consumers stated, test typing via `tsconfig.test.json` + `@types/node` and the regex rationale; minor notes folded in). TD-ADR skipped (lean mode). Amended 2026-12-17 (`data/` import rule, emitter-side queue note; architecture review 2026-12-17 Conflicts 1 and 2): no reviewer agent run.
 
 ## Summary
 iChess code is split into four layers (Foundation, Core, Feature, Presentation) in `src/<layer>/<module>/`. Calls go down; Feature-to-Feature calls are limited to a fixed list of six edges; notifications travel up and sideways through one typed, synchronous event bus. A single composition root (`app`) builds every module through `createX(deps)` factories. A Vitest test enforces the import rules.
@@ -89,10 +89,16 @@ A module may import:
 Adding an edge means amending this ADR. The edge list is a DAG; a cycle is never allowed.
 **Payload-only consumers (no edge):** `consequence-replay` and `post-game` use mistake-detection *results* but never call it (`consequence-replay.md` Dependencies: "không gọi Phát hiện lỗi trực tiếp"; `post-game-analysis.md` Dependencies: "Không gọi trực tiếp"). They receive results as call arguments or event payloads; the result shapes live in `shared-types`. architecture.md's Consumes column is reworded to say so.
 Third-party packages: only `foundation/rules` imports `chess.js`; only `foundation/engine` loads `stockfish` (ADR-0003). `app` may import any module's `index.ts`. Tests are outside these rules.
+**Data files (amended 2026-12-17, review Conflict 1).** A specifier that resolves outside `src/` must resolve into `data/` and end in `.json`; anything else (for example `../../package.json`) fails. A `data/` import is allowed only from:
+- `src/app/**`, or
+- a `generated/` folder (`src/<layer>/<module>/generated/`), meaning files written by `tools/` scripts (ADR-0006 `lessons.generated.ts`, ADR-0007 key and table files).
+
+Two paths are narrower. `data/curriculum/lessons/**` may be imported only from a `generated/` folder, never from `src/app/**`. `data/mistake-detection/topics.json` is imported by nothing under `src/`: it is read at build time by tests and tools only (ADR-0006, ADR-0008). The layer rules still apply to a `generated/` file. Which of `app` or `foundation/i18n/generated/` imports the non-lesson i18n tables is left to ADR-0007.
 Everything else between Feature modules (and anything upward) goes through the bus.
 
 ### 3. Enforcement
 `tests/unit/architecture/layers.test.ts` (Vitest) reads `src/**/*.{ts,js}` from the project root found via `import.meta.dirname` (not the cwd), strips comments, and extracts specifiers from static `import`/`import type`/`export … from`/`export * from`, dynamic `import('…')` (a non-literal specifier fails the test), `import.meta.glob(…)` patterns and `new URL('…', import.meta.url)`; query suffixes (`?raw`, `?worker`) are removed and directory imports resolve to `index.ts`. It resolves relative paths to `<layer>/<module>`, and fails on any import that breaks §2 (wrong direction, unlisted edge, deep import, forbidden package). The allowed-edge table is a constant in that test and must match §2. `import type` counts as an edge.
+- **Amended 2026-12-17:** the same scan applies the data-file rule of §2 to every specifier that resolves outside `src/` (static, dynamic, `import.meta.glob`, `new URL`). The `generated/` folder name and the two narrow paths are constants in `layers.test.ts` and must match §2.
 - **Why a regex scan, not an AST:** TypeScript 7 ships no JavaScript compiler API (`breaking-changes.md`), so `typescript` cannot parse files from a test; the 5.9.3 fallback would be a second compiler only for this.
 - **Typing tests and tools:** one `tsconfig.node.json` (extends the root, `include: ["tests", "tools", "src"]`, `types: ["vite/client", "node"]`) is checked by `tsc --noEmit -p tsconfig.node.json`, right after `tsc --noEmit`, in both `build` and `build:single`. It is the only config for `tests/` and `tools/`; ADR-0003 and ADR-0006 refer to it. This needs **`@types/node` 24.19.4** (exact pin, matching the Node 24 line; owner decision 2026-12-10) as a devDependency (also needed by ADR-0003's `NodeTransport`); it is not installed today.
 - **Amended 2026-12-16** (architecture review 2026-12-11, Conflict 2): `tsconfig.test.json` became the single `tsconfig.node.json` above, which also covers `tools/`, and the check runs in both builds.
@@ -111,6 +117,7 @@ function createEventBus(deps: { log: (msg: string, err: unknown) => void; maxDep
 - **Snapshot**: listeners added during an emit do not receive it; a listener **removed** during an emit is skipped if it has not run yet (so a closed session never hears a late event). Registering the same function twice for one event type registers it once.
 - **Nested emits are delivered at once (depth-first)**, like a function call. A nesting depth above `maxDepth` (default 16) is logged and that emit is dropped, to catch loops. The depth counter is decremented in `finally`.
 - **Errors**: each listener runs in its own `try/catch`; a throw is passed to `log` with the event name and the remaining listeners still run. If a listener returns a thenable, its rejection is also passed to `log` (async listeners are discouraged but cannot leak errors). `log` itself is wrapped, so `emit` never throws.
+- **Emitter-side queues (amended 2026-12-17, review Conflict 2).** The bus never defers or reorders: every `emit` is delivered at once, depth-first. A module may hold its own events and call `emit` for them later, in an order it documents. The board does this (ADR-0009 §3: a non-reentrant outbox, model order). Consumers of such a module's events rely on that module's ordering, not on depth-first delivery.
 - **Payloads**: defined once in `shared-types` (`EventMap`) with **flat keys** (one key per event; no `'a' | 'b'` keys, which are not valid TypeScript); every payload type is deeply read-only (`readonly` fields, `ReadonlyArray`), since `Readonly<>` is shallow; listeners never mutate them, and consumers read data from the payload, never from the emitter's state.
 - One bus instance per app, created by `app` and injected; no global bus.
 
@@ -143,6 +150,8 @@ FOUNDATION rules ◄── engine    storage ──► i18n    events    shared-
 - Must define every event payload in `shared-types` `EventMap`; must never emit an event not in it.
 - Listeners must not throw on purpose to signal anything, and must not mutate payloads.
 - Must keep the allowed-edge constant in `layers.test.ts` identical to §2.
+- Must import `data/**/*.json` only from `src/app/**` or a `generated/` folder; must never import `data/curriculum/lessons/**` from `app`, nor `data/mistake-detection/topics.json` from anywhere in `src/`.
+- A module that queues its own events must state their order in its own ADR and call `bus.emit` once per queued event.
 
 ## Alternatives Considered
 
@@ -159,7 +168,7 @@ FOUNDATION rules ◄── engine    storage ──► i18n    events    shared-
 ### Alternative 3: Breadth-first (queued) nested emits
 - **Pros**: no recursion.
 - **Cons**: a nested event runs after the current one finishes, so the order differs from a plain call chain and from GDD assumptions.
-- **Rejection Reason**: owner chose depth-first; the depth limit catches loops.
+- **Rejection Reason**: owner chose depth-first; the depth limit catches loops. (This concerns the bus; see the emitter-side queue note in §4.)
 
 ### Alternative 4: Strict "bus only" between Feature modules
 - **Cons**: request/response over events for `submitMove`, opening replay sessions, mastery queries; loses return types; contradicts approved GDDs.
@@ -177,6 +186,7 @@ FOUNDATION rules ◄── engine    storage ──► i18n    events    shared-
 - Event order is predictable in tests.
 
 ### Negative
+- Events of a module with its own outbox (the board) are delivered in outbox order, not depth-first; a listener must not assume a nested board event arrives before the outer one.
 - A slow or recursive listener blocks the main thread (accepted; depth limit and light listeners).
 - With depth-first delivery, a later listener of event A can see a nested event B (emitted by an earlier listener of A) before it sees A itself. GDD ordering must not assume otherwise.
 - `@types/node` becomes a pinned devDependency.
@@ -210,7 +220,7 @@ FOUNDATION rules ◄── engine    storage ──► i18n    events    shared-
 2. First code story: install `@types/node` (exact pin), add `tsconfig.node.json`, create the folder skeleton, `events`, `shared-types`, `app/main.ts`, and `layers.test.ts`; remove or move the template sample code in `src/`.
 
 ## Validation Criteria
-- `layers.test.ts` passes on the skeleton and fails on a planted upward import, an unlisted same-layer import, a deep import, an `import type` upward, and a non-literal dynamic import; it ignores an import written inside a comment.
+- `layers.test.ts` passes on the skeleton and fails on a planted upward import, an unlisted same-layer import, a deep import, an `import type` upward, and a non-literal dynamic import, a `feature/*` file importing `data/tuning/tuning.json`, `app` importing `data/curriculum/lessons/x.json`, any `src/` file importing `data/mistake-detection/topics.json`, and a `../../package.json` import; it passes on a `generated/` file importing `data/curriculum/lessons/x.json`; it ignores an import written inside a comment.
 - `tsc --noEmit -p tsconfig.node.json` passes.
 - Bus unit tests: registration order; listener added during emit not called; listener removed during emit skipped; duplicate registration counted once; rejected async listener logged; nested emit delivered before the outer emit continues; depth above the limit logged and dropped; a throwing listener logged while others still run.
 - ai-opponent AC 12 passes as an integration test.

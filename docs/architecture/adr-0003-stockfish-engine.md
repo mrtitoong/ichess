@@ -10,7 +10,7 @@ Proposed
 2026-12-10 (spike `prototypes/stockfish-spike/`: browser Worker on Vite 8.3.4, plus Node 24 probe)
 
 ## Decision Makers
-Project owner; Claude (drafting). Engine validation: `lead-programmer` (2026-12-10: 3 blocking items fixed: restarting→failed, play timeout/illegal fallback, CommonJS loading under ESM; minor notes folded in). TD-ADR skipped (lean mode). Licence direction: project owner, pending legal advice (not decided here).
+Project owner; Claude (drafting). Engine validation: `lead-programmer` (2026-12-10: 3 blocking items fixed: restarting→failed, play timeout/illegal fallback, CommonJS loading under ESM; minor notes folded in). TD-ADR skipped (lean mode). Licence direction: project owner, pending legal advice (not decided here). **Amended 2026-12-17** (architecture review 2026-12-17, TR-ai-opponent-002): new §9 Latency budget for coached mode; owner chose budget allocation with caps unchanged. Nothing new was run, so Last Verified is unchanged.
 
 ## Summary
 The `engine` module runs Stockfish 19.0.1 lite-single in one Web Worker behind a narrow `Engine` API (`play`, `analyse`, `levels`, `state`, `cancel`). The module owns UCI, a single FIFO queue with per-owner supersede, the load/crash state machine and the weakening layer, all over an injected transport so it is tested without a browser. The GPL-3.0 release direction stays an open decision that must be settled before any release outside club-internal use.
@@ -134,6 +134,14 @@ Stockfish is GPL-3.0. Whether and how the app can be released beyond club-intern
 Architectural consequence: the engine stays replaceable behind `Engine` + `EngineTransport`; nothing outside `engine` may depend on Stockfish specifics (UCI, option names, score quirks).
 Gate: **no release outside club-internal use until the owner records the licence decision** (an amendment to this ADR or a new ADR).
 
+### 9. Latency budget, coached mode (AC 29) — amended 2026-12-17
+- **Critical path.** From the learner's move to the bot's move (ai-opponent F1: `T = max(bot_min_think_ms, T_check + T_play)`), two engine requests sit on the path, in this order through the single FIFO of §5: (1) `analyse` of the position after the learner's move (owner `:live`, `analysis_depth` 14, capped by `analysis_time_cap_ms`); (2) `play` for the bot (`depth` 4–10 by level, capped by `play_time_cap_ms`).
+- The pre-analysis `analyse` of `P_before` (started by `beginTurn`) runs while the learner thinks and is **off** the critical path, unless the learner moves before it finishes. That case gives the F1 worst case: `T_check` ≤ 2 × `analysis_time_cap_ms` + 50 ms, then `play` ≤ `play_time_cap_ms`, so T ≤ 4550 ms.
+- **This ADR does not change the caps or F1.** `analysis_time_cap_ms` and `play_time_cap_ms` (1500 each) are owned by the GDD and the registry; they bound the worst case (AC 29 max ≤ 4600 ms) and do not decide the median.
+- **The engine adds no wait of its own** on the path beyond what §5–6 define (one `ucinewgame` + `isready` per request): no timer, delay, retry or priority. The `bot_min_think_ms` wait belongs to `ai-opponent`.
+- **If the PC median in AC 29 exceeds 1000 ms**, the levers are data (`analysis_depth`, level `depth` / `N` in `data/tuning/tuning.json`) or a GDD change through `/propagate-design-change`, not engine code and not a change to §5's queue rules.
+- **NOT SOURCEABLE:** the median of "post-move `analyse` + `play`" on PC and tablet is not covered by the spike or `docs/engine-reference/web/`; the spike has only 150–800 ms per depth-14 search on one dev PC. AC 29 is the first measurement (Validation Criteria).
+
 ### Key Interfaces
 `Engine`, `EngineTransport`, `TransportFactory`, `Score`, `EngineResult`, `EngineState` as above.
 
@@ -146,6 +154,7 @@ Gate: **no release outside club-internal use until the owner records the licence
 - Must resolve every request exactly once; late lines for a cancelled id are dropped.
 - Must read all limits and the level table from data: `data/tuning/tuning.json`, section `engine`, injected as `deps.tuning` (ADR-0008); never import the file from the module.
 - A Node transport must defer every command out of the engine callback.
+- Must not add an engine-side delay, minimum think time or priority logic on the coached path; the wait is `ai-opponent`'s `bot_wait_ms` (§9).
 - Must not import anything from `prototypes/`.
 - Tests: type-checked by `tsconfig.node.json` (ADR-0001; `types: ["vite/client", "node"]`, TS 7 defaults to `types: []`); the Vitest config limits `include`/`dir` so `prototypes/` is never collected; `.vitest/` is git-ignored; every `expect(...).resolves` is awaited.
 
@@ -189,6 +198,7 @@ Gate: **no release outside club-internal use until the owner records the licence
 - Vitest 5 may not run the Node transport cleanly (worker pools, wasm, CommonJS). Mitigation: the **first engine story** is a smoke test of the real engine under Vitest (load, `readyok`, one `go depth`); the probe already ran in plain Node; if Vitest fails, [Int] tests run as a plain Node script or via Playwright.
 - Tablet timings unknown (GDD OQ 2). Mitigation: measure before the MVP lock; limits are data.
 - Licence: see Open Decision. Mitigation: release gate above.
+- AC 29 median may exceed 1000 ms on PC or tablet when the learner moves before pre-analysis finishes. Mitigation: measure in the first ai-opponent [Perf] story; tune data first (§9).
 
 ## GDD Requirements Addressed
 
@@ -204,12 +214,14 @@ Gate: **no release outside club-internal use until the owner records the licence
 | stockfish-integration.md | States and Transitions; load timeout; restart max | §7 |
 | stockfish-integration.md | OQ 7: GPL needs legal advice | §8 Open Decision + release gate |
 | ai-opponent.md | Core Rule 5: `play` sent only after the in-game check returns | Single FIFO; no priority logic needed |
+| ai-opponent.md | AC 29 / F1: coached median ≤ 1000 ms, max ≤ 4600 ms on PC | §9 allocates the critical path and the levers; measurement in Validation Criteria |
 
 ## Performance Implications
 - **CPU**: off main thread; desktop depth 14 ≈ 150-800 ms depending on position (spike).
 - **Memory**: one wasm instance; not measured.
 - **Load Time**: background load at app start; desktop `readyok` ≈ 160 ms (browser), ≈ 240-290 ms (Node).
 - **Network**: none beyond ADR-0002's files.
+- **Coached latency**: see §9; critical path is one `analyse` + one `play`; worst case 4550 ms (F1); median unmeasured.
 
 ## Migration Plan
 No engine code exists. architecture.md §Data Flow 3 ("per-owner queue") and §API Boundaries/engine are updated to match §4-5 when this ADR is written (owner approval).
@@ -220,6 +232,7 @@ No engine code exists. architecture.md §Data Flow 3 ("per-owner queue") and §A
 - GDD [Int] criteria pass against the real engine via `NodeTransport` (AC 13/14 rewritten to `analyse` k=1).
 - E2E: engine reaches `ready` in a served build (ADR-0002); a forced worker crash leads to `restarting` then `ready`, a second crash to `failed`.
 - A real-play ai-opponent game sends only `play` (ai-opponent AC 15).
+- (Amended 2026-12-17) AC 29 on PC with the real engine: learner move → bot move, median ≤ 1000 ms and max ≤ 4600 ms; the quick-move case (move before pre-analysis finishes) reported separately. Repeat on a club tablet and record the numbers; they decide whether `analysis_depth` changes.
 
 ## Related
 - ADR-0002 (build, packaging, release): depends on

@@ -215,4 +215,4 @@ No existing storage code. `app` constructs `storage` in the order of `architectu
 - `design/gdd/local-storage.md` (primary), `mastery-check.md`, `mistake-log.md`, `feedback-audio.md`, `home-navigation.md`, `ai-opponent.md`.
 - `docs/architecture/architecture.md` §storage, Open Questions 4 and 7 (both closed by this ADR once Accepted), Required ADRs 5 and 10.
 - ADR-0001 (layers, `storage-status`), ADR-0002 (deployment origin, `file://`).
-- **Pending GDD sync:** `mistake-log.md` rule 9 export field list does not yet include `tabGuard` (and the persistence result from `meta`). Owner chose to handle it in a separate pass (2026-12-11).
+- **GDD sync done 2026-12-18:** `mistake-log.md` rule 9 and AC 27 now list `tabGuard`; the persistence result reaches the export as the `warnings` code `not-persisted` (ADR-0012).

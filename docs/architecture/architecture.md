@@ -3,11 +3,11 @@
 ## Document Status
 
 - Version: 1
-- Last Updated: 2026-12-10
+- Last Updated: 2026-12-18 (status, ADR Audit, EventMap `check-graded`, audio and home rows, Open Questions 1/8/9 refreshed after architecture-review 2026-12-17d)
 - Engine: Web — Vite 8.3.4, TypeScript 7.0.2 (test: Vitest 5.0.5, Playwright 1.64.1)
 - Config at write time: `workflow: standard`, `docs.density: balanced`, `review_mode: lean`, `automation: collaborative`
 - GDDs Covered (15 MVP, all Approved): chess-rules, stockfish-integration, interactive-board, curriculum, mistake-detection, consequence-replay, lesson-runner, mastery-check, ai-opponent, post-game-analysis, local-storage, mistake-log, i18n, home-navigation, feedback-audio. Source context: `game-concept.md`, `systems-index.md`.
-- ADRs Referenced: none. No ADR exists yet (`docs/architecture/adr-*.md` globbed 2026-12-10, no match).
+- ADRs Referenced: ADR-0001 to ADR-0012, all Proposed (2026-12-18). Acceptance order: `architecture-review-2026-12-17d.md`, ADR Dependency Order. When this document was first written (2026-12-10) no ADR existed.
 - Depth of GDD reading: Summary and Dependencies of all 15 GDDs, plus Detailed Design of local-storage, stockfish-integration, ai-opponent, interactive-board and parts of mistake-detection and mastery-check. The remaining Detailed Design, Formulas and Acceptance Criteria sections were **not** scanned. The requirement baseline below is therefore system-level and provisional.
 - TD-ARCHITECTURE: 2026-12-10 — skipped — lean mode
 - LP-FEASIBILITY: 2026-12-10 — skipped — lean mode
@@ -119,14 +119,14 @@ Engine-risk flags for Foundation and Core: engine HIGH (Vite 8 worker/wasm, NOT 
 | mastery (#8) | Pass/lock state per lesson, pass threshold | `canPractice`, `canTakeCheck`, `getLessonState`, `nextLesson`, `learnedTimestamps` | curriculum, runner events, storage |
 | ai-opponent (#9) | Game session (coached / real-play), game record | create session; events `game-ended`, `scan-finished` | rules, engine, board, mistake-detection, consequence-replay |
 | post-game (#10) | Mistake list by topic for the last game | `hasAnalysis()`; events `lesson-link-opened`, `replay-opened` | curriculum, mistake-detection results (payload only, no call), ai-opponent events, mastery, consequence-replay (opens `post-game` session) |
-| mistake-log (#12) | Per-game mistake records, before/after metric, data export | metric queries, export | ai-opponent events, mastery, curriculum, storage |
+| mistake-log (#12) | Per-game mistake records, before/after metric, data export | metric queries, `buildExport()` (synchronous, pure; ADR-0012) | ai-opponent events, mastery, curriculum, storage, rules (`create`/`apply`/`external`/`pgn` for each game's PGN; `GameResult` / `ExternalEvent` shapes still undefined, ADR-0012 amendment), `IdSource`, `wallClock` (epoch ms, ADR-0012) |
 
 ### Presentation
 
 | Module | Owns | Exposes | Consumes | Browser APIs |
 |---|---|---|---|---|
-| home (#14) | Single router (7 screens), in-memory `lastActivity`, primary button | `navigate`, Back | mastery, curriculum, runner, ai-opponent, post-game, mistake-log, storage, i18n | hash/History routing — NOT SOURCEABLE |
-| audio (#16) | Decoded buffers, state `locked/ready/unavailable`, mute flag | listens only: `move-landed`, `exercise-result`, `practice-complete`, `check-graded` | storage (`settings/audio`), i18n | `AudioContext`, unlock on `pointerup`/`click`/`keydown`, `visibilitychange` (sourced) |
+| home (#14) | Single router (7 screens) as `ScreenRouter`, in-memory `lastActivity`, primary button | `open`, `replace`, `leave`, `show`; Back through the `HistoryPort` | mastery, curriculum, runner, ai-opponent, post-game, mistake-log, storage, i18n | History API only through a `HistoryPort` built by `app`; the URL never changes; base entry plus at most one marker (ADR-0011, Proposed; MDN read 2026-12-17; browser interventions NOT SOURCEABLE, spike concluded on Chrome desktop). The `coach` screen's `LeaveGuard` is Home's own and resolves `'left'` at once (ADR-0011 Decision 5). Coach export through a `FileSaver` built by `app` (ADR-0012, Proposed) |
+| audio (#16) | Decoded buffers, state `locked/ready/unavailable`, mute flag | listens only: `move-landed`, `exercise-result`, `practice-complete`, `check-graded` | storage (`settings/audio`), i18n | `AudioContext` + decoded WAV from `public/audio/` through a `SoundPlayer` built by `app`; every `pointerup`/`click`/`keydown` forwarded for the whole session; `visibilitychange` (sourced); mute control built by `app`, mounted by `home` (ADR-0010, Proposed) |
 
 ### Dependency diagram (→ direct call, ⇢ events only)
 
@@ -207,11 +207,11 @@ Storage owns the envelope `{v, writtenAt, data}`, the namespaces `mastery`, `mis
 4a storage.open()   ──► async, up to open_timeout_ms (provisional 5000 ms, NOT SOURCEABLE)
 4b engine.load()    ──► async, never blocks the UI
 5  once storage is ready/degraded/unavailable:
-      mastery.hydrate, mistake-log.hydrate, audio reads settings/audio
+      mastery.hydrate, mistake-log.hydrate, audio.start(): reads settings/audio, then loads public/audio/*.wav in the background (ADR-0010)
 6  mistake-detection, consequence-replay, lesson-runner, ai-opponent, post-game
       (constructed by DI, no I/O at construction)
-7  home mounts: loading → home, or → blocked screen when storage = other-tab
-   audio stays `locked` until the first gesture (pointerup / click / keydown)
+7  home: router.start() (subscribes to popstate, clears a stale history marker; ADR-0011), then mounts: loading → home, or → blocked screen when storage = other-tab
+   audio stays `locked` until a gesture (pointerup / click / keydown); app forwards gestures for the whole session, so a re-suspended context unlocks again (ADR-0010)
 ```
 
 `app` builds everything with dependency injection so tests can swap `rules`, `engine` and `storage` for fakes. Home waits for storage but never for Stockfish.
@@ -242,7 +242,7 @@ interface EventMap {   // lives in shared-types (ADR-0001); flat keys only
   'square-tapped':      { square: Square };
   'exercise-result':    { /* TBD in the lesson-runner story */ };
   'practice-complete':  { lessonId: string };
-  'check-graded':       { lessonId: string; passed: boolean };
+  'check-graded':       { lessonId: string; verdict: 'pass' | 'fail' /* + counts, requiredCorrect, unlockedLessonId per mastery-check.md; final in the first runner story (OQ 5) */ };
   'game-ended':         { record: GameRecord };
   'scan-finished':      { gameId: string; result: ScanResult; scanComplete: boolean };
   'retry-requested':    { sessionId: string };
@@ -375,46 +375,24 @@ Invariants: `mastery` does not block the runner (Home asks first); only `curricu
 
 | Module | Entry | Emits | Listens |
 |---|---|---|---|
-| lesson-runner | `open(lessonId, mode)` | `exercise-result`, `practice-complete`, `check-graded` | `move-played`, `square-tapped`, `dismissed`, `retry-requested`, `cancelled` |
+| lesson-runner | `open(lessonId, mode)`; `requestLeave()` (ADR-0011) | `exercise-result`, `practice-complete`, `check-graded` | `move-played`, `square-tapped`, `dismissed`, `retry-requested`, `cancelled` |
 | consequence-replay | open session `exercise` / `coached-move` / `post-game` | `retry-requested`, `dismissed`, `cancelled` | — |
-| ai-opponent | create session (mode, colour, level) | `game-ended`, `scan-finished` | `move-played`, `retry-requested`, `dismissed`, `cancelled` |
-| post-game | `hasAnalysis()` | `lesson-link-opened`, `replay-opened` | `game-ended`, `scan-finished` |
+| ai-opponent | create session (mode, colour, level); `requestLeave()` (ADR-0011: confirm while running, none while scanning) | `game-ended`, `scan-finished` | `move-played`, `retry-requested`, `dismissed`, `cancelled` |
+| post-game | `hasAnalysis()`; `requestLeave()` (ADR-0011) | `lesson-link-opened`, `replay-opened` | `game-ended`, `scan-finished` |
 | mistake-log | metric queries, export | — | `game-ended`, `scan-finished`, `lesson-link-opened`, `replay-opened` |
-| audio | `mute()`, `unmute()` | — | `move-landed`, `exercise-result`, `practice-complete`, `check-graded` |
-| home | `navigate(screen)`, Back | — | `game-ended`, `scan-finished`, `storage-status` |
+| audio | `start()`, `setMuted(muted)`, `isMuted()`, `gesture(e)`, `state()`; `createMuteControl` mounted by home (ADR-0010) | — | `move-landed`, `exercise-result`, `practice-complete`, `check-graded` |
+| home | `ScreenRouter`: `start`, `open`, `replace` (edge table), `leave`, `show` (ADR-0011); Back through the `HistoryPort` | — | `game-ended`, `scan-finished`, `storage-status` |
 
 Contracts use plain TypeScript types. The one browser type in a boundary is `Worker`, inside `engine`.
 
 ## ADR Audit
 
-**ADR quality check: did not run.** There are no ADRs, so there was nothing to check (glob `docs/architecture/adr-*.md`, 2026-12-10). The Engine Compat / Version / GDD Linkage / Conflicts check is to be run by `/architecture-review` when the first ADR exists. An empty table here must not be read as "all valid".
+**Superseded 2026-12-18.** The 2026-12-10 audit here (no ADRs, 0 of 22 provisional requirements covered) is replaced by the outputs of `/architecture-review`, which regenerates them on each run:
 
-**Traceability: 0 of 22 requirements covered, 22 gaps.** All IDs are provisional (registry `requirements: []`) and must not be cited in stories until `/architecture-review` registers them and assigns permanent IDs. The baseline is system-level (see Document Status for the reading depth).
+- Traceability matrix: `docs/architecture/requirements-traceability.md` (permanent IDs in `tr-registry.yaml`).
+- Latest review: `docs/architecture/architecture-review-2026-12-17d.md`, verdict CONCERNS. 29 requirements: 0 covered by Accepted ADRs, 25 covered by Proposed ADRs, 4 partial (TR-stockfish-002, TR-mistake-detection-001, TR-mistake-detection-003, TR-lesson-runner-001), 0 gaps. ADRs with an Engine Compatibility section: 12 of 12.
 
-| Req ID (provisional) | GDD | Requirement | Domain | ADR coverage |
-|---|---|---|---|---|
-| TR-chess-rules-001 | chess-rules | Wrap chess.js 1.4.0; systems exchange FEN and UCI only | Core | — GAP |
-| TR-chess-rules-002 | chess-rules | `free-move` exercise mode | Core | — GAP |
-| TR-stockfish-001 | stockfish-integration | Stockfish 19 lite WASM, single-thread, one Worker | Core / Threading | — GAP |
-| TR-stockfish-002 | stockfish-integration | Worker + wasm packaging under Vite 8; GPL-3.0 | Build | — GAP |
-| TR-stockfish-003 | stockfish-integration | Strength-reduction layer, levels `beginner-1…4`, shared FIFO queue with owner supersede | Core | — GAP |
-| TR-board-001 | interactive-board | Board and pieces in SVG or Canvas | UI / Rendering | — GAP |
-| TR-board-002 | interactive-board | Pointer, touch and keyboard input; modes `play`/`view`/`select`; `move-landed` | Input | — GAP |
-| TR-board-003 | interactive-board | Colour-blind-safe annotation layer; reduced motion | UI / A11y | — GAP |
-| TR-curriculum-001 | curriculum | Lesson data in files, validated at build | Data / Build | — GAP |
-| TR-curriculum-002 | curriculum | File format and loading strategy | Data | — GAP |
-| TR-mistake-detection-001 | mistake-detection | Detect 3 mistake types; test-position suite; scan contract | Core | — GAP |
-| TR-consequence-replay-001 | consequence-replay | Replay on a game copy via board `showFrame` | Feature | — GAP |
-| TR-lesson-runner-001 | lesson-runner | Exercise state machine; events `exercise-result`, `practice-complete`, `check-graded` | Feature | — GAP |
-| TR-mastery-001 | mastery-check | Unlock and pass state, persisted | Progression | — GAP |
-| TR-ai-opponent-001 | ai-opponent | Game-session controller; emits `game-ended`, `scan-finished` | Feature | — GAP |
-| TR-post-game-001 | post-game-analysis | Mistake list by topic linking to lessons | Feature | — GAP |
-| TR-local-storage-001 | local-storage | Browser storage, atomic record writes, other-tab detection, quota | Persistence | — GAP |
-| TR-mistake-log-001 | mistake-log | Per-game records, before/after metric, data export | Persistence | — GAP |
-| TR-i18n-001 | i18n | String keys, library and file format, plural rules, build-time key scan | Core | — GAP |
-| TR-home-001 | home-navigation | Single screen router, Back handling, 7 screens | UI | — GAP |
-| TR-audio-001 | feedback-audio | Web Audio; unlock on `pointerup`/`click`/`keydown`; persisted mute | Audio | — GAP |
-| TR-build-001 | CLAUDE.md, project.yaml | `build:single` vs Stockfish worker/wasm conflict | Build | — GAP |
+No coverage table is kept here, so this document cannot drift from the matrix.
 
 ## Required ADRs
 
@@ -438,13 +416,15 @@ At `standard` only the critical ADRs are listed. Numbers are a proposed order, n
 | # | ADR | Covers | Source status |
 |---|---|---|---|
 | 8 | Board: pointer/touch handling and animation — **written as ADR-0009 (Proposed)**: Pointer Events on the SVG root, pure model + injected SVG view, rAF animation with an injected clock, reduced motion as 0 ms with events kept; keyboard part of TR-board-002 stays a GAP | TR-board-002/003 | Pointer Events sourced; touch behaviour on tablets, `prefers-reduced-motion` NOT SOURCEABLE (device checklist before Accepted) |
-| 9 | Audio (Web Audio, file format, licensed sources) | TR-audio-001 | Unlock rules sourced; sound sources NOT SOURCEABLE |
+| 9 | Audio (Web Audio, file format, licensed sources) — **written as ADR-0010 (Proposed)**: Web Audio buffers behind an injected `SoundPlayer`, WAV mono 16-bit in `public/audio/`, gestures forwarded for the whole session, provenance rule (sources via `/asset-spec`) | TR-audio-001 | Unlock rules sourced; iPadOS context states, WAV on Safari and decode-before-unlock NOT SOURCEABLE (Verification Required) |
 | 10 | Identifiers (`gameId`, `deviceId`) — **merged into ADR-0005** (2026-12-11) | ai-opponent, mistake-log | See ADR-0005 |
+| 12 | Screen routing and browser Back — **written as ADR-0011 (Proposed)**: URL never changes, base entry plus at most one history marker, Back asks each screen's `LeaveGuard` first and re-adds the entry only from the Stay tap (amended 2026-12-17: spike run 1 rejected restore-first on real Chrome), `replace` edge table, Forward ignored | TR-home-002 | MDN History pages read 2026-12-17; browser interventions on history entries NOT SOURCEABLE — back-button spike concluded (Stay re-add passed on Chrome desktop; Android Chrome and Safari iPadOS untested, owner accepted the risk) |
+| 13 | Mistake-log data export — **written as ADR-0012 (Proposed)**: synchronous pure `buildExport()` in mistake-log, one `FileSaver` built by `app` (Blob, object URL, hidden `<a download>`, revoke after 60 s), file `ichess-mistakelog-<device8>-<YYYYMMDD-HHmm UTC>.json`, pretty JSON, `schemaVersion` 1 | TR-mistake-log-001 (export part) | MDN read 2026-12-17; tablet download behaviour NOT SOURCEABLE (manual check on club devices); a blocked download cannot be detected |
 
 ### Can defer
 
 - Open-licence piece set and its licence check: `/art-bible`.
-- Layout, touch-target sizes, URL routing rules: `/ux-design`.
+- Layout, touch-target sizes: `/ux-design`. (URL routing is no longer deferred: ADR-0011 decides that the URL never changes.)
 - Accounts and sync (Supabase), online play, Elo: Alpha tier.
 
 ### Suggested order
@@ -463,13 +443,13 @@ ADRs 2 and 3 first, because they carry the highest risk and depend on whether wo
 
 | # | Question | Resolve in | Before |
 |---|---|---|---|
-| 1 | How does Stockfish lite load in a Worker under Vite 8 (worker/wasm import syntax, `build:single` conflict)? | ADR 2, 3 + spike | Any engine code |
+| 1 | ~~How does Stockfish lite load in a Worker under Vite 8?~~ — resolved by ADR-0002 (worker and wasm in `public/`, classic Worker by URL; `build:single` is an engine-less boot smoke only, §5) and ADR-0003 (spike `prototypes/stockfish-spike/`). Both Proposed | — | — |
 | 2 | GPL-3.0 licence and release direction (publish source, own engine, other). Needs legal advice | ADR 3 (project owner) | Other systems depend further on a bundled Stockfish |
 | 3 | Stockfish lite performance on the club tablets: not measured | Device measurement, ADR 3 | Pre-Production gate |
 | 4 | Storage mechanism, quota, other-tab detection, persistent-storage request — proposed in ADR-0005 (Proposed); quota and `max_games` still unmeasured | ADR 5 | `storage` code |
 | 5 | Payloads of `exercise-result` and `check-graded`; final signatures of the four `mistake-detection` calls (pending ai-opponent Open Question 10) | First runner / ai-opponent story | Runner and ai-opponent code |
 | 6 | ~~setGame second parameter~~ — resolved 2026-12-10: `instant` in the GDDs is the value of `motion`, not a different signature. No GDD change | — | — |
 | 7 | How `gameId` and `deviceId` are generated — proposed in ADR-0005 (Proposed): injected `IdSource`, `crypto.randomUUID()` (secure context only, MDN) with a `getRandomValues` fallback | ADR 5 | ai-opponent code |
-| 8 | TS 7 configuration for the worker file (`lib` `WebWorker` vs `DOM`, `types: []`) | ADR 2 | `engine` code |
-| 9 | Slide animation (CSS/WAAPI) and `prefers-reduced-motion` | ADR 8 + accessibility requirements | Board code |
+| 8 | ~~TS 7 configuration for the worker file~~ — resolved by ADR-0002: no worker source is compiled (third-party script loaded by URL); only the `engine` wrapper is typed (`DOM` lib, `vite/client`). Verify when the wrapper is written | — | — |
+| 9 | ~~Slide animation and `prefers-reduced-motion`~~ — resolved by ADR-0009: rAF with an injected clock (not CSS/WAAPI); reduced motion = 0 ms slide that still emits `move-played` and `move-landed` | — | — |
 | 10 | `src/` holds pixel-art template sample code; `technical-preferences.md` still says Canvas 2D and lists no allowed libraries. These must match the SVG + DOM decision (`project.yaml` fixed 2026-12-10). `data/config.json` and the dev tweak panel (`src/dev/tune`) are template sample too; ADR-0008 does not use them | Owner approval, then a separate edit | First story |

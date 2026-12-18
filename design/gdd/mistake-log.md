@@ -2,7 +2,7 @@
 
 > **Status**: Approved (review 2026-12-08)
 > **Author**: mrtitoong + Claude
-> **Last Updated**: 2026-12-10
+> **Last Updated**: 2026-12-18
 > **Last Verified**: 2026-12-07
 > **Implements Pillar**: Kiểm chứng giả thuyết cốt lõi (Pillar 1 — Hậu quả dạy tốt hơn lời nói; Pillar 2 — Mọi lỗi có đường về bài học)
 
@@ -97,10 +97,13 @@ CLB, những người cần biết giả thuyết có đứng vững để quy�
    `droppedGames` (xuất kèm). Định dạng và dung lượng thật do ADR của Lưu trên máy quyết.
 9. **Xuất dữ liệu.** Một thao tác "Xuất dữ liệu" tạo **một tệp JSON** tải xuống, gồm: phiên
    bản lược đồ, thời điểm xuất, `deviceId` ngẫu nhiên (sinh một lần khi dùng lần đầu, không
-   chứa tên hay email), các hằng số đang dùng (`window_games`, ngưỡng, `min_learner_moves`),
-   `learnedTimestamps` (`firstPracticedAt` và `passedAt`) của bài ứng với mỗi chủ đề, danh
-   sách ván (đủ mọi trường ở quy tắc 2, cùng `pgn` do Luật cờ tạo; không tạo được thì bỏ
-   trường `pgn`), `droppedGames`, và chỉ số đã tính của thiết bị này: các cặp (`B_p`, `A_p`, hoặc
+   chứa tên hay email), `tabGuard` (`on` / `off`: thiết bị có ngăn hai tab ghi đè nhau hay
+   không, `local-storage.md` quy tắc 8), các hằng số đang dùng (`window_games`, ngưỡng,
+   `min_learner_moves`), `learnedTimestamps` (`firstPracticedAt` và `passedAt`) của bài ứng
+   với mỗi chủ đề, danh sách ván (đủ mọi trường ở quy tắc 2, cùng `pgn` do Luật cờ tạo; không
+   tạo được thì bỏ trường `pgn`), `droppedGames`, `corruptEntries` (số mục lưu hỏng bị bỏ khi
+   nạp), `warnings` (danh sách mã cảnh báo, ví dụ `not-persisted` khi dữ liệu chưa chắc đã
+   lưu bền; ADR-0012), và chỉ số đã tính của thiết bị này: các cặp (`B_p`, `A_p`, hoặc
    `not-learned` / `not-enough-data`), tổng `B`, `A` và `R` (F1–F3); **không có kết luận**,
    vì `min_learners` cần nhiều thiết bị. Chỉ số tính lại được từ phần dữ liệu còn lại. Gộp
    nhiều thiết bị là việc ngoài ứng dụng: cộng `B` và `A` theo F3 rồi áp dụng F4.
@@ -316,7 +319,9 @@ Questions).
 - **If xuất khi chưa có ván nào**: tệp hợp lệ với danh sách ván rỗng và mọi cặp `not-learned`.
   **If xuất khi một ván còn `pending`**: ván vẫn được xuất với trạng thái `pending` và không
   vào cửa sổ.
-- **If tải xuống bị chặn hoặc lỗi**: báo lỗi ở thao tác xuất; dữ liệu không đổi. Xuất
+- **If tải xuống bị chặn hoặc lỗi**: báo lỗi ở thao tác xuất khi trang phát hiện được lỗi;
+  bị chặn hoặc bị hủy thì trang không biết (ADR-0012), nên dòng báo thành công nhắc kiểm tra
+  thư mục Tải về và thử lại. Dữ liệu không đổi. Xuất
   **không xóa** gì; MVP không có thao tác xóa (Open Questions).
 - **If hai tab cùng mở**: MVP không hỗ trợ; ghi sau cùng thắng, và một mục `pending` của tab
   kia có thể bị đánh `interrupted` sớm. *Đã chốt:* chỉ một tab ghi; tab mở sau bị chặn và không ghi (`local-storage.md` quy tắc 8).
@@ -444,7 +449,7 @@ giả; **[Int]** dùng hệ thật; **[Perf]** đo hiệu năng; **[UI]** ảnh 
 24. **[Unit]** **GIVEN** `max_games = 3` và 5 ván lần lượt kết thúc, **THEN** giữ 3 ván mới nhất, `droppedGames = 2`, và tệp xuất có `droppedGames = 2`.
 25. **[Unit]** **GIVEN** một lần ghi thất bại rồi lần thay đổi kế tiếp ghi được, **THEN** cả hai thay đổi đã lưu; **GIVEN** Lưu trên máy không dùng được, **THEN** hệ chạy trong bộ nhớ, không ném lỗi, hệ này không hiện thông báo nào cho người học (dòng báo nhẹ ở Màn hình chính là của Lưu trên máy, quy tắc 10), và tệp xuất có cảnh báo "chưa lưu lâu dài".
 26. **[Unit]** **GIVEN** một mục lưu thiếu trường, **THEN** mục đó bị bỏ kèm log, `corruptEntries = 1`, các mục khác nạp bình thường, không ném lỗi.
-27. **[Unit]** **GIVEN** 3 ván, **WHEN** xuất, **THEN** ra đúng **một** tệp JSON có: phiên bản lược đồ, `exportedAt`, `deviceId` (cùng giá trị ở mọi lần xuất), các hằng số, `firstPracticedAt` và `passedAt` của bài ứng với cả ba chủ đề, danh sách ván (mọi trường quy tắc 2 và `pgn`), `droppedGames`, `corruptEntries`, các cặp, `B`, `A`, `R`; **không** có trường kết luận; và không có trường tên hay email nào. **GIVEN** Luật cờ không tạo được `pgn`, **THEN** ván đó không có trường `pgn`, phần còn lại vẫn xuất.
+27. **[Unit]** **GIVEN** 3 ván, **WHEN** xuất, **THEN** ra đúng **một** tệp JSON có: phiên bản lược đồ, `exportedAt`, `deviceId` (cùng giá trị ở mọi lần xuất), `tabGuard` (`'on'` hoặc `'off'`), `warnings` (mảng; rỗng khi mọi ván đã lưu bền), các hằng số, `firstPracticedAt` và `passedAt` của bài ứng với cả ba chủ đề, danh sách ván (mọi trường quy tắc 2 và `pgn`), `droppedGames`, `corruptEntries`, các cặp, `B`, `A`, `R`; **không** có trường kết luận; và không có trường tên hay email nào. **GIVEN** Luật cờ không tạo được `pgn`, **THEN** ván đó không có trường `pgn`, phần còn lại vẫn xuất.
 28. **[Unit]** **GIVEN** không có ván nào, **THEN** tệp hợp lệ với danh sách ván rỗng và ba cặp `not-learned`; **GIVEN** một ván `pending`, **THEN** nó có trong tệp với `pending` và không vào cửa sổ; **GIVEN** hai lần xuất liên tiếp, **THEN** hai tệp chỉ khác `exportedAt` và không có dữ liệu nào bị xóa.
 29. **[Unit]** **GIVEN** dữ liệu của hai thiết bị đã xuất, **WHEN** cộng `B` và `A` theo F3 rồi áp F4 bằng hàm thuần, **THEN** kết quả khớp bảng ở AC 20.
 
