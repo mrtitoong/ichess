@@ -1,16 +1,16 @@
 # ADR-0002: Build, packaging and release
 
 ## Status
-Proposed
+Accepted
 
 ## Date
 2026-12-10
 
 ## Last Verified
-2026-12-10 (spike `prototypes/stockfish-spike/`, Vite 8.3.4, Chrome 158 headless)
+2026-12-10 (spike `prototypes/stockfish-spike/`, Vite 8.3.4, Chrome 158 headless); 2026-12-18 (spike `prototypes/playwright-config-spike/`: Playwright 1.64.1 types and runs, Decision 6 and the `smoke` script)
 
 ## Decision Makers
-Project owner; Claude (drafting). Engine validation: `lead-programmer` (2026-12-10: 1 blocking item fixed, `publicDir` in single mode; minor notes folded in). TD-ADR skipped (lean mode). **Amended 2026-12-17** (architecture review 2026-12-17, Conflict 3): Decision 6 and the `test:e2e` / `smoke` scripts now name the Playwright projects and `webServer` entries that build and serve `dist/`; owner chose one `test:e2e` with projects and a second `webServer` for the sub-path check. Nothing new was run, so Last Verified is unchanged.
+Project owner; Claude (drafting). Engine validation: `lead-programmer` (2026-12-10: 1 blocking item fixed, `publicDir` in single mode; minor notes folded in). TD-ADR skipped (lean mode). **Amended 2026-12-17** (architecture review 2026-12-17, Conflict 3): Decision 6 and the `test:e2e` / `smoke` scripts now name the Playwright projects and `webServer` entries that build and serve `dist/`; owner chose one `test:e2e` with projects and a second `webServer` for the sub-path check. Nothing new was run, so Last Verified is unchanged. **Amended 2026-12-18** (acceptance gate, spike `prototypes/playwright-config-spike/`): `webServer` array, per-project `baseURL` and `testMatch` confirmed; the `smoke` script as written failed with no `dist/` because Playwright 1.64.1 starts every `webServer` whatever `--project` selects, so owner chose a separate `playwright.smoke.config.ts` without `webServer`.
 
 ## Summary
 The game ships as a static `dist/` folder built with Vite 8 and `base: './'`; the Stockfish 19 lite-single worker and wasm live in `public/` and are copied unchanged, loaded as a classic Web Worker by URL. `build:single` stays only as an engine-less boot smoke build.
@@ -70,7 +70,7 @@ The engine (Stockfish 19 lite-single, a 28 KB script plus a 1.8 MB wasm) must ru
    | `served-subpath` | `*.subpath.spec.ts` | `dist/` under a prefix (e.g. `/ichess/`) | `webServer` 2: `node tools/serve-subpath.mjs` (`node:http`, no new dependency) on `<P2>`; `baseURL` ends in the prefix and `/` |
    | `boot` | `*.single.spec.ts` | `dist-single/` opened from disk | none |
 
-   Ports and the prefix are set only in `playwright.config.ts`; specs navigate relative to `baseURL`. Both `webServer` entries use `reuseExistingServer: !process.env.CI`. Specs that need the engine, storage (IndexedDB) or Web Locks, including ADR-0005 Validation 1–3, are `*.served.spec.ts`. The existing `tests/integration/boot.spec.ts` is renamed `boot.single.spec.ts` by the first build story. `tools/serve-subpath.mjs` is new code; the spike's `static-server.mjs` is throwaway and must not be imported. The Playwright browser for these checks is pinned in `playwright.config.ts` and noted (the spike used installed Chrome via `channel: 'chrome'`; default headless is `chrome-headless-shell`). Vitest integration tests that run the engine in Node are a separate item (see Validation Criteria). They need their own `include` or a Vitest `projects` entry in the one root config.
+   Ports and the prefix are set only in `playwright.config.ts`; specs navigate relative to `baseURL` with `./` (a leading `/` leaves the sub-path prefix, spike E2). With a `webServer` array each project sets `use.baseURL` itself (required by Playwright 1.64.1 [S]). **Amended 2026-12-18:** Playwright 1.64.1 starts every `webServer` for any `--project` selection (spike E3; the `Project` type has no `webServer` field [S]), so the boot smoke runs through `playwright.smoke.config.ts`: the main config spread with `webServer: undefined` and only the `boot` project. Both `webServer` entries use `reuseExistingServer: !process.env.CI`. Specs that need the engine, storage (IndexedDB) or Web Locks, including ADR-0005 Validation 1–3, are `*.served.spec.ts`. The existing `tests/integration/boot.spec.ts` is renamed `boot.single.spec.ts` by the first build story. `tools/serve-subpath.mjs` is new code; the spike's `static-server.mjs` is throwaway and must not be imported. The Playwright browser for these checks is pinned in `playwright.config.ts` and noted (the spike used installed Chrome via `channel: 'chrome'`; default headless is `chrome-headless-shell`). Vitest integration tests that run the engine in Node are a separate item (see Validation Criteria). They need their own `include` or a Vitest `projects` entry in the one root config.
 7. **Copy step:** `public/stockfish-*` is generated from the pinned npm package by a script (`tools/`), not edited by hand; the pinned version is checked against `package.json` by that script.
 8. **Hosting requirements** (stated in the release checklist): serve `.wasm` as `application/wasm`; no COOP/COEP needed; sub-path hosting is supported, but the page URL must end in `/` (or be `.../index.html`), because the worker URL is resolved against `document.baseURI`.
 9. **Order of steps:** the copy script runs before `vite build` (`emptyOutDir: true` clears `dist/` each build).
@@ -91,7 +91,7 @@ build:single -> dist-single/index.html  (no engine; boot smoke only)
 
 ### Key Interfaces
 - Engine script URL rule: `BASE_URL + 'stockfish-19-lite-single.js'` resolved against `document.baseURI`. Only the `engine` module may create this worker (architecture principle 2).
-- Build scripts: `build` (dist/), `build:single` (smoke), `preview`, `test:unit` (Vitest), `test:tuning` (Vitest project `tuning`), `test:e2e` (Playwright). **Amended 2026-12-11:** the full script list, with the content and tuning gates, is ADR-0006 §6 as amended by ADR-0008 Decision 5. **Amended 2026-12-17:** `"test:e2e": "npm run build && npm run build:single && playwright test"` and `"smoke": "npm run build:single && playwright test --project boot --grep @boot"`. `test:e2e` builds both outputs, so it still inherits every gate in `build` and `build:single` (ADR-0006 §6 and ADR-0008 Decision 5 stay correct as written), and the engine copy script runs before `dist/` is served.
+- Build scripts: `build` (dist/), `build:single` (smoke), `preview`, `test:unit` (Vitest), `test:tuning` (Vitest project `tuning`), `test:e2e` (Playwright). **Amended 2026-12-11:** the full script list, with the content and tuning gates, is ADR-0006 §6 as amended by ADR-0008 Decision 5. **Amended 2026-12-17:** `"test:e2e": "npm run build && npm run build:single && playwright test"` and `"smoke": "npm run build:single && playwright test -c playwright.smoke.config.ts --grep @boot"` (amended 2026-12-18; `--project boot` alone still started both servers and failed with no `dist/`, spike E3). `test:e2e` builds both outputs, so it still inherits every gate in `build` and `build:single` (ADR-0006 §6 and ADR-0008 Decision 5 stay correct as written), and the engine copy script runs before `dist/` is served.
 
 ### Implementation Guidelines
 - Must keep `base: './'` and `publicDir: mode === 'single' ? false : 'public'` in `vite.config.ts`.
@@ -165,7 +165,7 @@ build:single -> dist-single/index.html  (no engine; boot smoke only)
 2. Add the copy script under `tools/` and `public/` (not committed until the script exists, or committed with a version check).
 3. Add a Playwright engine check against `vite preview`.
 4. Keep `build:single` as it is.
-5. (Amended 2026-12-17) Rewrite `test:e2e` and `smoke` as in Key Interfaces; add the three Playwright projects and two `webServer` entries to `playwright.config.ts`, and rewrite its header comment (it still says "no dev server and no port").
+5. (Amended 2026-12-17) Rewrite `test:e2e` and `smoke` as in Key Interfaces; add the three Playwright projects and two `webServer` entries to `playwright.config.ts`, add `playwright.smoke.config.ts` (amended 2026-12-18), and rewrite its header comment (it still says "no dev server and no port").
 6. (Amended 2026-12-17) Rename `tests/integration/boot.spec.ts` to `boot.single.spec.ts`; add `tools/serve-subpath.mjs`.
 
 ## Validation Criteria
@@ -179,7 +179,8 @@ build:single -> dist-single/index.html  (no engine; boot smoke only)
 - TS 7: `tsc --noEmit` passes with the `engine` wrapper.
 - (Amended 2026-12-17) With no server running and `dist/` deleted, `npm run test:e2e` builds `dist/`, starts both servers and runs all three projects.
 - (Amended 2026-12-17) Break check: delete `dist/stockfish-19-lite-single.wasm` after the build; the `served` engine spec must fail. Restore and confirm it passes.
-- (Amended 2026-12-17) NOT SOURCEABLE: Playwright 1.64.1 `webServer` array and per-project `baseURL` / `testMatch` behaviour are not covered by `docs/engine-reference/web/`. The first e2e story must confirm them before this ADR is Accepted.
+- (Amended 2026-12-17, resolved 2026-12-18) Playwright 1.64.1 `webServer` array and per-project `baseURL` / `testMatch` behaviour, not covered by `docs/engine-reference/web/`: confirmed by `prototypes/playwright-config-spike/` (installed types [S] and runs E1, E2, E5). The first e2e story still runs the real config once.
+- (Amended 2026-12-18) On a checkout with no `dist/`, `npm run smoke` passes and starts no web server (spike E4).
 
 ## Related
 - `prototypes/stockfish-spike/README.md` (evidence; throwaway code, never imported)

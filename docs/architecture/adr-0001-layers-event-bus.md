@@ -1,7 +1,7 @@
 # ADR-0001: Layers, event bus and composition root
 
 ## Status
-Proposed
+Accepted
 
 ## Date
 2026-12-10
