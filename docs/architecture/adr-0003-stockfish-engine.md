@@ -1,13 +1,13 @@
 # ADR-0003: Stockfish engine: packaging, worker protocol and licence status
 
 ## Status
-Proposed
+Accepted
 
 ## Date
 2026-12-10
 
 ## Last Verified
-2026-12-10 (spike `prototypes/stockfish-spike/`: browser Worker on Vite 8.3.4, plus Node 24 probe)
+2026-12-10 (spike `prototypes/stockfish-spike/`: browser Worker on Vite 8.3.4, plus Node 24 probe); 2026-12-18 (spike `prototypes/stockfish-vitest-spike/`: Vitest 5.0.5 runs the engine through `NodeTransport`, score sign, deferral rule)
 
 ## Decision Makers
 Project owner; Claude (drafting). Engine validation: `lead-programmer` (2026-12-10: 3 blocking items fixed: restarting→failed, play timeout/illegal fallback, CommonJS loading under ESM; minor notes folded in). TD-ADR skipped (lean mode). Licence direction: project owner, pending legal advice (not decided here). **Amended 2026-12-17** (architecture review 2026-12-17, TR-ai-opponent-002): new §9 Latency budget for coached mode; owner chose budget allocation with caps unchanged. Nothing new was run, so Last Verified is unchanged.
@@ -25,13 +25,13 @@ The `engine` module runs Stockfish 19.0.1 lite-single in one Web Worker behind a
 | **Knowledge Risk** | HIGH (Vite 8 / TS 7 / Vitest 5 post-cutoff; Worker + wasm behaviour not covered by the engine reference) |
 | **References Consulted** | `docs/engine-reference/web/VERSION.md`, `breaking-changes.md`, `deprecated-apis.md`; ADR-0002; `prototypes/stockfish-spike/README.md` (incl. Node addendum); `node_modules/stockfish/README.md` (19.0.1); `design/gdd/stockfish-integration.md` |
 | **Post-Cutoff APIs Used** | None beyond ADR-0002 (Worker by URL, `import.meta.env.BASE_URL`); Web Worker, `postMessage` and UCI are long-standing |
-| **Verification Required** | Crash surfacing as a Worker `error` event in the browser; Vitest 5 running the Node transport; exact UCI command sequence and score sign in [Int] tests; club tablet timing (GDD OQ 2) |
+| **Verification Required** | Crash surfacing as a Worker `error` event in the browser; Vitest 5 running the Node transport; exact UCI command sequence and score sign in [Int] tests; club tablet timing (GDD OQ 2). **Confirmed 2026-12-18** (`prototypes/stockfish-vitest-spike/`): Vitest 5 runs the engine via `createRequire` + Node API (4/4 tests, run exits after `terminate()`); scores are relative to the side to move (`cp -657` black to move down a queen, `cp 760` white to move; `score mate 1`); sending commands synchronously inside the callback crashes the wasm (5/5 on one position) and Vitest reports it as a failure. Still open: the browser Worker `error` event and tablet timing |
 
 ## ADR Dependencies
 
 | Field | Value |
 |-------|-------|
-| **Depends On** | ADR-0002 (Proposed): file layout and worker URL rule. ADR-0004 (Proposed), chess.js `rules` wrapper: `validateFen`, legal moves, move and PV re-validation |
+| **Depends On** | ADR-0002 (Accepted 2026-12-18): file layout and worker URL rule. ADR-0004 (Accepted 2026-12-18), chess.js `rules` wrapper: `validateFen`, legal moves, move and PV re-validation |
 | **Enables** | Stories for ai-opponent, mistake-detection, consequence-replay (exercise without refutation), lesson-runner `play-to-goal` |
 | **Blocks** | The `engine` module epic and every story above that calls it |
 | **Ordering Note** | The licence decision (Open Decision below) does not block MVP code for club-internal use; it blocks any wider release |
@@ -84,7 +84,7 @@ interface EngineTransport {
 type TransportFactory = () => EngineTransport;   // called again on restart
 ```
 - `WorkerTransport`: `postMessage(line)`; `onmessage` → lines; Worker `error` / `messageerror` → crash.
-- `NodeTransport`: uses the package's Node API, loaded with `createRequire(import.meta.url)` from `node:module` (the project is `"type": "module"` and `stockfish` is CommonJS with no types; a bare `require` in a Vitest file is not relied on). A local `declare module 'stockfish'` gives it types. **Every `send` is deferred out of the engine callback** (`setImmediate`). Sending inside the callback crashed the wasm in the Node probe (spike README addendum). Tests call `terminate()` in teardown, and never use fake timers around `NodeTransport`.
+- `NodeTransport`: uses the package's Node API, loaded with `createRequire(import.meta.url)` from `node:module` (the project is `"type": "module"` and `stockfish` is CommonJS with no types; a bare `require` in a Vitest file is not relied on). A local `declare module 'stockfish'` gives it types. **Every `send` is deferred out of the engine callback** (`setImmediate`). Sending inside the callback crashed the wasm in the Node probe (spike README addendum), reproduced 5/5 on 2026-12-18 and reported by Vitest as an unhandled `RuntimeError: unreachable` (`prototypes/stockfish-vitest-spike/`). Tests call `terminate()` in teardown, and never use fake timers around `NodeTransport`.
 
 ### 4. Public API (amends architecture.md §API Boundaries/engine)
 ```ts
