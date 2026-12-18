@@ -1,0 +1,6 @@
+{
+  "engine": { "analysis_depth": 14, "levels": [
+    { "name": "beginner-1", "N": 8, "maxLossCp": 400, "blunderChance": 0.3, "depth": 4 },
+    { "name": "beginner-2", "N": 6, "maxLossCp": 250, "blunderChance": 0.2, "depth": 6 } ] },
+  "storage": { "open_timeout_ms": 5000, "lock_wait_ms": 1500 }
+}

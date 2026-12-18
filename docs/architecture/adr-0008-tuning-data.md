@@ -2,7 +2,7 @@
 
 ## Status
 
-Proposed
+Accepted
 
 ## Date
 
@@ -10,7 +10,7 @@ Proposed
 
 ## Last Verified
 
-2026-12-11 (TypeScript 7.0.2 JSON-import typing and Vitest 5.0.5 `--project` measured in a scratch project; everything else read from the ADRs and GDDs named below)
+2026-12-11 (TypeScript 7.0.2 JSON-import typing and Vitest 5.0.5 `--project` measured in a scratch project; everything else read from the ADRs and GDDs named below); 2026-12-18 (spike `prototypes/tuning-gate-spike/`: Verification Required 1-3)
 
 ## Decision Makers
 
@@ -30,7 +30,7 @@ Tuning constants (animation times, replay pacing, mistake thresholds, pass perce
 | **Knowledge Risk** | LOW. Reuses ADR-0006's Vitest 5 `projects` pattern; the two APIs it adds were measured on 2026-12-11 (see Last Verified). Toolchain pages are rated MEDIUM to HIGH in `VERSION.md`, so re-validate if Vitest or TypeScript is upgraded. |
 | **References Consulted** | `docs/engine-reference/web/VERSION.md`; `breaking-changes.md` (Vitest 4 `projects`, Vitest 5 `.vitest/` folder and no parent config lookup, TypeScript 7 defaults `types: []` and `moduleResolution: bundler`); `deprecated-apis.md` (Toolchain rows: Vitest `workspace`, `poolOptions`); `modules/` has no web domain page, none exists for this domain |
 | **Post-Cutoff APIs Used** | Vitest 5 `test.projects` and `vitest run --project <name>`; TypeScript 7 `resolveJsonModule` under `moduleResolution: bundler` |
-| **Verification Required** | (1) The third project `tuning` runs alone and together with `unit` and `content` from npm scripts on Windows `cmd` (same first-story check as ADR-0006). (2) A deliberately bad value in `tuning.json` fails `npm run build` and `npm run build:single`, then is restored (watch the gate fail). (3) The JSON-to-interface assignment compiles under the real `tsconfig.json`, including the `levels` array and `readonly` fields (measured only with a flat scratch config). |
+| **Verification Required** | (1) The third project `tuning` runs alone and together with `unit` and `content` from npm scripts on Windows `cmd` (same first-story check as ADR-0006). (2) A deliberately bad value in `tuning.json` fails `npm run build` and `npm run build:single`, then is restored (watch the gate fail). (3) The JSON-to-interface assignment compiles under the real `tsconfig.json`, including the `levels` array and `readonly` fields (measured only with a flat scratch config). **Confirmed 2026-12-18** (`prototypes/tuning-gate-spike/`): (1) `tuning` alone and with `unit` and `content` via npm scripts in `cmd.exe`, exit 0; (2) `lock_wait_ms` 6000 fails `npm run build` on `lock-lt-open` with no `dist/` written, restored build passes; (3) the assignment compiles with `readonly` sections and `readonly EngineLevel[]`; a missing key, a wrong type and a level entry missing a field fail `tsc`; an extra key does not (left to `validateTuning`, Decision 4). |
 
 > Measured 2026-12-11 (scratch project, `tsc` 7.0.2, `bundler` resolution, `resolveJsonModule`): assigning an imported JSON file to an interface compiles when it matches, fails with TS2322 naming the missing property when a key is missing, fails when a type differs (number vs string), and **does not fail when the JSON has an extra key**. Vitest 5.0.5 `--help` lists `-p, --project <name>`. Extra-key detection therefore belongs to the validator.
 
@@ -38,10 +38,10 @@ Tuning constants (animation times, replay pacing, mistake thresholds, pass perce
 
 | Field | Value |
 |-------|-------|
-| **Depends On** | ADR-0001 (shared-types holds types only; composition root and `createX(deps)`; `module_instance_outside_app`), ADR-0002 (`vite.config.ts`, npm scripts), ADR-0006 (Vitest `projects`, `gen` script, content project; this ADR adds a third project and edits its script list), ADR-0003 (constants and level table now have a location), ADR-0005 (storage constants split). All Proposed. |
+| **Depends On** | ADR-0001 (shared-types holds types only; composition root and `createX(deps)`; `module_instance_outside_app`), ADR-0002 (`vite.config.ts`, npm scripts), ADR-0006 (Vitest `projects`, `gen` script, content project; this ADR adds a third project and edits its script list), ADR-0003 (constants and level table now have a location), ADR-0005 (storage constants split). All Accepted 2026-12-18. |
 | **Enables** | Board ADR (animation constants source); the stories for board, mistake-detection, consequence-replay, mastery, ai-opponent, mistake-log, engine and storage that read a tuning section. |
 | **Blocks** | The first Feature story and the board F2/F3 stories (review 2026-12-11: "before the first Feature story"). |
-| **Ordering Note** | Amends ADR-0003, ADR-0005, ADR-0006, ADR-0002 and two GDD passages (Migration Plan). Those edits are a separate approved pass; until they are applied the older text and this ADR disagree on the points listed there. |
+| **Ordering Note** | Amends ADR-0003, ADR-0005, ADR-0006, ADR-0002 and two GDD passages (Migration Plan). Those edits are a separate approved pass; until they are applied the older text and this ADR disagree on the points listed there. **Checked 2026-12-18: all applied** (mistake-detection Core Rule 7 and OQ 9, ADR-0003, ADR-0005, ADR-0006, ADR-0002, `architecture.md`, registry). |
 
 ## Context
 

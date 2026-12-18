@@ -1,0 +1,13 @@
+{
+  "name": "tuning-gate-spike",
+  "private": true,
+  "type": "module",
+  "description": "PROTOTYPE - NOT FOR PRODUCTION",
+  "scripts": {
+    "test:unit": "vitest run --project unit",
+    "test:tuning": "vitest run --project tuning",
+    "test:all": "vitest run --project unit --project content --project tuning",
+    "build": "vitest run --project tuning && tsc --noEmit && vite build",
+    "which-shell": "echo shell-probe %OS% %ComSpec%"
+  }
+}
