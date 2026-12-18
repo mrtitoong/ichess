@@ -1,0 +1,4 @@
+// PROTOTYPE - NOT FOR PRODUCTION. Negative control, copied over main.ts by the runner.
+import lesson from '../data/lesson.json';
+const v: string = lesson.version;
+export { v };

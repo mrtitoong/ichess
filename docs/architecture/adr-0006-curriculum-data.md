@@ -1,13 +1,13 @@
 # ADR-0006: Curriculum data format, loading and build-time checks
 
 ## Status
-Proposed
+Accepted
 
 ## Date
 2026-12-11
 
 ## Last Verified
-2026-12-11 (Vite and Node docs read on this date, see References Consulted)
+2026-12-11 (Vite and Node docs read on this date, see References Consulted); 2026-12-18 (spike `prototypes/vitest-projects-spike/`: Verification Required 1-4)
 
 ## Decision Makers
 Project owner; Claude (drafting). Engine validation: `lead-programmer` (2026-12-11: 5 blocking items, all verified against the repo and fixed — draft warnings readable by `publish` via a report file, Windows-safe env via a Node wrapper, index generated before every script, ADR-0002 copy step kept in `build`, Vitest projects inside `vite.config.ts`; owner chose the report-file route and to put `@types/node` + a node tsconfig in the first story). TD-ADR skipped (lean mode).
@@ -25,13 +25,13 @@ Project owner; Claude (drafting). Engine validation: `lead-programmer` (2026-12-
 | **Knowledge Risk** | MEDIUM — Vitest 5 `projects` is sourced in `breaking-changes.md` **[S]**. Vite JSON import and `json.stringify` are sourced from the Vite docs (read 2026-12-11; the site shows **v8.4.2**, the project pins 8.3.4) **[S]**. Node 22 type stripping and `crypto.createHash` are sourced from the Node 22 docs **[S]**. |
 | **References Consulted** | `docs/engine-reference/web/VERSION.md`, `breaking-changes.md` (Vitest 4→5, TS 6/7), `deprecated-apis.md`; vite.dev/guide/features (JSON, Glob Import, Dynamic Import); vite.dev/config/shared-options (`json.*`); nodejs.org v22 `crypto.html`, `typescript.html`. ADR-0002 (scripts), ADR-0003 (level table in data), ADR-0004 (`rules` API). |
 | **Post-Cutoff APIs Used** | Vitest 5 `projects` (replaces `workspace`; written in the Vitest config, here the `test` block of `vite.config.ts`) **[S]**. Vite 8 JSON import (behaviour documented for 8.4.2, assumed identical in 8.3.4). |
-| **Verification Required** | (1) A static JSON import compiles under TS 7 with the existing `resolveJsonModule: true` (`tsconfig.json` line 10) and bundles under Vite 8.3.4 — the docs describe 8.4.2. (2) `sha256` is present in `crypto.getHashes()` on CI and author machines (Node docs say availability depends on OpenSSL) **[S]**. (3) `vitest run --project content` selects the project and a failure exits non-zero (the `--project` flag is not in `breaking-changes.md`). (4) Inline `test.projects` entries in `vite.config.ts` keep the root `mode` / `base` / plugin settings (not sourced). (5) Bundle size of the MVP content (expected small; not measured). |
+| **Verification Required** | (1) A static JSON import compiles under TS 7 with the existing `resolveJsonModule: true` (`tsconfig.json` line 10) and bundles under Vite 8.3.4 — the docs describe 8.4.2. (2) `sha256` is present in `crypto.getHashes()` on CI and author machines (Node docs say availability depends on OpenSSL) **[S]**. (3) `vitest run --project content` selects the project and a failure exits non-zero (the `--project` flag is not in `breaking-changes.md`). (4) Inline `test.projects` entries in `vite.config.ts` keep the root `mode` / `base` / plugin settings (not sourced). (5) Bundle size of the MVP content (expected small; not measured). **(1)-(4) confirmed 2026-12-18** (`prototypes/vitest-projects-spike/`): JSON import typed by `tsc` (negative control fails) and bundled by Vite 8.3.4; `sha256` present (Node 24.19, OpenSSL 3.5.7; CI not run); `--project content` exits 1 on failure and a misspelled project name is a startup error (exit 1); inline projects see the root `define` and `mode` without `extends`, and Vitest reports `BASE_URL` `/` in tests with or without projects, so `base` must be injected where code needs it. (5) open. |
 
 ## ADR Dependencies
 
 | Field | Value |
 |-------|-------|
-| **Depends On** | ADR-0001 (curriculum is Core; build-time-only read of the mistake-detection table; `shared-types` for annotation roles) — Proposed. ADR-0002 (npm scripts, static `dist/`) — Proposed. ADR-0004 (`rules` validates FEN, moves and goals in the checks) — Proposed. ADR-0003 (level table in data, for `play-to-goal` strength names) — Proposed. |
+| **Depends On** | ADR-0001 (curriculum is Core; build-time-only read of the mistake-detection table; `shared-types` for annotation roles) — Accepted. ADR-0002 (npm scripts, static `dist/`) — Accepted. ADR-0004 (`rules` validates FEN, moves and goals in the checks) — Accepted. ADR-0003 (level table in data, for `play-to-goal` strength names; the table itself moved to `tuning.json` under ADR-0008, which depends on this ADR, so the edge stays on ADR-0003) — Accepted. All accepted 2026-12-18. |
 | **Enables** | Lesson content authoring; `lesson-runner`, `mastery`, `post-game`, `home` stories that read lessons; ADR-0007 (key collection contract). |
 | **Blocks** | Curriculum epic; first lesson content in the repo; any story that loads a lesson. |
 | **Ordering Note** | This ADR only collects the i18n keys the content references. The key existence check (Core Rule 10 "missing i18n key") and the `content:index` → `gen` script change belong to ADR-0007, which depends on this ADR and amends Decision 6. |
@@ -200,7 +200,7 @@ function validateLesson(lesson: unknown, ctx: ValidationContext): { errors: Find
 - **`sha256` missing on a machine** — Mitigation: explicit `getHashes()` check with a clear message.
 - **Hash drift between check and publish** — Mitigation: one shared module; a test hashes a fixed fixture and compares to a stored value.
 - **Report file missing or stale** (Vitest crashed before writing it) — Mitigation: `publish` deletes the old report before the run and refuses if none was written.
-- **Inline `test.projects` do not inherit root config** (not sourced) — Mitigation: Verification 4; set `include` explicitly in each project.
+- **Inline `test.projects` do not inherit root config** (not sourced) — Mitigation: Verification 4; set `include` explicitly in each project. Checked 2026-12-18: `define` and `mode` are inherited without `extends`; plugins not tested.
 - **Generated file stale in `dev`** after adding a lesson — Mitigation: rerun `dev`; a watcher is out of scope.
 - **Tests and tools not type-checked until the first story lands** — Mitigation: Decision 7 is part of that story's definition of done.
 
