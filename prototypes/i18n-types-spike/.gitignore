@@ -1,0 +1,4 @@
+# PROTOTYPE - NOT FOR PRODUCTION. Build outputs and the generated key file (re-create with: node gen.mjs 500).
+web/dist-forced/
+src/keys.generated.ts
+web/dist-dev/
