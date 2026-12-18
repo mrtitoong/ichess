@@ -1,0 +1,19 @@
+<!DOCTYPE html>
+<!-- PROTOTYPE - NOT FOR PRODUCTION. ADR-0005 Decision 3 tab guard, as written. -->
+<html><head><meta charset="utf-8"><title>lock spike</title></head><body>
+<p>status: <b id="s">opening</b> <span id="t"></span></p>
+<script>
+const LOCK_WAIT_MS = Number(new URLSearchParams(location.search).get('wait') ?? 1500);
+const t0 = performance.now();
+const set = (s) => { document.getElementById('s').textContent = s; document.getElementById('t').textContent = Math.round(performance.now() - t0) + ' ms'; window.__status = s; window.__ms = Math.round(performance.now() - t0); };
+if (!navigator.locks) set('no-locks');
+else {
+  const ac = new AbortController();
+  const timer = setTimeout(() => ac.abort(), LOCK_WAIT_MS);
+  // Deliberately not awaited (ADR-0005 §3).
+  navigator.locks.request('ichess-primary-tab', { signal: ac.signal }, () => {
+    clearTimeout(timer); set('ready');
+    return new Promise(() => {});           // hold for the page's lifetime
+  }).catch(e => set(e.name === 'AbortError' ? 'other-tab' : 'error:' + e.name));
+}
+</script></body></html>

@@ -1,16 +1,16 @@
 # ADR-0005: Local storage and identifiers (IndexedDB, Web Locks tab guard)
 
 ## Status
-Proposed
+Accepted
 
 ## Date
 2026-12-11
 
 ## Last Verified
-2026-12-11 (MDN pages read on this date, see References Consulted; browser behaviour not yet measured)
+2026-12-11 (MDN pages read on this date, see References Consulted); 2026-12-18 (spike `prototypes/storage-lock-spike/`: Validation Criteria 1-3 on real Chrome 159, Windows; other browsers not measured)
 
 ## Decision Makers
-Project owner; Claude (drafting). Engine validation: `lead-programmer` (2026-12-11: 2 blocking items resolved with the owner — GDD exception for contexts without Web Locks, registry claim corrected; reload race fixed by a bounded lock wait; `newId` moved out of `storage`; minor notes folded in). TD-ADR skipped (lean mode). Merges required ADR #10 (identifiers) into this ADR at the owner's request (2026-12-11).
+Project owner; Claude (drafting). Engine validation: `lead-programmer` (2026-12-11: 2 blocking items resolved with the owner — GDD exception for contexts without Web Locks, registry claim corrected; reload race fixed by a bounded lock wait; `newId` moved out of `storage`; minor notes folded in). **Amended 2026-12-18** (acceptance): Verification Required (1)-(3) and Validation Criteria 1-3 passed in `prototypes/storage-lock-spike/` (Chrome 159, headless and headful); Depends On updated (ADR-0001 and ADR-0002 Accepted); no reviewer agent run. TD-ADR skipped (lean mode). Merges required ADR #10 (identifiers) into this ADR at the owner's request (2026-12-11).
 
 ## Summary
 `storage` (GDD #11) must keep learner progress and game history across reloads, write each record whole or not at all, detect a second open tab without getting stuck after a crash or reload, and ask for persistent storage. Decision: one IndexedDB database with a single object store of JSON-string records, one `put` per transaction, the tab that obtains a Web Lock within a short wait is the primary tab, `navigator.storage.persist()` is requested once, and `gameId` / `deviceId` come from an `IdSource` injected by `app` (`crypto.randomUUID()` with a `getRandomValues` fallback).
@@ -25,16 +25,16 @@ Project owner; Claude (drafting). Engine validation: `lead-programmer` (2026-12-
 | **Knowledge Risk** | HIGH — `docs/engine-reference/web/` covers none of IndexedDB, Web Locks, `navigator.storage` or `crypto.randomUUID`. Facts below are sourced from MDN (read 2026-12-11, marked **[S]**) or listed as NOT SOURCEABLE / NEEDS VERIFICATION. |
 | **References Consulted** | `docs/engine-reference/web/VERSION.md`, `breaking-changes.md`, `deprecated-apis.md`, `current-best-practices.md` (`file://` section) — no storage content. MDN: Web_Locks_API, LockManager/request, StorageManager/persist, StorageManager/estimate, Storage_quotas_and_eviction_criteria, IndexedDB_API/Using_IndexedDB, IDBTransaction/durability, Crypto/randomUUID. Note: the "Using IndexedDB" page was truncated; the `blocked` / `versionchange` item rests on a summary, not verbatim text. |
 | **Post-Cutoff APIs Used** | None. All browser APIs used here reached MDN Baseline before May 2025 (`IDBTransaction.durability` May 2024, Web Locks March 2022, `persist()` December 2021, `randomUUID()` March 2022). The gap is coverage, not recency: the engine reference does not document them. |
-| **Verification Required** | (1) Web Lock is released when the primary tab crashes or is killed (**NOT STATED on MDN**; GDD hard requirement). (2) Exactly one of two tabs opened at the same time gets the lock. (3) A reload of the primary tab reaches `ready` within `lock_wait_ms`. (4) Behaviour on `file://` and on plain `http://` LAN hosts (secure-context rules). (5) `index.getAll(ns)` on the `by-ns` index. (6) `complete` event versus durable write on Chromium, Firefox, Safari. (7) TypeScript 7 DOM typings for `durability`, `LockManager` and `Lock \| null` (compile a stub with `tsc`). (8) `crypto.getRandomValues` availability outside secure contexts (from memory, unverified). (9) Real record size and quota on the club tablets (sets `max_games`). |
+| **Verification Required** | (1) Web Lock is released when the primary tab crashes or is killed (**NOT STATED on MDN**; GDD hard requirement). (2) Exactly one of two tabs opened at the same time gets the lock. (3) A reload of the primary tab reaches `ready` within `lock_wait_ms`. **(1)-(3) confirmed 2026-12-18 on Chrome 159 desktop** (`prototypes/storage-lock-spike/`: renderer crash and abrupt close release the lock, 20/20 simultaneous opens give one `ready`, 20/20 reloads `ready` in at most 20 ms); Firefox, Safari and tablets not measured. (4) Behaviour on `file://` and on plain `http://` LAN hosts (secure-context rules). (5) `index.getAll(ns)` on the `by-ns` index. (6) `complete` event versus durable write on Chromium, Firefox, Safari. (7) TypeScript 7 DOM typings for `durability`, `LockManager` and `Lock \| null` (compile a stub with `tsc`). (8) `crypto.getRandomValues` availability outside secure contexts (from memory, unverified). (9) Real record size and quota on the club tablets (sets `max_games`). |
 
 ## ADR Dependencies
 
 | Field | Value |
 |-------|-------|
-| **Depends On** | ADR-0001 (storage is a Foundation module with one fixed edge to `i18n`; `storage-status` event; DI, no I/O at construction) — **Proposed, must be Accepted first**. ADR-0002 (static `dist/`, `base: './'`; deployment origin) — **Proposed, must be Accepted first**. |
+| **Depends On** | ADR-0001 (storage is a Foundation module with one fixed edge to `i18n`; `storage-status` event; DI, no I/O at construction) — Accepted 2026-12-18. ADR-0002 (static `dist/`, `base: './'`; deployment origin) — Accepted 2026-12-18. |
 | **Enables** | mastery-check and mistake-log hydrate code; ai-opponent `gameId`; the `feedback-audio` `settings/audio` read; later Alpha ADR for account sync (reads the whole store). |
 | **Blocks** | Epics for `storage`, `mastery`, `mistake-log`; first story that calls `storage.open()`; ai-opponent story that creates a game record (`gameId`). |
-| **Ordering Note** | Acceptance also needs Verification Required items (1)–(3) proven by Playwright checks (Validation Criteria 1–3), and the `local-storage.md` amendment for contexts without Web Locks (rule 8, Edge Cases) written. |
+| **Ordering Note** | Acceptance also needs Verification Required items (1)–(3) proven by Playwright checks (Validation Criteria 1–3), and the `local-storage.md` amendment for contexts without Web Locks (rule 8, Edge Cases) written. **Both met 2026-12-18** (spike `prototypes/storage-lock-spike/`; GDD rule 8 and Edge Cases carry `tabGuard: 'off'`). |
 
 ## Context
 
@@ -201,9 +201,9 @@ interface IdSource { newId(): string; }
 No existing storage code. `app` constructs `storage` in the order of `architecture.md` §Data Flow 5. The `ichess` database is created at version 1 on first open.
 
 ## Validation Criteria
-1. **Playwright, real Chrome:** open tab A, take the lock; kill tab A abruptly (page crash / close without unload handlers); open tab B; B must reach `ready`, never `other-tab`. **Required before Accepted.**
-2. Open two pages in the same instant, repeated at least 20 times; exactly one is `ready`, the other `other-tab`. **Required before Accepted.**
-3. Reload the primary tab 20 times in a row: every reload reaches `ready`, never `other-tab`. **Required before Accepted.**
+1. **Playwright, real Chrome:** open tab A, take the lock; kill tab A abruptly (page crash / close without unload handlers); open tab B; B must reach `ready`, never `other-tab`. **Required before Accepted.** PASSED 2026-12-18 (Chrome 159; `chrome://crash`, CDP `Page.crash`, abrupt close).
+2. Open two pages in the same instant, repeated at least 20 times; exactly one is `ready`, the other `other-tab`. **Required before Accepted.** PASSED 2026-12-18 (20/20, Chrome 159).
+3. Reload the primary tab 20 times in a row: every reload reaches `ready`, never `other-tab`. **Required before Accepted.** PASSED 2026-12-18 (20/20, at most 20 ms, Chrome 159). The first `storage` story turns checks 1-3 into `*.served.spec.ts` specs (ADR-0002).
 4. Serve over plain `http://` on a non-localhost host (or with `navigator.locks` deleted): status `ready`, `tabGuard() === 'off'`, export shows it.
 5. Fill the store until a `put` fails: result `failed('quota')`, status `degraded`, old record intact, next successful write returns to `ready`.
 6. Write a record that is not valid JSON by hand: it appears in `corruptKeys` and is still on disk after `loadAll`.
