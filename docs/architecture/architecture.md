@@ -119,7 +119,7 @@ Engine-risk flags for Foundation and Core: engine HIGH (Vite 8 worker/wasm, NOT 
 | mastery (#8) | Pass/lock state per lesson, pass threshold | `canPractice`, `canTakeCheck`, `getLessonState`, `nextLesson`, `learnedTimestamps` | curriculum, runner events, storage |
 | ai-opponent (#9) | Game session (coached / real-play), game record | create session; events `game-ended`, `scan-finished` | rules, engine, board, mistake-detection, consequence-replay |
 | post-game (#10) | Mistake list by topic for the last game | `hasAnalysis()`; events `lesson-link-opened`, `replay-opened` | curriculum, mistake-detection results (payload only, no call), ai-opponent events, mastery, consequence-replay (opens `post-game` session) |
-| mistake-log (#12) | Per-game mistake records, before/after metric, data export | metric queries, `buildExport()` (synchronous, pure; ADR-0012) | ai-opponent events, mastery, curriculum, storage, rules (`create`/`apply`/`external`/`pgn` for each game's PGN; `GameResult` / `ExternalEvent` shapes still undefined, ADR-0012 amendment), `IdSource`, `wallClock` (epoch ms, ADR-0012) |
+| mistake-log (#12) | Per-game mistake records, before/after metric, data export | metric queries, `buildExport()` (synchronous, pure; ADR-0012) | ai-opponent events, mastery, curriculum, storage, rules (`create`/`apply`/`external`/`pgn` for each game's PGN; `GameResult` / `ExternalEvent` defined in ADR-0004, 2026-12-18), `IdSource`, `wallClock` (epoch ms, ADR-0012) |
 
 ### Presentation
 
@@ -263,6 +263,7 @@ Invariants: listeners do not throw out of the bus and do not mutate payloads.
 
 ```ts
 type R<T> = { ok: true; value: T } | { ok: false; error: { code: RejectCode; detail?: string } };
+// GameResult { winner, reason, external, by? } and ExternalEvent: ADR-0004 Key Interfaces (2026-12-18)
 interface Rules {
   create(fen?: string, opts?: { drawMode: 'auto' | 'fide'; freeMove?: boolean }): R<Game>;
   validateFen(fen: string): R<true>;

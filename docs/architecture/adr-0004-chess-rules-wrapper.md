@@ -1,16 +1,16 @@
 # ADR-0004: Chess rules wrapper over chess.js 1.4.0
 
 ## Status
-Proposed
+Accepted
 
 ## Date
 2026-12-10
 
 ## Last Verified
-2026-12-10 (chess.js 1.4.0 type declarations read and behaviour probed in Node 24; GDD probes of 2026-12-02)
+2026-12-10 (chess.js 1.4.0 type declarations read and behaviour probed in Node 24; GDD probes of 2026-12-02); 2026-12-18 (spike `prototypes/chessjs-types-spike/`: TS 7.0.2 `bundler` resolution, Vite 8.3.4 ESM build, Vitest 5.0.5 import)
 
 ## Decision Makers
-Project owner; Claude (drafting). Engine validation: `lead-programmer` (2026-12-10: 1 blocking item fixed, exact `lan` match against spurious promotion pieces; minor notes folded in). TD-ADR skipped (lean mode).
+Project owner; Claude (drafting). Engine validation: `lead-programmer` (2026-12-10: 1 blocking item fixed, exact `lan` match against spurious promotion pieces; minor notes folded in). TD-ADR skipped (lean mode). **Amended 2026-12-18** (owner, before acceptance): `GameResult` (with `by`, so every external result maps back to its event), `ResultReason` and `ExternalEvent` defined field by field from `chess-rules.md` Core Rule 7 (needed by ADR-0012, review 2026-12-17d); the three Verification Required items confirmed by spike `prototypes/chessjs-types-spike/`; no reviewer agent run.
 
 ## Summary
 The `rules` module wraps chess.js 1.4.0 and is the only code that imports it. The library is used only for move generation, applying moves, check/checkmate/stalemate, FEN text and SAN; the wrapper does every validation the library skips (the † checks), counts all draw-by-rule conditions itself, runs `free-move` mode, and returns the GDD's fixed rejection codes instead of throwing.
@@ -25,7 +25,7 @@ The `rules` module wraps chess.js 1.4.0 and is the only code that imports it. Th
 | **Knowledge Risk** | MEDIUM (TS 7 `moduleResolution: bundler` with a package that has `main`/`module`/`types` but no `exports`; chess.js 1.4.0 is newer than the model's knowledge, so its behaviour is taken only from its `.d.ts` and probes) |
 | **References Consulted** | `docs/engine-reference/web/VERSION.md`, `breaking-changes.md` (TS 7); `node_modules/chess.js/dist/types/chess.d.ts` (1.4.0); probe results below; `design/gdd/chess-rules.md` (Core Rules, Edge Cases, rejection codes, OQ 1, 6); ADR-0001 |
 | **Post-Cutoff APIs Used** | chess.js 1.4.0: `new Chess(fen, { skipValidation })`, `load`, `moves({ square, verbose })`, `move`, `undo`, `fen`, `inCheck`, `isCheckmate`, `isStalemate`, `setHeader`, `pgn` |
-| **Verification Required** | Every † check and draw rule as unit tests (GDD ACs); `tsc --noEmit` resolves `chess.js` types under TS 7 `bundler` (NOT SOURCEABLE: the reference is silent on packages without `exports`); Vite resolves the ESM build (`module` field); Vitest 5 imports `chess.js` |
+| **Verification Required** | Every † check and draw rule as unit tests (GDD ACs); `tsc --noEmit` resolves `chess.js` types under TS 7 `bundler`; Vite resolves the ESM build (`module` field); Vitest 5 imports `chess.js`. These three were NOT SOURCEABLE (the reference is silent on packages without `exports`) and are **confirmed 2026-12-18** by `prototypes/chessjs-types-spike/` (resolved to `dist/types/chess.d.ts`, two negative controls fail as expected; bundle uses the ESM build; Vitest test passes) |
 
 **Probe results (2026-12-10, Node 24, chess.js 1.4.0):** `package.json` has `main` (CJS), `module` (ESM), `types`, no `exports`. `skipValidation` loads a position with no black king and generates moves (`e2` → `e3,e4`). After `1.e4`, `fen()` omits the en-passant square when no capture is possible. `isThreefoldRepetition`, `isDrawByFiftyMoves`, `isInsufficientMaterial` exist; no fivefold or 75-move API. Half-move counter `1.5` is accepted. An illegal `move()` throws; a promotion move object without a piece throws.
 
@@ -33,7 +33,7 @@ The `rules` module wraps chess.js 1.4.0 and is the only code that imports it. Th
 
 | Field | Value |
 |-------|-------|
-| **Depends On** | ADR-0001 (Proposed): module layout, `index.ts`-only imports, DI |
+| **Depends On** | ADR-0001 (Accepted 2026-12-18): module layout, `index.ts`-only imports, DI |
 | **Enables** | ADR-0003 (engine needs `validateFen`, `moves` validation, legal moves, end kind, move re-validation); every story using `rules` |
 | **Blocks** | The `rules` module epic; board, lesson-runner, mistake-detection, consequence-replay, ai-opponent, post-game stories |
 | **Ordering Note** | None |
@@ -91,6 +91,20 @@ Created with `skipValidation` after the wrapper's own `free-*` checks. After eac
 ```ts
 type RulesError = { code: RejectCode; detail?: string };       // RejectCode = the GDD table, kebab-case
 type R<T> = { ok: true; value: T } | { ok: false; error: RulesError };
+// Amended 2026-12-18: result and external-event shapes, from chess-rules.md Core Rule 7.
+type ResultReason = 'checkmate' | 'resign' | 'timeout' | 'stalemate' | 'insufficient-material'
+  | 'threefold' | 'fifty-move' | 'fivefold' | 'seventy-five-move' | 'agreement' | 'timeout-vs-insufficient';
+interface GameResult {
+  winner: 'w' | 'b' | 'draw';
+  reason: ResultReason;
+  external: boolean;   // true = ended by an event sent from outside (resign, timeout, agreement, claim); such a game cannot be undone (Rule 7)
+  by?: 'w' | 'b';      // the side that sent the external event (resigned, ran out of time, claimed); absent for agreement and board results
+}
+type ExternalEvent =
+  | { kind: 'resign'; side: 'w' | 'b' }                                    // side = the side that resigns
+  | { kind: 'timeout'; side: 'w' | 'b' }                                   // side = the side that ran out of time
+  | { kind: 'agreement' }
+  | { kind: 'claim'; side: 'w' | 'b'; reason: 'threefold' | 'fifty-move' };  // `fide` only; rejected draw-not-claimable otherwise
 interface Rules {
   create(fen?: string, opts?: { drawMode: 'auto' | 'fide'; freeMove?: boolean }): R<Game>;
   validateFen(fen: string): R<true>;
