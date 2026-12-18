@@ -2,7 +2,7 @@
 
 ## Status
 
-Proposed
+Accepted (2026-12-18, project owner, after spike `prototypes/board-pointer-spike/`: items 1-2 on Chrome 159, item 3 on the club tablet with gaps accepted by the owner)
 
 ## Date
 
@@ -10,7 +10,7 @@ Proposed
 
 ## Last Verified
 
-2026-12-16 (nothing measured; engine facts read from `docs/engine-reference/web/` and the ADRs and GDDs named below; every NOT SOURCEABLE item is listed under Verification Required); 2026-12-18 (spike `prototypes/board-pointer-spike/`: Verification before Accepted items 1 and 2 on Chrome 159; item 3 pending)
+2026-12-16 (nothing measured; engine facts read from `docs/engine-reference/web/` and the ADRs and GDDs named below; every NOT SOURCEABLE item is listed under Verification Required); 2026-12-18 (spike `prototypes/board-pointer-spike/`: Verification before Accepted items 1 and 2 on Chrome 159; item 3 on the club tablet, Android 10 / Chrome 160, evidence `production/qa/evidence/2026-12-18-adr-0009-tablet-run.md`)
 
 ## Decision Makers
 
@@ -281,7 +281,7 @@ function createBoard(deps: BoardDeps): Board;
 **Verification before Accepted** (the NOT SOURCEABLE items, each with evidence):
 1. **Mouse, in Playwright** (Chromium, and WebKit where available; mouse input only, which `page.mouse` drives): with capture, move and up events still reach the board after the pointer leaves it and the window; a drop outside the board is "no square"; a right-button press starts no gesture; after a page `scroll` during a drag the next sample maps to the right square; a normal drop produces exactly one gesture end (no trailing cancel). **PASSED 2026-12-18** on Chrome 159 (`prototypes/board-pointer-spike/`, all five cases; negative controls without capture and without the rect re-read fail as expected). WebKit not run (not installed).
 2. **Reduced motion**: the `app` getter returns true when the browser reports `prefers-reduced-motion: reduce` (Playwright media emulation, if available in 1.64; otherwise the OS setting on the device), and the board then lands moves in 0 ms with `move-landed` emitted. **PASSED 2026-12-18** (Playwright `reducedMotion: 'reduce'` supported in 1.64.1: `matchMedia` true, 0 ms, `move-played` + `move-landed`; `no-preference` control 250 ms).
-3. **Touch and pen, on a club tablet** (manual checklist with retained notes in `production/qa/evidence/`; Playwright touch-drag emulation is not sourced, so it is not relied on): AC 30 (page does not scroll), AC 35 (19 of 20 drops), AC 37 (lift ≤ 100 ms in 19 of 20 presses); a second finger during a drag is ignored (AC 21); an OS gesture or incoming notification mid-drag returns the piece (AC 22); a long press shows no callout, menu or text selection. The tablet's OS and browser are recorded with the result. Without this device evidence the ADR stays Proposed. **Pending 2026-12-18:** test page and checklist T1-T8 in `prototypes/board-pointer-spike/README.md`, run by the owner on the club tablet.
+3. **Touch and pen, on a club tablet** (manual checklist with retained notes in `production/qa/evidence/`; Playwright touch-drag emulation is not sourced, so it is not relied on): AC 30 (page does not scroll), AC 35 (19 of 20 drops), AC 37 (lift ≤ 100 ms in 19 of 20 presses); a second finger during a drag is ignored (AC 21); an OS gesture or incoming notification mid-drag returns the piece (AC 22); a long press shows no callout, menu or text selection. The tablet's OS and browser are recorded with the result. Without this device evidence the ADR stays Proposed. **RUN 2026-12-18, accepted by the owner with gaps** (Android 10, Chrome 160; tablet model not recorded; evidence `production/qa/evidence/2026-12-18-adr-0009-tablet-run.md`): AC 37 PASS (23/23 lifts, 11-34 ms); AC 30 PASS (0 scrolls in 22 drags); AC 21 PASS (13 extra pointers ignored); AC 22 PASS on one OS gesture; long press PASS (no menu, no selection). AC 35: 16 of 16 aimed drops on target (the 6 other drops were unaimed, per the owner), so fewer than the 20 the criterion names. Not run: pen (T7), the device reduced-motion setting (T8; item 2 covers it by emulation), iPad Safari. AC 35 and AC 37 stay `[Device]` criteria in the board stories.
 
 **Guards** (watch each fail once, then restore):
 - `tests/unit/board/model-purity.test.ts`: fails when a banned token appears in `model/`.
@@ -292,6 +292,6 @@ function createBoard(deps: BoardDeps): Board;
 
 ## Related
 
-- Depends on ADR-0001, ADR-0004, ADR-0008 (all Proposed). Consumed by the board stories and by lesson-runner, ai-opponent and consequence-replay board calls.
+- Depends on ADR-0001, ADR-0004, ADR-0008 (all Accepted 2026-12-18). Consumed by the board stories and by lesson-runner, ai-opponent and consequence-replay board calls.
 - Design: `design/gdd/interactive-board.md`, `chess-rules.md`, `consequence-replay.md`, `feedback-audio.md`.
 - Architecture: `docs/architecture/architecture.md` (board section, Required ADR #8), `docs/engine-reference/web/current-best-practices.md`.
