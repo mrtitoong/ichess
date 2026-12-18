@@ -10,7 +10,7 @@ Proposed
 
 ## Last Verified
 
-2026-12-16 (nothing measured; engine facts read from `docs/engine-reference/web/` and the ADRs and GDDs named below; every NOT SOURCEABLE item is listed under Verification Required)
+2026-12-16 (nothing measured; engine facts read from `docs/engine-reference/web/` and the ADRs and GDDs named below; every NOT SOURCEABLE item is listed under Verification Required); 2026-12-18 (spike `prototypes/board-pointer-spike/`: Verification before Accepted items 1 and 2 on Chrome 159; item 3 pending)
 
 ## Decision Makers
 
@@ -36,7 +36,7 @@ The board GDD leaves open how pointer input is read, how the SVG tree is organis
 
 | Field | Value |
 |-------|-------|
-| **Depends On** | ADR-0001 (Core layer, `createX(deps)`, typed synchronous bus, `EventMap`), ADR-0004 (`Rules` API: `legalMoves`, `apply`, `status`, `pieceAt`, `copy`, `toSan`), ADR-0008 (`BoardTuning` section and the F2/F3 build constraints). All Proposed. |
+| **Depends On** | ADR-0001 (Core layer, `createX(deps)`, typed synchronous bus, `EventMap`), ADR-0004 (`Rules` API: `legalMoves`, `apply`, `status`, `pieceAt`, `copy`, `toSan`), ADR-0008 (`BoardTuning` section and the F2/F3 build constraints). All Accepted 2026-12-18. |
 | **Enables** | Stories for the board, and the board-facing stories of lesson-runner, ai-opponent and consequence-replay; `/ux-design` for the board component. |
 | **Blocks** | The board epic and its stories (cannot start until this ADR is Accepted). |
 | **Ordering Note** | Accept after ADR-0001, ADR-0004 and ADR-0008. Adds `element`, `dispose` and a `BoardDeps` type to the board interface in `architecture.md` (Migration Plan). |
@@ -279,9 +279,9 @@ function createBoard(deps: BoardDeps): Board;
 ## Validation Criteria
 
 **Verification before Accepted** (the NOT SOURCEABLE items, each with evidence):
-1. **Mouse, in Playwright** (Chromium, and WebKit where available; mouse input only, which `page.mouse` drives): with capture, move and up events still reach the board after the pointer leaves it and the window; a drop outside the board is "no square"; a right-button press starts no gesture; after a page `scroll` during a drag the next sample maps to the right square; a normal drop produces exactly one gesture end (no trailing cancel).
-2. **Reduced motion**: the `app` getter returns true when the browser reports `prefers-reduced-motion: reduce` (Playwright media emulation, if available in 1.64; otherwise the OS setting on the device), and the board then lands moves in 0 ms with `move-landed` emitted.
-3. **Touch and pen, on a club tablet** (manual checklist with retained notes in `production/qa/evidence/`; Playwright touch-drag emulation is not sourced, so it is not relied on): AC 30 (page does not scroll), AC 35 (19 of 20 drops), AC 37 (lift ≤ 100 ms in 19 of 20 presses); a second finger during a drag is ignored (AC 21); an OS gesture or incoming notification mid-drag returns the piece (AC 22); a long press shows no callout, menu or text selection. The tablet's OS and browser are recorded with the result. Without this device evidence the ADR stays Proposed.
+1. **Mouse, in Playwright** (Chromium, and WebKit where available; mouse input only, which `page.mouse` drives): with capture, move and up events still reach the board after the pointer leaves it and the window; a drop outside the board is "no square"; a right-button press starts no gesture; after a page `scroll` during a drag the next sample maps to the right square; a normal drop produces exactly one gesture end (no trailing cancel). **PASSED 2026-12-18** on Chrome 159 (`prototypes/board-pointer-spike/`, all five cases; negative controls without capture and without the rect re-read fail as expected). WebKit not run (not installed).
+2. **Reduced motion**: the `app` getter returns true when the browser reports `prefers-reduced-motion: reduce` (Playwright media emulation, if available in 1.64; otherwise the OS setting on the device), and the board then lands moves in 0 ms with `move-landed` emitted. **PASSED 2026-12-18** (Playwright `reducedMotion: 'reduce'` supported in 1.64.1: `matchMedia` true, 0 ms, `move-played` + `move-landed`; `no-preference` control 250 ms).
+3. **Touch and pen, on a club tablet** (manual checklist with retained notes in `production/qa/evidence/`; Playwright touch-drag emulation is not sourced, so it is not relied on): AC 30 (page does not scroll), AC 35 (19 of 20 drops), AC 37 (lift ≤ 100 ms in 19 of 20 presses); a second finger during a drag is ignored (AC 21); an OS gesture or incoming notification mid-drag returns the piece (AC 22); a long press shows no callout, menu or text selection. The tablet's OS and browser are recorded with the result. Without this device evidence the ADR stays Proposed. **Pending 2026-12-18:** test page and checklist T1-T8 in `prototypes/board-pointer-spike/README.md`, run by the owner on the club tablet.
 
 **Guards** (watch each fail once, then restore):
 - `tests/unit/board/model-purity.test.ts`: fails when a banned token appears in `model/`.

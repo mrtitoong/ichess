@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<!-- PROTOTYPE - NOT FOR PRODUCTION. ADR-0009 §2 pointer handling and §4 reduced motion, for Playwright (mouse) and a club tablet (touch, pen). -->
+<html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Board pointer spike</title>
+<style>
+  body { font: 15px system-ui, sans-serif; margin: 12px; }
+  #board { width: min(92vw, 480px); height: min(92vw, 480px); display: block; touch-action: none; user-select: none;
+           -webkit-user-select: none; -webkit-touch-callout: none; border: 0; padding: 0; }
+  #board * { pointer-events: none; }
+  .sq-l { fill: #f0d9b5 } .sq-d { fill: #b58863 } .target { fill: #6c6 } .hit { fill: #4a4 }
+  #hud { margin: 8px 0; } #hud b { font-variant-numeric: tabular-nums; }
+  button { font-size: 16px; padding: 8px 12px; margin: 4px 4px 4px 0; }
+  #log { font: 12px ui-monospace, monospace; white-space: pre-wrap; max-height: 30vh; overflow: auto; background: #f4f4f4; padding: 6px; }
+  .spacer { height: 150vh; }
+</style></head><body>
+<p>Board pointer spike (ADR-0009). Kéo quân tròn tới ô xanh. <span id="rm"></span></p>
+<div id="hud">Thả: <b id="drops">0</b> · Đúng ô: <b id="hits">0</b> · Nhấc ≤100 ms: <b id="fast">0</b>/<b id="lifts">0</b> ·
+  Ngón thứ hai bị bỏ qua: <b id="extra">0</b> · Hủy: <b id="cancels">0</b> · Trang cuộn khi kéo: <b id="scrolled">0</b> ·
+  Menu/chọn chữ: <b id="menus">0</b></div>
+<svg id="board" viewBox="0 0 8 8" preserveAspectRatio="xMidYMid meet"><g id="squares"></g><circle id="piece" r="0.38" fill="#222" stroke="#fff" stroke-width="0.06"/></svg>
+<div><button id="anim">Thử trượt quân (reduced motion)</button><button id="copy">Sao chép kết quả</button><button id="reset">Làm lại</button></div>
+<div id="log"></div>
+<div class="spacer"></div>
+<script>
+const $ = (id) => document.getElementById(id);
+const svg = $('board'), piece = $('piece'), sqG = $('squares'), NS = 'http://www.w3.org/2000/svg';
+const S = window.__spike = { events: [], ends: [], drops: 0, hits: 0, lifts: [], extra: 0, cancels: 0, scrolledDuringDrag: 0, menus: 0, selections: 0, ua: navigator.userAgent };
+const log = (m) => { S.events.push(m); const l = $('log'); l.textContent = (m + '\n' + l.textContent).slice(0, 4000); };
+// squares
+const rects = [];
+for (let r = 0; r < 8; r++) for (let f = 0; f < 8; f++) { const e = document.createElementNS(NS, 'rect'); e.setAttribute('x', f); e.setAttribute('y', r); e.setAttribute('width', 1); e.setAttribute('height', 1); e.setAttribute('class', (f + r) % 2 ? 'sq-d' : 'sq-l'); sqG.appendChild(e); rects.push(e); }
+let pos = { f: 4, r: 6 }, target = null;
+const place = (f, r) => { piece.setAttribute('cx', f + 0.5); piece.setAttribute('cy', r + 0.5); };
+const newTarget = () => { if (target) rects[target.r * 8 + target.f].setAttribute('class', (target.f + target.r) % 2 ? 'sq-d' : 'sq-l');
+  do { target = { f: Math.floor(Math.random() * 8), r: Math.floor(Math.random() * 8) }; } while (target.f === pos.f && target.r === pos.r);
+  rects[target.r * 8 + target.f].setAttribute('class', 'target'); };
+place(pos.f, pos.r); newTarget();
+// F1 hit-testing with the meet offset, rect cached per gesture and re-read after scroll/resize
+let active = null, rect = null, rectStale = false, scrollAtDown = 0;
+const readRect = () => { const b = svg.getBoundingClientRect(); const px = Math.min(b.width, b.height); return { left: b.left + (b.width - px) / 2, top: b.top + (b.height - px) / 2, px }; };
+const toBoard = (e) => { if (rectStale) { rect = readRect(); rectStale = false; } return { x: (e.clientX - rect.left) / rect.px * 8, y: (e.clientY - rect.top) / rect.px * 8 }; };
+const square = (p) => (p.x < 0 || p.y < 0 || p.x >= 8 || p.y >= 8) ? null : { f: Math.floor(p.x), r: Math.floor(p.y) };
+const name = (s) => s ? 'abcdefgh'[s.f] + (8 - s.r) : 'none';
+const end = (kind, e) => {
+  const g = active; active = null;
+  if (kind === 'up') { const s = square(toBoard(e)); S.ends.push({ kind, square: name(s) });
+    if (s && g.fromPiece) { S.drops++; pos = s; place(s.f, s.r); if (target && s.f === target.f && s.r === target.r) { S.hits++; newTarget(); } }
+    else if (g.fromPiece) { place(pos.f, pos.r); S.drops++; }
+    log(`end up at ${name(s)} (${e.pointerType})`); }
+  else { S.ends.push({ kind, square: 'none' }); S.cancels++; place(pos.f, pos.r); log(`end ${kind} (${e.type})`); }
+  if (window.scrollY !== scrollAtDown) S.scrolledDuringDrag++;
+  hud();
+};
+svg.addEventListener('pointerdown', (e) => {
+  if (active) { if (e.pointerId !== active.id) { S.extra++; log(`ignored extra pointer ${e.pointerType}`); hud(); } return; }
+  if (e.pointerType === 'mouse' && e.button !== 0) { log(`ignored mouse button ${e.button}`); S.events.push('ignored-button'); return; }
+  if (!location.search.includes('nocapture')) { try { svg.setPointerCapture(e.pointerId); } catch (err) { log('capture failed: ' + err.name); return; } }  // ?nocapture = negative control
+  rect = readRect(); rectStale = false; scrollAtDown = window.scrollY;
+  const s = square(toBoard(e)); const fromPiece = !!s && s.f === pos.f && s.r === pos.r;
+  active = { id: e.pointerId, fromPiece, t0: performance.now() };
+  if (fromPiece) requestAnimationFrame(() => requestAnimationFrame(() => { const ms = performance.now() - active?.t0; if (active) { S.lifts.push(Math.round(ms)); piece.setAttribute('r', 0.46); hud(); } }));
+  log(`down ${e.pointerType} at ${name(s)} button=${e.button}`);
+});
+svg.addEventListener('pointermove', (e) => { if (!active || e.pointerId !== active.id) return; const p = toBoard(e); S.lastMove = { x: +p.x.toFixed(2), y: +p.y.toFixed(2) }; S.moves = (S.moves || 0) + 1; if (active.fromPiece) { piece.setAttribute('cx', p.x); piece.setAttribute('cy', p.y); } });
+svg.addEventListener('pointerup', (e) => { if (!active || e.pointerId !== active.id) return; piece.setAttribute('r', 0.38); end('up', e); });
+svg.addEventListener('pointercancel', (e) => { if (!active || e.pointerId !== active.id) return; piece.setAttribute('r', 0.38); end('cancel', e); });
+svg.addEventListener('lostpointercapture', (e) => { S.events.push('lostpointercapture'); if (!active || e.pointerId !== active.id) return; piece.setAttribute('r', 0.38); end('cancel', e); });
+svg.addEventListener('contextmenu', (e) => { e.preventDefault(); log('contextmenu suppressed'); });
+window.addEventListener('scroll', () => { if (!location.search.includes('noreread')) rectStale = true; }, { capture: true, passive: true });  // ?noreread = negative control
+window.addEventListener('resize', () => { rectStale = true; });
+new ResizeObserver(() => { if (active) { log('resize during gesture -> cancel'); piece.setAttribute('r', 0.38); end('cancel', { type: 'resize' }); } }).observe(svg);
+document.addEventListener('selectionchange', () => { const t = String(document.getSelection()); if (t) { S.selections++; S.menus++; hud(); } });
+// §4 reduced motion: duration 0, same events
+const mq = matchMedia('(prefers-reduced-motion: reduce)');
+S.reducedMotion = mq.matches; $('rm').textContent = 'reduced motion: ' + mq.matches;
+const DURATION = 250;
+$('anim').onclick = () => { const to = { f: (pos.f + 3) % 8, r: pos.r }; const d = mq.matches ? 0 : DURATION; const t0 = performance.now(); const from = { ...pos };
+  S.events.push('move-played'); const step = () => { const k = d === 0 ? 1 : Math.min(1, (performance.now() - t0) / d); place(from.f + (to.f - from.f) * k, from.r);
+    if (k < 1) requestAnimationFrame(step); else { pos = to; S.landed = { durationMs: d, elapsedMs: Math.round(performance.now() - t0) }; S.events.push('move-landed'); log(`move-landed after ${S.landed.elapsedMs} ms (duration ${d})`); } };
+  if (d === 0) step(); else requestAnimationFrame(step); };
+function hud() { $('drops').textContent = S.drops; $('hits').textContent = S.hits; $('lifts').textContent = S.lifts.length; $('fast').textContent = S.lifts.filter(x => x <= 100).length;
+  $('extra').textContent = S.extra; $('cancels').textContent = S.cancels; $('scrolled').textContent = S.scrolledDuringDrag; $('menus').textContent = S.menus; }
+$('copy').onclick = async () => { const out = JSON.stringify({ ua: S.ua, drops: S.drops, hits: S.hits, lifts: S.lifts, extra: S.extra, cancels: S.cancels, scrolledDuringDrag: S.scrolledDuringDrag, menus: S.menus, selections: S.selections, reducedMotion: S.reducedMotion, landed: S.landed }, null, 1);
+  try { await navigator.clipboard.writeText(out); log('copied'); } catch { log(out); } };
+$('reset').onclick = () => location.reload();
+</script></body></html>
