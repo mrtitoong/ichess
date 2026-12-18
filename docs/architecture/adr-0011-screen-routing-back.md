@@ -1,7 +1,7 @@
 # ADR-0011: Screen Routing and Browser Back
 
 ## Status
-Proposed
+Accepted
 
 ## Date
 2026-12-17
@@ -31,7 +31,7 @@ home-navigation rule 11 needs the browser's Back button to act as the current sc
 
 | Field | Value |
 |-------|-------|
-| **Depends On** | ADR-0001 (Proposed; §5 makes Home the only module that changes the screen or URL and fixes the factory and DI rules). ADR-0002 (Proposed; `base: './'`, sub-path hosting and the `document.baseURI` URL rule that rule out path routes; its `served` and `served-subpath` Playwright projects, not yet in `playwright.config.ts`, run this ADR's integration checks) |
+| **Depends On** | ADR-0001 (Accepted 2026-12-18; §5 makes Home the only module that changes the screen or URL and fixes the factory and DI rules). ADR-0002 (Accepted 2026-12-18; `base: './'`, sub-path hosting and the `document.baseURI` URL rule that rule out path routes; its `served` and `served-subpath` Playwright projects, not yet in `playwright.config.ts`, run this ADR's integration checks) |
 | **Enables** | The Home epic; home-navigation AC 19 |
 | **Blocks** | No story exists yet. When `/create-epics` writes the Home epic, its routing stories (TR-home-002) stay blocked until this ADR is Accepted |
 | **Ordering Note** | **Back-button spike** (gated acceptance from review B1 until the owner lifted the gate, 2026-12-17, below), `prototypes/back-button-spike/`, results in its README. **Run 1 (2026-12-17), restore-first policy:** S1 FAILED on Chrome 158 desktop (3 of 3 second Backs with the confirm open left the app: `pagehide` with no `popstate`) and on a Chrome Android tablet (owner report: first Back shows the confirm, second Back leaves); S3: Playwright `goBack()` on headless Chromium 160 does not reproduce the skip. Decision 3 was amended accordingly. **Run 2 (2026-12-17), `?mode=alt4`, Chrome 158 desktop:** S2 PASS (Back with no recent tap shows the confirm; Stay re-adds the entry with a tap behind it; the next Back shows the confirm again); S4 partly: the marker survives a reload and boot clears it, Back from Home after a reload not run. **Owner decision 2026-12-17: the spike no longer gates acceptance; no further device runs.** Not run: S2 on the Android tablet; S1, S2 and S5 on Safari on iPadOS (no iPad available); the second half of S4 (Risks, Untested targets). Also: `requestLeave` (Decision 5) is a new method on lesson-runner, ai-opponent and post-game; their stories add it (the `coach` guard is Home's own, Decision 5) |
