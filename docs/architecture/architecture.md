@@ -119,7 +119,7 @@ Engine-risk flags for Foundation and Core: engine HIGH (Vite 8 worker/wasm, NOT 
 | mastery (#8) | Pass/lock state per lesson, pass threshold | `canPractice`, `canTakeCheck`, `getLessonState`, `nextLesson`, `learnedTimestamps` | curriculum, runner events, storage |
 | ai-opponent (#9) | Game session (coached / real-play), game record | create session; events `game-ended`, `scan-finished` | rules, engine, board, mistake-detection, consequence-replay |
 | post-game (#10) | Mistake list by topic for the last game | `hasAnalysis()`; events `lesson-link-opened`, `replay-opened` | curriculum, mistake-detection results (payload only, no call), ai-opponent events, mastery, consequence-replay (opens `post-game` session) |
-| mistake-log (#12) | Per-game mistake records, before/after metric, data export | metric queries, `buildExport()` (synchronous, pure; ADR-0012) | ai-opponent events, mastery, curriculum, storage, rules (`create`/`apply`/`external`/`pgn` for each game's PGN; `GameResult` / `ExternalEvent` defined in ADR-0004, 2026-12-18), `IdSource`, `wallClock` (epoch ms, ADR-0012) |
+| mistake-log (#12) | Per-game mistake records, before/after metric, data export | metric queries, `buildExport()` (synchronous, pure; ADR-0012; each game's `pgn` is stored from `game-ended`, no replay, amended 2026-12-18) | ai-opponent events, mastery, curriculum, storage, `IdSource`, `wallClock` (epoch ms, ADR-0012) |
 
 ### Presentation
 
@@ -243,7 +243,7 @@ interface EventMap {   // lives in shared-types (ADR-0001); flat keys only
   'exercise-result':    { /* TBD in the lesson-runner story */ };
   'practice-complete':  { lessonId: string };
   'check-graded':       { lessonId: string; verdict: 'pass' | 'fail' /* + counts, requiredCorrect, unlockedLessonId per mastery-check.md; final in the first runner story (OQ 5) */ };
-  'game-ended':         { record: GameRecord };
+  'game-ended':         { record: GameRecord };   // record includes pgn, built by ai-opponent via rules.pgn at game end (ADR-0012)
   'scan-finished':      { gameId: string; result: ScanResult; scanComplete: boolean };
   'retry-requested':    { sessionId: string };
   'dismissed':          { sessionId: string };

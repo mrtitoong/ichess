@@ -45,7 +45,8 @@ CLB, những người cần biết giả thuyết có đứng vững để quy�
    được giữ.
 2. **Mục ván lưu gì.**
    - `gameId`, `seq` (số thứ tự tăng dần do hệ cấp), `endedAt` (đồng hồ máy).
-   - Bản ghi: `startFen`, `moves`, `learner`, `level`, `mode`, `result`.
+   - Bản ghi: `startFen`, `moves`, `learner`, `level`, `mode`, `result`, `pgn` (có khi Đấu với AI
+     tạo được; nhận từ `game-ended` và lưu nguyên, ADR-0012).
    - `flagged`: các mục `{ ply, m, retried, result }`, trong đó `result` chỉ gồm `verdict`,
      `hidden`, `types`, `primary`, `themes`, `truncated`.
    - `scan`: `status` (`pending` / `complete` / `cancelled` / `interrupted`), `results` (mỗi
@@ -100,8 +101,8 @@ CLB, những người cần biết giả thuyết có đứng vững để quy�
    chứa tên hay email), `tabGuard` (`on` / `off`: thiết bị có ngăn hai tab ghi đè nhau hay
    không, `local-storage.md` quy tắc 8), các hằng số đang dùng (`window_games`, ngưỡng,
    `min_learner_moves`), `learnedTimestamps` (`firstPracticedAt` và `passedAt`) của bài ứng
-   với mỗi chủ đề, danh sách ván (đủ mọi trường ở quy tắc 2, cùng `pgn` do Luật cờ tạo; không
-   tạo được thì bỏ trường `pgn`), `droppedGames`, `corruptEntries` (số mục lưu hỏng bị bỏ khi
+   với mỗi chủ đề, danh sách ván (đủ mọi trường ở quy tắc 2, gồm `pgn` đã lưu trong mục; mục không
+   có `pgn` thì xuất không có trường này), `droppedGames`, `corruptEntries` (số mục lưu hỏng bị bỏ khi
    nạp), `warnings` (danh sách mã cảnh báo, ví dụ `not-persisted` khi dữ liệu chưa chắc đã
    lưu bền; ADR-0012), và chỉ số đã tính của thiết bị này: các cặp (`B_p`, `A_p`, hoặc
    `not-learned` / `not-enough-data`), tổng `B`, `A` và `R` (F1–F3); **không có kết luận**,
@@ -134,7 +135,7 @@ Trạng thái của **một mục ván** (`scan.status`):
 | Phân tích sau ván | vào | `lesson-link-opened`, `replay-opened` kèm `gameId` | Hệ này |
 | Kiểm tra thành thạo | ra | `learnedTimestamps` (`firstPracticedAt`, `passedAt`) | Kiểm tra thành thạo |
 | Giáo trình | ra | Tra bài dạy chủ đề `T` ở bậc nhỏ nhất | Giáo trình |
-| Luật cờ | ra (mềm) | Tạo `pgn` cho mỗi ván khi xuất | Luật cờ |
+| Luật cờ | — | Không gọi trực tiếp: `pgn` do Đấu với AI tạo khi ván kết thúc và đến trong `game-ended` (ADR-0012, 2026-12-18) | — |
 | Lưu dữ liệu trên máy (`local-storage.md`) | ra và vào | `loadAll('mistakelog')`, `put`, `remove`, danh sách khóa hỏng, `status()` | Lưu trên máy |
 | Màn hình chính & điều hướng (`home-navigation.md`) | ra | Lối vào thao tác "Xuất dữ liệu" (màn `coach`) | Hệ này |
 
@@ -347,7 +348,7 @@ Questions).
 | Giáo trình & dữ liệu bài học | **Cứng** | Tra bài dạy chủ đề `T` ở bậc nhỏ nhất. Thiếu thì vẫn ghi ván nhưng không đo được | MVP |
 | Lưu dữ liệu trên máy (`local-storage.md`) | **Cứng** | Đọc/ghi không gian tên `mistakelog`. Thiếu thì chỉ giữ trong bộ nhớ của phiên (Edge Cases) | MVP |
 | Phân tích sau ván | **Mềm** | `lesson-link-opened`, `replay-opened` kèm `gameId`. Thiếu thì bỏ phần `engagement` | MVP |
-| Luật cờ | **Mềm** | Tạo `pgn` cho mỗi ván khi xuất; thiếu thì bỏ trường `pgn` | MVP |
+| Luật cờ | — | Không còn phụ thuộc trực tiếp: `pgn` có sẵn trong bản ghi ván từ Đấu với AI (ADR-0012, 2026-12-18) | MVP |
 | Màn hình chính & điều hướng (`home-navigation.md`) | **Mềm** | Lối vào thao tác "Xuất dữ liệu" | MVP |
 | i18n | **Mềm** | Khóa chữ của thao tác xuất, cảnh báo "chưa được lưu lâu dài", lỗi tải xuống; thiếu khóa thì ẩn chữ | MVP |
 
@@ -449,7 +450,7 @@ giả; **[Int]** dùng hệ thật; **[Perf]** đo hiệu năng; **[UI]** ảnh 
 24. **[Unit]** **GIVEN** `max_games = 3` và 5 ván lần lượt kết thúc, **THEN** giữ 3 ván mới nhất, `droppedGames = 2`, và tệp xuất có `droppedGames = 2`.
 25. **[Unit]** **GIVEN** một lần ghi thất bại rồi lần thay đổi kế tiếp ghi được, **THEN** cả hai thay đổi đã lưu; **GIVEN** Lưu trên máy không dùng được, **THEN** hệ chạy trong bộ nhớ, không ném lỗi, hệ này không hiện thông báo nào cho người học (dòng báo nhẹ ở Màn hình chính là của Lưu trên máy, quy tắc 10), và tệp xuất có cảnh báo "chưa lưu lâu dài".
 26. **[Unit]** **GIVEN** một mục lưu thiếu trường, **THEN** mục đó bị bỏ kèm log, `corruptEntries = 1`, các mục khác nạp bình thường, không ném lỗi.
-27. **[Unit]** **GIVEN** 3 ván, **WHEN** xuất, **THEN** ra đúng **một** tệp JSON có: phiên bản lược đồ, `exportedAt`, `deviceId` (cùng giá trị ở mọi lần xuất), `tabGuard` (`'on'` hoặc `'off'`), `warnings` (mảng; rỗng khi mọi ván đã lưu bền), các hằng số, `firstPracticedAt` và `passedAt` của bài ứng với cả ba chủ đề, danh sách ván (mọi trường quy tắc 2 và `pgn`), `droppedGames`, `corruptEntries`, các cặp, `B`, `A`, `R`; **không** có trường kết luận; và không có trường tên hay email nào. **GIVEN** Luật cờ không tạo được `pgn`, **THEN** ván đó không có trường `pgn`, phần còn lại vẫn xuất.
+27. **[Unit]** **GIVEN** 3 ván, **WHEN** xuất, **THEN** ra đúng **một** tệp JSON có: phiên bản lược đồ, `exportedAt`, `deviceId` (cùng giá trị ở mọi lần xuất), `tabGuard` (`'on'` hoặc `'off'`), `warnings` (mảng; rỗng khi mọi ván đã lưu bền), các hằng số, `firstPracticedAt` và `passedAt` của bài ứng với cả ba chủ đề, danh sách ván (mọi trường quy tắc 2 và `pgn`), `droppedGames`, `corruptEntries`, các cặp, `B`, `A`, `R`; **không** có trường kết luận; và không có trường tên hay email nào. **GIVEN** một mục không có `pgn` (Đấu với AI không tạo được), **THEN** ván đó không có trường `pgn`, phần còn lại vẫn xuất.
 28. **[Unit]** **GIVEN** không có ván nào, **THEN** tệp hợp lệ với danh sách ván rỗng và ba cặp `not-learned`; **GIVEN** một ván `pending`, **THEN** nó có trong tệp với `pending` và không vào cửa sổ; **GIVEN** hai lần xuất liên tiếp, **THEN** hai tệp chỉ khác `exportedAt` và không có dữ liệu nào bị xóa.
 29. **[Unit]** **GIVEN** dữ liệu của hai thiết bị đã xuất, **WHEN** cộng `B` và `A` theo F3 rồi áp F4 bằng hàm thuần, **THEN** kết quả khớp bảng ở AC 20.
 
@@ -460,7 +461,7 @@ giả; **[Int]** dùng hệ thật; **[Perf]** đo hiệu năng; **[UI]** ảnh 
 **Tích hợp và chất lượng**
 
 31. **[Int]** **GIVEN** Đấu với AI, Phát hiện lỗi, Kiểm tra thành thạo và Giáo trình thật (Lưu trên máy giả), **WHEN** một người học kịch bản chơi 5 ván có thầy kèm, mỗi ván treo Mã đúng một lần (vị trí từ bộ test của Phát hiện lỗi), rồi hoàn thành luyện tập bài `defend-piece` bậc 1, rồi chơi 5 ván không mắc lỗi đó, **THEN** tệp xuất có cặp `defend-piece` với `B_p = 5`, `A_p = 0`; hai cặp kia `not-learned`; `B = 5`, `A = 0`, `R = 100%`.
-32. **[Perf]** **GIVEN** 200 ván, mỗi ván 40 nửa nước của người học, trên PC, **WHEN** xuất, **THEN** tính chỉ số và tạo tệp hoàn tất ≤ 1000 ms *(ước lượng, chưa đo)*.
+32. **[Perf]** **GIVEN** 200 ván, mỗi ván 40 nửa nước của người học, trên PC, **WHEN** xuất, **THEN** tính chỉ số và tạo tệp hoàn tất ≤ 1000 ms. *(Spike 2026-12-18, `prototypes/export-spike/`: phát lại và tạo PGN lúc xuất tốn khoảng 1,45 s trên Chrome PC, nên `pgn` được tạo khi ván kết thúc và lưu trong mục; xuất chỉ còn `JSON.stringify`.)*
 33. **[UI]** **GIVEN** thao tác "Xuất dữ liệu", **THEN** có ảnh chụp màn hình giữ lại trong `production/qa/evidence/` của: lối vào thao tác, cảnh báo "chưa được lưu lâu dài", và thông báo tải xuống lỗi.
 
 **Không phải tiêu chí build:** ngưỡng "giảm ≥ 30% trên ≥ 5 học viên trong 4 tuần" là kết quả

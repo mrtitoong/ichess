@@ -130,8 +130,8 @@ sai thì phát hiện lỗi, xem hậu quả và ván đấu thật (Pillar 5) �
    UCI và SAN. Dữ liệu bài học, hash đáp án (Giáo trình) và giao tiếp với Stockfish
    đều dùng UCI.
 9. **FEN và PGN.** Xuất được FEN bất cứ lúc nào. Xuất PGN gồm header (Event, Date,
-   White, Black, Result) và các nước ở dạng SAN, dùng cho Nhật ký lỗi khi xuất dữ
-   liệu. Ván bắt đầu từ FEN khác vị trí chuẩn thì PGN phải có thêm header
+   White, Black, Result) và các nước ở dạng SAN. Đấu với AI gọi khi ván kết thúc để bản ghi ván mang
+   sẵn PGN cho Nhật ký lỗi lưu và xuất (ADR-0012, 2026-12-18). Ván bắt đầu từ FEN khác vị trí chuẩn thì PGN phải có thêm header
    `[SetUp "1"]` và `[FEN "..."]`, để đọc lại ra đúng vị trí đầu. **Xuất dữ liệu cho
    Stockfish:** hệ trả một cặp (FEN gốc, danh sách nước UCI): FEN gốc là vị trí ngay
    sau lần bắt quân hoặc nước Tốt gần nhất (hoặc vị trí đầu ván nếu chưa có), danh
@@ -214,7 +214,7 @@ trên**.
 | Đấu với AI | vào và ra | Vào: chế độ hòa, sự kiện xin thua, yêu cầu hòa, lùi nước (chỉ sau "Thử lại", `ai-opponent.md` Core Rule 7). Ra: kết quả ván, `drawClaimable` | Luật cờ |
 | Trình chạy bài học (`lesson-runner.md`) | ra | Tạo ván từ `fen` (chế độ hòa `auto` hoặc `free-move`); áp và kiểm tra nước; chiếu, chiếu hết, kết quả ván, hết nước hợp lệ; dựng lại vị trí của lượt (cross-review 2026-12-08, C-09) | Luật cờ |
 | Phân tích sau ván (`post-game-analysis.md`) | ra | Phát lại `moves` trên bản sao để dựng `P_before` và số nước; đổi UCI sang SAN (cross-review 2026-12-08, C-09) | Luật cờ |
-| Nhật ký lỗi & đo kiểm chứng | ra | PGN và FEN để xuất dữ liệu | Luật cờ |
+| Đấu với AI (cho Nhật ký lỗi & đo kiểm chứng) | ra | PGN của ván khi ván kết thúc, lưu và xuất bởi Nhật ký lỗi (ADR-0012) | Luật cờ |
 | *(Alpha)* Kho bài tập | ra | Kiểm tra FEN và nước UCI của puzzle | Luật cờ |
 | *(Alpha)* Đấu online | ra | Cùng bộ luật, chế độ hòa `fide` | Luật cờ |
 
@@ -335,7 +335,7 @@ code (Open Questions).
 | Đấu với AI | **Cứng** | Tạo ván với chế độ hòa, kết quả ván, `drawClaimable`; lùi nước (chỉ sau "Thử lại", `ai-opponent.md` Core Rule 7) | MVP |
 | Trình chạy bài học (`lesson-runner.md`) | **Cứng** | Tạo ván từ `fen` (chế độ hòa `auto`, chế độ `free-move`), áp và kiểm tra nước, chiếu, chiếu hết, kết quả ván, hết nước hợp lệ | MVP |
 | Phân tích sau ván (`post-game-analysis.md`) | **Cứng** | Phát lại `moves` để dựng `P_before` và số nước; đổi UCI sang SAN | MVP |
-| Nhật ký lỗi & đo kiểm chứng | **Mềm** | Xuất PGN và FEN | MVP |
+| Đấu với AI (PGN cho Nhật ký lỗi) | **Mềm** | Tạo PGN khi ván kết thúc (ADR-0012, 2026-12-18) | MVP |
 | Kho bài tập | **Cứng** | Kiểm tra FEN và nước UCI của puzzle | Alpha |
 | Đấu online & ghép cặp | **Cứng** | Cùng bộ luật, chế độ hòa `fide` | Alpha |
 

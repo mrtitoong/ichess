@@ -2,7 +2,7 @@
 
 > **Status**: Approved (review 2026-12-09, lần 3)
 > **Author**: mrtitoong + Claude
-> **Last Updated**: 2026-12-09
+> **Last Updated**: 2026-12-18
 > **Last Verified**: 2026-12-09
 > **Implements Pillar**: Pillar 5 — Đấu thật là đấu thật; Pillar 1 — Hậu quả dạy tốt hơn lời nói (ván có thầy kèm); Pillar 2 — Mọi lỗi có đường về bài học
 
@@ -135,7 +135,14 @@ lại.
       qua các lần mở ứng dụng** vì Nhật ký lỗi lưu lâu dài và bỏ trùng theo nó; cách sinh là việc
       của kiến trúc), `startFen`, `moves` (chuỗi cuối, không gồm nước đã lùi),
       `learner`, `level`, `mode`, `result` (thắng/thua/hòa kèm lý do, gồm `resign`, hoặc `abandoned` /
-      `aborted`), `flagged` (rỗng ở `real-play`).
+      `aborted`), `flagged` (rỗng ở `real-play`), `pgn`.
+    - **`pgn`** do Luật cờ tạo từ chính ván đang có (`rules.pgn`), ngay trước khi phát
+      `game-ended`: header Event `ichess`, Date (UTC, `YYYY.MM.DD`), White và Black là `learner`
+      hoặc `engine-<level>` theo màu của người học; không có tên, email hay định danh nào. Kết quả
+      lấy từ ván; ván `abandoned` / `aborted` chưa kết thúc theo luật nên Result là `*`. Luật cờ
+      trả lỗi thì bản ghi không có trường `pgn` và ghi một dòng log. Lý do tạo ở đây chứ không
+      phải lúc xuất: phát lại 200 ván khi xuất tốn khoảng 1,45 s trên PC (vượt Nhật ký lỗi AC 32;
+      spike `prototypes/export-spike/`, ADR-0012, 2026-12-18).
     - **Ngay khi bản ghi được lập** (trước khi quét), phát `game-ended` kèm bản ghi (có `gameId`) cho
       Phân tích sau ván, Nhật ký lỗi và Màn hình chính (`home-navigation.md` quy tắc 3, Edge
       Cases), để bản ghi lưu được kể cả khi lần quét không bao giờ xong (đóng tab giữa chừng)
@@ -495,7 +502,7 @@ Nhãn: **[Unit]** dùng engine, Bàn, Luật cờ và Phát hiện lỗi giả; 
 17. **[Unit]** **GIVEN** `learner-turn`, `checking` hoặc `bot-thinking`, **WHEN** xin thua, **THEN** *(đã qua bước xác nhận nếu UX spec có, OQ 7)* Luật cờ nhận `resign` (người học thua), `play` đang chờ bị hủy, và ở coached Phát hiện lỗi nhận `endGame('resign')`. **GIVEN** `replaying`, **THEN** không có nút Xin thua. **GIVEN** xin thua khi `checking`, **THEN** nước vừa đi nằm trong `moves` của bản ghi.
 18. **[Unit]** **GIVEN** đang `replaying`, **WHEN** người học rời ván và xác nhận, **THEN** phiên nhận `cancelled`, Phát hiện lỗi nhận `endGame('abandoned')`, kết quả là `abandoned`, `scanGame` được gọi, và không có mục `flagged` cho nước đó. **GIVEN** `scanning`, **THEN** rời ván không hỏi xác nhận, quét chạy tiếp ở nền và `scan-finished` vẫn được phát đúng một lần khi quét xong; vào màn thiết lập ván lúc đó thì nút Bắt đầu khóa cho tới khi quét xong hoặc bị hủy.
 19. **[Unit]** **GIVEN** nước của bot chiếu hết người học ở coached, **THEN** Phát hiện lỗi nhận `endGame('bot-move')`, không mở phiên, ván `finished`.
-20. **[Unit]** **GIVEN** ván kết thúc, **THEN** `game-ended` được phát **đúng một lần** và **trước** lời gọi `scanGame`, với bản ghi gồm `gameId` (khác nhau giữa hai ván liên tiếp), `startFen`, `moves` (chuỗi cuối, không có nước đã lùi), `learner`, `level`, `mode`, `result`, `flagged` (rỗng ở `real-play`); `scan-finished` được phát đúng một lần sau khi quét xong, kèm cùng `gameId` và `scanComplete`.
+20. **[Unit]** **GIVEN** ván kết thúc, **THEN** `game-ended` được phát **đúng một lần** và **trước** lời gọi `scanGame`, với bản ghi gồm `gameId` (khác nhau giữa hai ván liên tiếp), `startFen`, `moves` (chuỗi cuối, không có nước đã lùi), `learner`, `level`, `mode`, `result`, `flagged` (rỗng ở `real-play`), `pgn` (header không có tên hay email; ván bỏ dở có Result `*`; Luật cờ giả trả lỗi thì không có `pgn`); `scan-finished` được phát đúng một lần sau khi quét xong, kèm cùng `gameId` và `scanComplete`.
 21. **[Unit]** **GIVEN** quét bị hủy ở nước 5/20, **THEN** `scan-finished` có `scanComplete = false` và các kết quả đã có; nút Ván mới bị khóa trong lúc quét và mở khi quét xong hoặc bị hủy.
 22. **[Unit]** **GIVEN** bot cầm Trắng đã đi 1 nước và người học xin thua ngay, **THEN** `n` = 0, quét xong ngay với `scanComplete = true`, cả hai sự kiện vẫn phát, và giao diện không báo lỗi chia cho 0 (thanh tiến độ ẩn).
 
