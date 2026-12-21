@@ -4,7 +4,7 @@
 > **GDD**: design/gdd/i18n.md
 > **Architecture Module**: `i18n` (#13)
 > **Status**: Ready
-> **Stories**: Not yet created — run `/create-stories i18n`
+> **Stories**: 6 stories — see the Stories table below
 
 ## Overview
 
@@ -24,6 +24,21 @@ Turns string keys into the text the learner sees. Every visible string (lesson t
 | TR-ID | Requirement | ADR Coverage |
 |-------|-------------|--------------|
 | TR-i18n-001 | String keys, file format, plural rules, build-time key checks | ADR-0007 ✅ |
+
+## Stories
+
+| # | Story | Type | Status | ADR |
+|---|-------|------|--------|-----|
+| 001 | createI18n, lookup and parameters | Logic | Ready | ADR-0007, ADR-0001 |
+| 002 | Plurals, escapes and plain text | Logic | Ready | ADR-0007 |
+| 003 | Missing keys, fallback and the dev marker | Logic | Ready | ADR-0007 |
+| 004 | Generated key types and tables | Integration | Ready | ADR-0007, ADR-0001 |
+| 005 | String file checks and the content project | Logic | Ready | ADR-0007, ADR-0006 |
+| 006 | gen script and the dist marker check | Integration | Ready | ADR-0007, ADR-0006, ADR-0002 |
+
+Owner decisions 2026-12-21: non-lesson `vi` tables are imported by `src/foundation/i18n/generated/tables.generated.ts` (settles the open point above; ADR-0007 amendment proposed); this epic creates the Vitest `content` project and `tools/gen.mjs` first, and the curriculum epic extends them.
+
+GDD ACs outside this epic: AC 6 [UI], AC 11, AC 20 → home-navigation epic; AC 13 and ADR-0007 Validation 6 → curriculum epic; AC 21 → lesson-runner / consequence-replay epics.
 
 ## Definition of Done
 
