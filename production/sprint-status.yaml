@@ -57,11 +57,11 @@ stories:
     name: "Tuning validator"
     file: "production/epics/foundation-infrastructure/story-005-tuning-validator.md"
     priority: must-have
-    status: in-progress
+    status: done
     owner: "engine-programmer"
     estimate_days: 1
     blocker: ""
-    completed: ""
+    completed: "2026-12-21"
   - id: "FI-006"
     name: "Tuning data and build gate"
     file: "production/epics/foundation-infrastructure/story-006-tuning-data-and-gate.md"

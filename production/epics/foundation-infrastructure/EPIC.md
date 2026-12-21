@@ -33,7 +33,7 @@ The skeleton every other epic stands on. It sets up the Vite 8 / TypeScript 7 pr
 | 002 | Layer import guard | Logic | Complete | ADR-0001 |
 | 003 | Event bus and EventMap | Logic | Complete | ADR-0001 |
 | 004 | Playwright projects and boot smoke | Integration | Complete | ADR-0002 |
-| 005 | Tuning validator | Logic | Ready | ADR-0008 |
+| 005 | Tuning validator | Logic | Complete | ADR-0008 |
 | 006 | Tuning data, delivery and build gate | Integration | Ready | ADR-0008, ADR-0006 |
 
 Build chain note (owner decision 2026-12-21): `build` and `build:single` grow step by step; the `gen`, content check, `check-dist` and engine copy steps are inserted by the curriculum, i18n and stockfish-integration epics at the positions of ADR-0006 §6.

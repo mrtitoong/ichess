@@ -1,12 +1,12 @@
 # Story 005: Tuning validator
 
 > **Epic**: Foundation Infrastructure
-> **Status**: Ready
+> **Status**: Complete
 > **Layer**: Foundation
 > **Type**: Logic
 > **Estimate**: M
 > **Manifest Version**: 2026-12-18
-> **Last Updated**: [set by /dev-story when implementation begins]
+> **Last Updated**: 2026-12-21
 
 ## Context
 
@@ -64,10 +64,8 @@ function validateTuning(config: unknown): { errors: Finding[]; unsourced: string
 
 ## Files
 
-- `tests/tuning/limits.ts`
-- `tests/unit/tuning/validate.test.ts`
-
----
+- `tests/tuning/limits.ts` — created (LIMITS, LEVEL_LIMITS, CONSTRAINTS, validateTuning)
+- `tests/unit/tuning/validate.test.ts` — created (88 table-driven tests)
 
 ## QA Test Cases
 
@@ -81,7 +79,7 @@ Test cases: `production/qa/qa-plan-sprint-001-2026-12-21.md`, section **FI-005 T
 **Required evidence**:
 - `tests/unit/tuning/validate.test.ts` — must exist and pass
 
-**Status**: [ ] Not yet created
+**Status**: [x] Created — tests/unit/tuning/validate.test.ts
 
 ---
 
@@ -89,3 +87,16 @@ Test cases: `production/qa/qa-plan-sprint-001-2026-12-21.md`, section **FI-005 T
 
 - Depends on: `production/epics/foundation-infrastructure/story-001-project-skeleton.md`
 - Unlocks: `production/epics/foundation-infrastructure/story-006-tuning-data-and-gate.md`
+
+## Completion Notes
+**Completed**: 2026-12-21
+**Criteria**: 3/3 passing (none deferred)
+**Deviations**: none
+**Test Evidence**: `tests/unit/tuning/validate.test.ts` (88 tests; watched 26 fail with range `>`→`>=`, `pivot-lt-continue` `<`→`<=` and the duplicate-name check disabled). Ranges spot-checked against interactive-board F2, mastery-check F1, mistake-log Constants.
+**Reviewed by**: self review in /dev-story auto-run (owner asked for no-ask flow 2026-12-21)
+
+## Calls beyond the design
+- `engine.levels` field ranges (N 1–20, maxLossCp 0–500, blunderChance 0–1 float, depth 1–20) taken from the stockfish-integration F3 Variables "Range" column (the GDD has no column called "safe range" for them), in a separate `LEVEL_LIMITS` table · kept 2026-12-21
+- `Finding.check` values: `type|missing|unknown|finite|int|range|empty|duplicate-name|<constraint id>`; level keys reported as `levels[i].<field>` · kept 2026-12-21
+- A constraint is skipped when one of its keys is not a usable number (that key gets only its structural finding) · kept 2026-12-21
+- Level entries reject unknown fields; names compared exactly (case-sensitive), whitespace-only name fails · kept 2026-12-21
