@@ -12,5 +12,5 @@
     "noEmit": true,
     "skipLibCheck": true
   },
-  "include": ["tests", "tools", "src", "vite.config.ts", "playwright.config.ts"]
+  "include": ["tests", "tools", "src", "vite.config.ts", "playwright.config.ts", "playwright.smoke.config.ts"]
 }

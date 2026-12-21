@@ -48,16 +48,16 @@ stories:
     name: "Playwright projects"
     file: "production/epics/foundation-infrastructure/story-004-playwright-projects.md"
     priority: must-have
-    status: ready-for-dev
+    status: done
     owner: "devops-engineer"
     estimate_days: 1
     blocker: ""
-    completed: ""
+    completed: "2026-12-21"
   - id: "FI-005"
     name: "Tuning validator"
     file: "production/epics/foundation-infrastructure/story-005-tuning-validator.md"
     priority: must-have
-    status: ready-for-dev
+    status: in-progress
     owner: "engine-programmer"
     estimate_days: 1
     blocker: ""

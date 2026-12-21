@@ -1,12 +1,12 @@
 # Story 004: Playwright projects and boot smoke
 
 > **Epic**: Foundation Infrastructure
-> **Status**: Ready
+> **Status**: Complete
 > **Layer**: Foundation
 > **Type**: Integration
 > **Estimate**: M
 > **Manifest Version**: 2026-12-18
-> **Last Updated**: [set by /dev-story when implementation begins]
+> **Last Updated**: 2026-12-21
 
 ## Context
 
@@ -63,15 +63,16 @@ Engine, IndexedDB and Web Locks checks need a served build; the single-file buil
 
 ## Files
 
-- `playwright.config.ts`
-- `playwright.smoke.config.ts`
-- `tools/serve-subpath.mjs`
-- `package.json`
-- `tests/integration/boot.single.spec.ts` (renamed from `boot.spec.ts`)
-- `tests/integration/app.served.spec.ts`
-- `tests/integration/app.subpath.spec.ts`
-
----
+- `playwright.config.ts` — modified (3 projects, 2 webServers; exports SERVED_PORT, SUBPATH_PORT, SUBPATH_PREFIX)
+- `playwright.smoke.config.ts` — created
+- `tools/serve-subpath.mjs` — created (node:http only)
+- `package.json` — modified (`test:e2e`, `smoke`)
+- `tsconfig.node.json` — modified (includes `playwright.smoke.config.ts`)
+- `index.html` — modified (`<link rel="icon" href="data:,">`)
+- `tests/integration/boot.single.spec.ts` — renamed from `boot.spec.ts`
+- `tests/integration/app.served.spec.ts` — created
+- `tests/integration/app.subpath.spec.ts` — created
+- `tests/unit/build/spec-urls.test.ts` — created (6 tests, no port/prefix in specs)
 
 ## QA Test Cases
 
@@ -85,7 +86,7 @@ Test cases: `production/qa/qa-plan-sprint-001-2026-12-21.md`, section **FI-004 P
 **Required evidence**:
 - `tests/integration/boot.single.spec.ts`, `app.served.spec.ts`, `app.subpath.spec.ts` passing under `npm run test:e2e`; `npm run smoke` passing with no `dist/`
 
-**Status**: [ ] Not yet created
+**Status**: [x] Created — 3 specs + tests/unit/build/spec-urls.test.ts
 
 ---
 
@@ -93,3 +94,17 @@ Test cases: `production/qa/qa-plan-sprint-001-2026-12-21.md`, section **FI-004 P
 
 - Depends on: `production/epics/foundation-infrastructure/story-001-project-skeleton.md`
 - Unlocks: None within this epic (served specs of stockfish-integration and local-storage)
+
+## Completion Notes
+**Completed**: 2026-12-21
+**Criteria**: 4/4 passing (none deferred)
+**Deviations**: `index.html` gained `<link rel="icon" href="data:,">` (Chrome's own `/favicon.ico` request 404'd in the served specs; fixed at the source instead of filtering console errors); `tsconfig.node.json` include += `playwright.smoke.config.ts`
+**Test Evidence**: `rm -r dist; npm run smoke` → 1 passed, no `dist/` created, no server; `rm -r dist; npm run test:e2e` → builds both, starts both servers, 3 passed (boot, served, served-subpath); `tests/unit/build/spec-urls.test.ts` 6 tests
+**Reviewed by**: self review in /dev-story auto-run (owner asked for no-ask flow 2026-12-21)
+
+## Calls beyond the design
+- Ports 4801 (served) and 4802 (sub-path), prefix `/ichess/`, as in the spike (`playwright.config.ts`) · kept 2026-12-21
+- Browser pinned as `browserName: 'chromium'` + the template `checkBrowser()` executable (installed Chrome here) (`playwright.config.ts`) · kept 2026-12-21
+- `boot` project `baseURL` = `file://` URL of `dist-single/`; spec does `goto('./index.html')` (`playwright.config.ts`) · kept 2026-12-21
+- Sub-path server: positional args `<port> <prefix> <root>`; prefix without `/` → 301; GET/HEAD only; `cache-control: no-store`; traversal → 404; MIME list html/js/mjs/css/json/svg/png/ico/wasm (`tools/serve-subpath.mjs`) · kept 2026-12-21
+- Empty `data:` favicon in `index.html` · kept 2026-12-21
