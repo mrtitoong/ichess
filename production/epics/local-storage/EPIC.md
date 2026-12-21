@@ -36,7 +36,7 @@ Keeps the app's data in the learner's browser so progress and game history survi
 | 005 | Schema edge cases, raw format and typed backend | Logic | Ready | ADR-0005 |
 | 006 | IndexedDB backend and Web Locks tab guard | Integration | Ready | ADR-0005, ADR-0002 |
 | 007 | Browser edge cases: tab guard off, quota, corrupt record | Integration | Ready | ADR-0005 |
-| 008 | IdSource | Logic | Ready | ADR-0005 |
+| 008 | IdSource | Logic | Complete | ADR-0005 |
 
 GDD ACs outside this epic (storage has no screen of its own): AC 20, 21, 22, 24 → home-navigation epic (UI and whole-app checks); AC 25 → mastery-check epic; AC 26, 27 → mistake-log epic. ADR-0005 Validation 9 (tablet record size, `max_games`) → mistake-log epic / owner open question.
 

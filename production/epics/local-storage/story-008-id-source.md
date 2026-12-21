@@ -1,12 +1,12 @@
 # Story 008: IdSource
 
 > **Epic**: Local Storage
-> **Status**: Ready
+> **Status**: Complete
 > **Layer**: Foundation
 > **Type**: Logic
 > **Estimate**: S
 > **Manifest Version**: 2026-12-18
-> **Last Updated**: [set by /dev-story when implementation begins]
+> **Last Updated**: 2026-12-21
 
 ## Context
 
@@ -56,11 +56,9 @@
 
 ## Files
 
-- `src/app/id-source.ts`
-- `src/app/main.ts`
-- `tests/unit/app/id-source.test.ts`
-
----
+- `src/app/id-source.ts` — created (`createIdSource`, `IdSource`, `IdSourceDeps`)
+- `src/app/main.ts` — modified (builds the one `IdSource` in `boot()`)
+- `tests/unit/app/id-source.test.ts` — created (7 tests)
 
 ## QA Test Cases
 
@@ -74,7 +72,7 @@ Test cases: `production/qa/qa-plan-sprint-001-2026-12-21.md`, section **LS-008 I
 **Required evidence**:
 - `tests/unit/app/id-source.test.ts` — must exist and pass
 
-**Status**: [ ] Not yet created
+**Status**: [x] Created — tests/unit/app/id-source.test.ts
 
 ---
 
@@ -82,3 +80,14 @@ Test cases: `production/qa/qa-plan-sprint-001-2026-12-21.md`, section **LS-008 I
 
 - Depends on: `production/epics/foundation-infrastructure/story-001-project-skeleton.md`
 - Unlocks: None
+
+## Completion Notes
+**Completed**: 2026-12-21
+**Criteria**: 2/2 passing (none deferred)
+**Deviations**: none. Still unverified: `getRandomValues` over plain `http://` (ADR-0005 Verification Required 8).
+**Test Evidence**: `tests/unit/app/id-source.test.ts` (7 tests: randomUUID pass-through, v4 fallback with exact ids for fixed bytes, 10 000-call uniqueness on both paths with Node `crypto`, `createIdSource(` only in `src/app/main.ts`; watched failing with version bits 0x30)
+**Reviewed by**: self review in /dev-story auto-run (owner asked for no-ask flow 2026-12-21)
+
+## Calls beyond the design
+- Factory in `src/app/id-source.ts`; deps `{ randomUUID?, getRandomValues }` (buffer typed `Uint8Array<ArrayBuffer>` for TS 7) · kept 2026-12-21
+- randomUUID vs fallback decided once at factory time; fallback allocates a fresh 16-byte array per call · kept 2026-12-21
