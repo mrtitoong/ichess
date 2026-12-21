@@ -8,5 +8,5 @@ Engine: Web (Vite 8.3.4, TypeScript 7.0.2)
 | Foundation Infrastructure | Foundation | events, shared-types, app, build scaffold | none (architecture.md) | 6 stories | Ready |
 | Chess Rules | Foundation | chess-rules | design/gdd/chess-rules.md | 11 stories | Ready |
 | Stockfish Integration | Foundation | stockfish-integration | design/gdd/stockfish-integration.md | 11 stories | Ready |
-| Local Storage | Foundation | local-storage | design/gdd/local-storage.md | Not yet created | Ready |
+| Local Storage | Foundation | local-storage | design/gdd/local-storage.md | 8 stories | Ready |
 | i18n | Foundation | i18n | design/gdd/i18n.md | Not yet created | Ready |
