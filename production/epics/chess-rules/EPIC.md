@@ -4,7 +4,7 @@
 > **GDD**: design/gdd/chess-rules.md
 > **Architecture Module**: `rules` (#1)
 > **Status**: Ready
-> **Stories**: Not yet created — run `/create-stories chess-rules`
+> **Stories**: 11 stories — see the Stories table below
 
 ## Overview
 
@@ -23,6 +23,24 @@ The rules layer under every other system. It wraps chess.js 1.4.0 (FIDE rules) a
 |-------|-------------|--------------|
 | TR-chess-rules-001 | Wrap chess.js 1.4.0; systems exchange FEN and UCI only | ADR-0004, ADR-0001 §2 ✅ |
 | TR-chess-rules-002 | `free-move` exercise mode | ADR-0004 §5 ✅ |
+
+## Stories
+
+| # | Story | Type | Status | ADR |
+|---|-------|------|--------|-----|
+| 001 | Create a game and FEN checks, part 1 | Logic | Ready | ADR-0004, ADR-0001 |
+| 002 | FEN checks, part 2 | Logic | Ready | ADR-0004 |
+| 003 | Applying moves | Logic | Ready | ADR-0004 |
+| 004 | Queries, copy, undo and SAN/UCI | Logic | Ready | ADR-0004 |
+| 005 | Game end on the board | Logic | Ready | ADR-0004 |
+| 006 | Draw rules in auto and fide modes | Logic | Ready | ADR-0004 |
+| 007 | Draw edge cases | Logic | Ready | ADR-0004 |
+| 008 | External events | Logic | Ready | ADR-0004 |
+| 009 | FEN, PGN and engine export | Logic | Ready | ADR-0004 |
+| 010 | free-move mode, creation and moves | Logic | Ready | ADR-0004 |
+| 011 | free-move mode, edge cases | Logic | Ready | ADR-0004 |
+
+GDD ACs outside this epic: AC 25 [Build] and AC 28 [Build] (curriculum content checks, ADR-0006); AC 27 (ai-opponent applying an illegal engine move, ai-opponent epic).
 
 ## Definition of Done
 

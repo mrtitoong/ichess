@@ -1,0 +1,85 @@
+# Story 002: FEN checks, part 2
+
+> **Epic**: Chess Rules
+> **Status**: Ready
+> **Layer**: Foundation
+> **Type**: Logic
+> **Estimate**: S
+> **Manifest Version**: 2026-12-18
+> **Last Updated**: [set by /dev-story when implementation begins]
+
+## Context
+
+Completes FEN validation with the two † checks the library gets wrong in 1.4.0 (it accepts an impossible en-passant square and silently normalises a `1.5` counter), and pins the first-failing-check order with a test.
+
+**GDD**: `design/gdd/chess-rules.md`
+**Requirement**: `TR-chess-rules-001`
+*(Requirement text lives in `docs/architecture/tr-registry.yaml` — read fresh at review time)*
+
+**ADR Governing Implementation**: ADR-0004: Chess rules wrapper over chess.js 1.4.0
+**ADR Decision Summary**: The wrapper runs every † check before the library in a fixed order; counters are checked by regex `^\d+$` (half-move ≥ 0, move number ≥ 1) before the library sees them.
+**ADR Version**: 2026-12-10
+
+**Engine**: Web (TypeScript 7.0.2, Vitest 5.0.5; chess.js 1.4.0) | **Risk**: MEDIUM
+**Engine Notes**: Probed 2026-12-10/12-03: chess.js 1.4.0 accepts the FEN of AC 31 and the counter `1.5`. Take behaviour only from its `.d.ts` and probes.
+
+**Control Manifest Rules (this layer)**:
+- Required: run the † checks in GDD order, including the counter regex before the library
+- Forbidden: letting a library exception escape `rules`
+
+---
+
+## Acceptance Criteria
+
+*From GDD `design/gdd/chess-rules.md` and ADR-0004 Validation Criteria, scoped to this story:*
+
+- [ ] AC 31 †: **GIVEN** FEN `4k3/8/8/3pP3/8/8/8/4K3 w - e6 0 2` (ô bắt tốt qua đường e6 nhưng không có Tốt đen nào ở e5), **WHEN** tạo ván, **THEN** bị từ chối với mã `fen-ep-mismatch`.
+- [ ] AC 37 †: **GIVEN** lần lượt các FEN `4k3/8/8/8/8/8/8/4K3 w - - x 1`, `... - - -1 1`, `... - - 0 0`, `... - - 1.5 1`, `... - - 0 1.5`, `... - - +1 1`, `... - - 1e2 1`, **WHEN** tạo ván, **THEN** cả 7 bị từ chối với mã `fen-bad-counters`.
+- [ ] ADR-0004 Validation 2 (FEN part): a test asserts each FEN rejection code and that the **first** failing check in the ADR §3 order is the one reported when a FEN breaks several rules.
+
+---
+
+## Implementation Notes
+
+*Derived from ADR-0004 §3:*
+
+- Order: `fen-fields`, `fen-bad-placement`, `fen-king-count`, `fen-pawn-on-back-rank`, `fen-side-not-to-move-in-check`, `fen-castling-mismatch`, `fen-ep-mismatch`, `fen-bad-counters`.
+- En-passant check: the ep square must be consistent with the position (a pawn of the side that just moved two squares sits in front of it).
+- `validateFen(fen): R<true>` returns a code, not a boolean.
+
+---
+
+## Out of Scope
+
+- Story 001: the first six checks
+- Story 010: the `free-move` FEN checks
+
+---
+
+## Files
+
+- `src/foundation/rules/fen-checks.ts`
+- `tests/unit/rules/fen-validation.test.ts`
+
+---
+
+## QA Test Cases
+
+*N/A — no qa-lead specs at this tier; implement against the Acceptance Criteria above*
+
+---
+
+## Test Evidence
+
+**Story Type**: Logic
+**Required evidence**:
+- `tests/unit/rules/fen-validation.test.ts` — must exist and pass
+
+**Status**: [ ] Not yet created
+
+---
+
+## Dependencies
+
+- Depends on: `production/epics/chess-rules/story-001-create-game-fen-checks.md`
+- Unlocks: None
