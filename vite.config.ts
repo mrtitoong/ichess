@@ -23,7 +23,13 @@ export default defineConfig(({ mode }) => ({
     outDir: mode === 'single' ? 'dist-single' : 'dist',
     emptyOutDir: true,
   },
+  // Vitest projects (ADR-0006 §6, ADR-0008 §5): unit runs on its own
+  // (npm run test:unit); tuning is the build gate that both build scripts run
+  // before tsc and vite build. The curriculum epic adds a content project.
   test: {
-    include: ['tests/unit/**/*.test.ts'],
+    projects: [
+      { test: { name: 'unit', include: ['tests/unit/**/*.test.ts'] } },
+      { test: { name: 'tuning', include: ['tests/tuning/**/*.test.ts'] } },
+    ],
   },
 }));

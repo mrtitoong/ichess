@@ -8,10 +8,11 @@
   },
   "scripts": {
     "dev": "vite",
-    "build": "tsc --noEmit && tsc --noEmit -p tsconfig.node.json && vite build",
-    "build:single": "tsc --noEmit && tsc --noEmit -p tsconfig.node.json && vite build --mode single",
+    "build": "vitest run --project tuning && tsc --noEmit && tsc --noEmit -p tsconfig.node.json && vite build",
+    "build:single": "vitest run --project tuning && tsc --noEmit && tsc --noEmit -p tsconfig.node.json && vite build --mode single",
     "test": "npm run test:unit && npm run test:e2e",
-    "test:unit": "vitest run",
+    "test:unit": "vitest run --project unit",
+    "test:tuning": "vitest run --project tuning",
     "test:e2e": "npm run build && npm run build:single && playwright test",
     "smoke": "npm run build:single && playwright test -c playwright.smoke.config.ts --grep @boot"
   },

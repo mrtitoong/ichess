@@ -2,3 +2,15 @@
 // constants only; this module imports nothing outside itself.
 export type { EventMap } from './events';
 export type { File, Rank, Square } from './square';
+export type {
+  AiOpponentTuning,
+  BoardTuning,
+  EngineLevel,
+  EngineTuning,
+  MasteryTuning,
+  MistakeDetectionTuning,
+  MistakeLogTuning,
+  ReplayTuning,
+  StorageTuning,
+  TuningConfig,
+} from './tuning';

@@ -1,12 +1,12 @@
 # Story 006: Tuning data, delivery and build gate
 
 > **Epic**: Foundation Infrastructure
-> **Status**: Ready
+> **Status**: Complete
 > **Layer**: Foundation
 > **Type**: Integration
 > **Estimate**: M
 > **Manifest Version**: 2026-12-18
-> **Last Updated**: [set by /dev-story when implementation begins]
+> **Last Updated**: 2026-12-21
 
 ## Context
 
@@ -66,17 +66,15 @@ With the validator in place (story 005), this story creates the real `data/tunin
 
 ## Files
 
-- `data/tuning/tuning.json`
-- `src/foundation/shared-types/tuning.ts`
-- `src/foundation/shared-types/index.ts`
-- `src/app/main.ts`
-- `vite.config.ts`
-- `package.json`
-- `tests/fixtures/tuning.ts`
-- `tests/tuning/tuning.test.ts`
-- `tests/unit/tuning/make-tuning.test.ts`
-
----
+- `data/tuning/tuning.json` — created (8 sections, GDD defaults)
+- `src/foundation/shared-types/tuning.ts` — created (`TuningConfig` + section types)
+- `src/foundation/shared-types/index.ts` — modified
+- `src/app/main.ts` — modified (`const tuning: TuningConfig = tuningJson;`)
+- `vite.config.ts` — modified (`test.projects`: unit, tuning)
+- `package.json` — modified (tuning gate first in both builds; `test:unit`, `test:tuning`)
+- `tests/fixtures/tuning.ts` — created (`makeTuning`)
+- `tests/tuning/tuning.test.ts` — created (the gate)
+- `tests/unit/tuning/make-tuning.test.ts` — created (3 tests)
 
 ## QA Test Cases
 
@@ -90,7 +88,7 @@ Test cases: `production/qa/qa-plan-sprint-001-2026-12-21.md`, section **FI-006 T
 **Required evidence**:
 - `tests/tuning/tuning.test.ts` and `tests/unit/tuning/make-tuning.test.ts` passing; the bad-value build failure observed and recorded in the story's completion notes
 
-**Status**: [ ] Not yet created
+**Status**: [x] Created — tests/tuning/tuning.test.ts, tests/unit/tuning/make-tuning.test.ts
 
 ---
 
@@ -98,3 +96,19 @@ Test cases: `production/qa/qa-plan-sprint-001-2026-12-21.md`, section **FI-006 T
 
 - Depends on: `production/epics/foundation-infrastructure/story-001-project-skeleton.md`, `production/epics/foundation-infrastructure/story-005-tuning-validator.md`
 - Unlocks: None within this epic (every module story that reads a tuning section)
+
+## Completion Notes
+**Completed**: 2026-12-21
+**Criteria**: 4/4 passing (none deferred)
+**Deviations**: none in scope. Note: nothing reads `tuning` yet, so Vite tree-shakes the JSON out of the bundle (the "+2 KB" guardrail applies once a module receives its section). Vitest 5 picks its `minimal` reporter when run by an AI agent, which hides the gate's unsourced-keys line; a normal terminal (or `--reporter=default`) prints it.
+**Test Evidence**: `tests/tuning/tuning.test.ts` (gate, prints `tuning: 7 keys have no sourced range ...: analysis_depth, analysis_time_cap_ms, play_time_cap_ms, engine_load_timeout_ms, engine_restart_max, open_timeout_ms, lock_wait_ms`), `tests/unit/tuning/make-tuning.test.ts` (3 tests); unit project 170 passed.
+Planted bad value (`storage.lock_wait_ms` 6000, `dist/` and `dist-single/` deleted first): `npm run build` exit 1 and `npm run build:single` exit 1 at the tuning step with `lock-lt-open: storage.lock_wait_ms < storage.open_timeout_ms is violated (... = 6000, ... = 5000 ...)`; neither output folder existed afterwards. Restored (`cmp` equal) → both builds exit 0.
+Planted tsc (`npx tsc --noEmit`): missing `mastery.pass_pct`, string `bot_min_think_ms`, and missing level `depth` each fail at `src/app/main.ts(11,7) TS2322 ... not assignable to type 'TuningConfig'`; restored → exit 0.
+`grep -r lock-lt-open dist dist-single` → no match. `cmd.exe /c npm run test:tuning|build|build:single` → exit 0. `npm run smoke` 1 passed; `npm run test:e2e` 3 passed.
+**Reviewed by**: self review in /dev-story auto-run (owner asked for no-ask flow 2026-12-21)
+
+## Calls beyond the design
+- interactive-board defaults taken from F2/F3 Example and notes (that GDD has no Constants table): 150/40/400/600/150 ms, 4 px, 0.15 · kept 2026-12-21
+- `storage.lock_wait_ms` 1500 from ADR-0005 (provisional; local-storage.md gives no number) · kept 2026-12-21
+- `makeTuning` overrides are a per-section `Partial` (an `engine.levels` override replaces the whole array) and are not validated; each call returns a fresh object (`tests/fixtures/tuning.ts`) · kept 2026-12-21
+- Gate reads `tuning.json` through `fs` and prints the unsourced keys with `console.log` (`tests/tuning/tuning.test.ts`) · kept 2026-12-21

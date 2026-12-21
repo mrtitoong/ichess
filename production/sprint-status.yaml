@@ -66,11 +66,11 @@ stories:
     name: "Tuning data and build gate"
     file: "production/epics/foundation-infrastructure/story-006-tuning-data-and-gate.md"
     priority: must-have
-    status: ready-for-dev
+    status: done
     owner: "engine-programmer"
     estimate_days: 1
     blocker: ""
-    completed: ""
+    completed: "2026-12-21"
   - id: "CR-001"
     name: "Create game + FEN checks"
     file: "production/epics/chess-rules/story-001-create-game-fen-checks.md"
