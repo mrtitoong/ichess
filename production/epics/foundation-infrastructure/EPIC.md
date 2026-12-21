@@ -4,7 +4,7 @@
 > **GDD**: none — source is `docs/architecture/architecture.md` (Module Ownership → Foundation) and `CLAUDE.md` (build commands); added by owner decision 2026-12-21
 > **Architecture Module**: `events`, `shared-types`, `app` (composition root, outside the layers), build and test scaffold
 > **Status**: Ready
-> **Stories**: Not yet created — run `/create-stories foundation-infrastructure`
+> **Stories**: 6 stories — see the Stories table below
 
 ## Overview
 
@@ -24,6 +24,19 @@ The skeleton every other epic stands on. It sets up the Vite 8 / TypeScript 7 pr
 | TR-ID | Requirement | ADR Coverage |
 |-------|-------------|--------------|
 | TR-build-001 | `build:single` (single-file) conflicts with Stockfish worker/wasm in `public/` | ADR-0002 ✅ |
+
+## Stories
+
+| # | Story | Type | Status | ADR |
+|---|-------|------|--------|-----|
+| 001 | Project skeleton and composition root | Integration | Ready | ADR-0001, ADR-0002 |
+| 002 | Layer import guard | Logic | Ready | ADR-0001 |
+| 003 | Event bus and EventMap | Logic | Ready | ADR-0001 |
+| 004 | Playwright projects and boot smoke | Integration | Ready | ADR-0002 |
+| 005 | Tuning validator | Logic | Ready | ADR-0008 |
+| 006 | Tuning data, delivery and build gate | Integration | Ready | ADR-0008, ADR-0006 |
+
+Build chain note (owner decision 2026-12-21): `build` and `build:single` grow step by step; the `gen`, content check, `check-dist` and engine copy steps are inserted by the curriculum, i18n and stockfish-integration epics at the positions of ADR-0006 §6.
 
 ## Definition of Done
 
