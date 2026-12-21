@@ -1,12 +1,12 @@
 # Story 001: Project skeleton and composition root
 
 > **Epic**: Foundation Infrastructure
-> **Status**: Ready
+> **Status**: Complete
 > **Layer**: Foundation
 > **Type**: Integration
 > **Estimate**: M
 > **Manifest Version**: 2026-12-18
-> **Last Updated**: [set by /dev-story when implementation begins]
+> **Last Updated**: 2026-12-21
 
 ## Context
 
@@ -65,15 +65,15 @@ The repo still holds the web template's sample game (Canvas 2D, `src/main.ts`, `
 
 ## Files
 
-- `index.html`
-- `vite.config.ts`
-- `tsconfig.node.json`
-- `package.json`
-- `src/app/main.ts`
-- `src/<layer>/<module>/index.ts` (one per module listed above)
-- `tests/unit/build/single-output.test.ts`
-
----
+- `index.html` — modified (loads src/app/main.ts, #app root)
+- `vite.config.ts` — modified (publicDir by mode, comments)
+- `tsconfig.node.json` — created
+- `package.json`, `package-lock.json` — modified (build chains, @types/node 24.19.4)
+- `src/app/main.ts` — created
+- `src/{foundation,core,feature,presentation}/*/index.ts` — 17 created
+- `tests/unit/build/single-output.test.ts` — created
+- `tests/integration/boot.spec.ts` — rewritten as minimal @boot stand-in (deviation; story 004 renames)
+- Deleted: `src/main.ts`, `src/hook.ts`, `src/game/`, `data/config.json`, `tests/unit/rules.test.ts`
 
 ## QA Test Cases
 
@@ -87,7 +87,7 @@ Test cases: `production/qa/qa-plan-sprint-001-2026-12-21.md`, section **FI-001 P
 **Required evidence**:
 - `tests/unit/build/single-output.test.ts` (asserts `dist-single/` holds only `index.html` after `build:single`), plus `npm run build` and `npm run build:single` passing
 
-**Status**: [ ] Not yet created
+**Status**: [x] Created — tests/unit/build/single-output.test.ts (28 tests)
 
 ---
 
@@ -95,3 +95,15 @@ Test cases: `production/qa/qa-plan-sprint-001-2026-12-21.md`, section **FI-001 P
 
 - Depends on: None
 - Unlocks: `production/epics/foundation-infrastructure/story-002-layer-import-guard.md`, `production/epics/foundation-infrastructure/story-003-event-bus.md`, `production/epics/foundation-infrastructure/story-004-playwright-projects.md`, `production/epics/foundation-infrastructure/story-006-tuning-data-and-gate.md`
+
+## Completion Notes
+**Completed**: 2026-12-21
+**Criteria**: 4/4 passing (none deferred)
+**Deviations**: `tests/integration/boot.spec.ts` rewritten as a minimal `@boot` test (story 004 owns the rename and Playwright projects); `tsconfig.node.json` also includes `vite.config.ts` and `playwright.config.ts` (beyond the manifest's include list; refresh the manifest at the next `/create-control-manifest`); `docs/engine-reference/web/breaking-changes.md:117` corrected (Vitest option order)
+**Test Evidence**: `tests/unit/build/single-output.test.ts` (28 tests); retained screenshot `production/qa/evidence/story-001-project-skeleton/01-booted-app.png`
+**Reviewed by**: /code-review (you said you ran it; not verified here)
+
+## Calls beyond the design
+- `<div id="app">` root with `data-booted="true"` set by `src/app/main.ts` (`index.html`, `src/app/main.ts`) · kept 2026-12-21
+- `tsconfig.node.json` includes `vite.config.ts` and `playwright.config.ts` (`tsconfig.node.json`) · kept 2026-12-21
+- Minimal `@boot` stand-in in `tests/integration/boot.spec.ts` and package name `ichess` (`tests/integration/boot.spec.ts`, `package.json`) · kept 2026-12-21

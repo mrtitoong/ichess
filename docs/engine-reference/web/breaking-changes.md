@@ -114,7 +114,8 @@ Vitest 4: **[S]** (8)
   set `include` or `test.dir`.
 - `maxThreads`/`maxForks` → `maxWorkers`; `poolOptions` removed (options are
   top level); `singleThread` → `maxWorkers: 1, isolate: false`.
-- Test options as the third argument removed: `test(name, { retry: 2 }, fn)`.
+- Test options object as the third argument removed: `test(name, fn, { retry: 2 })`;
+  pass it second, `test(name, { retry: 2 }, fn)` (a number third still sets the timeout) [S: vitest 5.0.5 `TestCollectorCallable` types].
 - `poolMatchGlobs`, `environmentMatchGlobs` → `projects`; `deps.inline` and
   friends → `server.deps.*`; `basic` reporter removed.
 

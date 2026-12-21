@@ -29,7 +29,7 @@ The skeleton every other epic stands on. It sets up the Vite 8 / TypeScript 7 pr
 
 | # | Story | Type | Status | ADR |
 |---|-------|------|--------|-----|
-| 001 | Project skeleton and composition root | Integration | Ready | ADR-0001, ADR-0002 |
+| 001 | Project skeleton and composition root | Integration | Complete | ADR-0001, ADR-0002 |
 | 002 | Layer import guard | Logic | Ready | ADR-0001 |
 | 003 | Event bus and EventMap | Logic | Ready | ADR-0001 |
 | 004 | Playwright projects and boot smoke | Integration | Ready | ADR-0002 |

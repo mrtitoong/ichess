@@ -1,0 +1,7 @@
+Reviewed-Content-Hash: index.html 9d99fd2125ad6311fbb466247f563957ce63cf92
+Reviewed-Content-Hash: vite.config.ts 786a707967a43c4facb00e4979b98e78c9a4f779
+Reviewed-Content-Hash: tsconfig.node.json d33b90e428ed6d27998489be2e438410bb7c428f
+Reviewed-Content-Hash: package.json 26e54bf2be2ba3b56f9581e3884747dc39086f8c
+Reviewed-Content-Hash: src/app/main.ts 6de779eda012952809596f90214eb215c176a199
+Reviewed-Content-Hash: tests/unit/build/single-output.test.ts bf3cdae0d6ede97d5b3ad4f756cfc76d4498cb9f
+Reviewed-Content-Hash: tests/integration/boot.spec.ts d6bbd6fa2ce4ef2619402e716ba5f1f5a3c50f20
