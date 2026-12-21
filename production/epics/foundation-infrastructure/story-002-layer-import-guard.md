@@ -68,7 +68,7 @@ The layer rules of ADR-0001 are only as good as their enforcement. This story wr
 
 ## QA Test Cases
 
-*N/A — no qa-lead specs at this tier; implement against the Acceptance Criteria above*
+Test cases: `production/qa/qa-plan-sprint-001-2026-12-21.md`, section **FI-002 Layer import guard** (What to test, Edge cases to cover, and the Manual QA Checklist where listed).
 
 ---
 

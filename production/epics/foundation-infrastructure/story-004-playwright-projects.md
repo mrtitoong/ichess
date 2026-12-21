@@ -75,7 +75,7 @@ Engine, IndexedDB and Web Locks checks need a served build; the single-file buil
 
 ## QA Test Cases
 
-*N/A — no qa-lead specs at this tier; implement against the Acceptance Criteria above*
+Test cases: `production/qa/qa-plan-sprint-001-2026-12-21.md`, section **FI-004 Playwright projects** (What to test, Edge cases to cover, and the Manual QA Checklist where listed).
 
 ---
 

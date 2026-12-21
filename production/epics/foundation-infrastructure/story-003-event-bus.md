@@ -80,7 +80,7 @@ function createEventBus(deps: { log: (msg: string, err: unknown) => void; maxDep
 
 ## QA Test Cases
 
-*N/A — no qa-lead specs at this tier; implement against the Acceptance Criteria above*
+Test cases: `production/qa/qa-plan-sprint-001-2026-12-21.md`, section **FI-003 Event bus + EventMap** (What to test, Edge cases to cover, and the Manual QA Checklist where listed).
 
 ---
 

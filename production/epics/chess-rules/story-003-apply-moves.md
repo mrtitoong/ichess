@@ -68,7 +68,7 @@ Moves enter as UCI strings and are accepted only on an exact match with a legal 
 
 ## QA Test Cases
 
-*N/A — no qa-lead specs at this tier; implement against the Acceptance Criteria above*
+Test cases: `production/qa/qa-plan-sprint-001-2026-12-21.md`, section **CR-003 Apply moves** (What to test, Edge cases to cover, and the Manual QA Checklist where listed).
 
 ---
 
