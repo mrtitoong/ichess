@@ -28,7 +28,7 @@ The rules layer under every other system. It wraps chess.js 1.4.0 (FIDE rules) a
 
 | # | Story | Type | Status | ADR |
 |---|-------|------|--------|-----|
-| 001 | Create a game and FEN checks, part 1 | Logic | Ready | ADR-0004, ADR-0001 |
+| 001 | Create a game and FEN checks, part 1 | Logic | Complete | ADR-0004, ADR-0001 |
 | 002 | FEN checks, part 2 | Logic | Ready | ADR-0004 |
 | 003 | Applying moves | Logic | Ready | ADR-0004 |
 | 004 | Queries, copy, undo and SAN/UCI | Logic | Ready | ADR-0004 |

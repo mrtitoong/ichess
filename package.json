@@ -23,5 +23,8 @@
     "vite": "8.3.4",
     "vite-plugin-singlefile": "2.3.3",
     "vitest": "5.0.5"
+  },
+  "dependencies": {
+    "chess.js": "1.4.0"
   }
 }

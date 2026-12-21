@@ -1,12 +1,12 @@
 # Story 001: Create a game and FEN checks, part 1
 
 > **Epic**: Chess Rules
-> **Status**: Ready
+> **Status**: Complete
 > **Layer**: Foundation
 > **Type**: Logic
 > **Estimate**: M
 > **Manifest Version**: 2026-12-18
-> **Last Updated**: [set by /dev-story when implementation begins]
+> **Last Updated**: 2026-12-21
 
 ## Context
 
@@ -64,14 +64,14 @@ First code in `foundation/rules`: install `chess.js` 1.4.0 (exact pin), create t
 
 ## Files
 
-- `package.json` (`chess.js` 1.4.0 exact)
-- `src/foundation/rules/index.ts`
-- `src/foundation/rules/rules.ts`
-- `src/foundation/rules/fen-checks.ts`
-- `src/foundation/rules/types.ts`
-- `tests/unit/rules/create-game.test.ts`
-
----
+- `package.json`, `package-lock.json` — `chess.js` 1.4.0 exact (dependencies)
+- `src/foundation/rules/types.ts` — created (RejectCode, R<T>, Game handle, Rules)
+- `src/foundation/rules/fen-checks.ts` — created († checks through fen-castling-mismatch)
+- `src/foundation/rules/rules.ts` — created (`createRules`)
+- `src/foundation/rules/index.ts` — modified
+- `src/foundation/shared-types/notation.ts` — created (`Fen`, `UciMove`)
+- `src/foundation/shared-types/index.ts` — modified
+- `tests/unit/rules/create-game.test.ts` — created (12 tests)
 
 ## QA Test Cases
 
@@ -85,7 +85,7 @@ Test cases: `production/qa/qa-plan-sprint-001-2026-12-21.md`, section **CR-001 C
 **Required evidence**:
 - `tests/unit/rules/create-game.test.ts` — must exist and pass
 
-**Status**: [ ] Not yet created
+**Status**: [x] Created — tests/unit/rules/create-game.test.ts
 
 ---
 
@@ -93,3 +93,19 @@ Test cases: `production/qa/qa-plan-sprint-001-2026-12-21.md`, section **CR-001 C
 
 - Depends on: `production/epics/foundation-infrastructure/story-001-project-skeleton.md`
 - Unlocks: `production/epics/chess-rules/story-002-fen-checks-part-2.md`, `production/epics/chess-rules/story-003-apply-moves.md`
+
+## Completion Notes
+**Completed**: 2026-12-21
+**Criteria**: 4/4 passing (none deferred)
+**Deviations**: `src/foundation/shared-types/notation.ts` added (`Fen`, `UciMove` aliases belong in shared-types per ADR-0001 §1). Until story 002, a bad counter or ep field that chess.js rejects returns `fen-bad-placement` (logged as internal).
+**Test Evidence**: `tests/unit/rules/create-game.test.ts` (12 tests; watched failing with the king-home part of the castling check disabled); unit project 182 passed; build and smoke exit 0.
+**Reviewed by**: self review in /dev-story auto-run (owner asked for no-ask flow 2026-12-21)
+
+## Calls beyond the design
+- API: `createRules({ log })`, `START_FEN`, `Rules { create, validateFen, legalMoves, status, fen }` · kept 2026-12-21
+- Opaque `Game = { readonly [GAME_STATE]: GameData }`; the symbol is not exported from `index.ts` · kept 2026-12-21
+- `drawMode` defaults to `'auto'` when no options are passed (GDD MVP default) · kept 2026-12-21
+- `freeMove: true` accepted by the type and ignored until the free-move story · kept 2026-12-21
+- Side field other than `w`/`b` → `fen-fields`; castling field not `-` or ordered subset of `KQkq` → `fen-castling-mismatch`; consecutive digits or 0/9 in placement → `fen-bad-placement`; fields split on single spaces · kept 2026-12-21
+- Castling homes standard only (no Chess960); `fen-side-not-to-move-in-check` uses library `inCheck()` on the turn-flipped placement with `skipValidation` · kept 2026-12-21
+- `chess.js` under `dependencies` (ships in the game) · kept 2026-12-21
