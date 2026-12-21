@@ -1,12 +1,12 @@
 # Story 003: Event bus and EventMap
 
 > **Epic**: Foundation Infrastructure
-> **Status**: Ready
+> **Status**: Complete
 > **Layer**: Foundation
 > **Type**: Logic
 > **Estimate**: M
 > **Manifest Version**: 2026-12-18
-> **Last Updated**: [set by /dev-story when implementation begins]
+> **Last Updated**: 2026-12-21
 
 ## Context
 
@@ -69,14 +69,13 @@ function createEventBus(deps: { log: (msg: string, err: unknown) => void; maxDep
 
 ## Files
 
-- `src/foundation/events/index.ts`
-- `src/foundation/events/event-bus.ts`
-- `src/foundation/shared-types/index.ts`
-- `src/foundation/shared-types/events.ts`
-- `src/app/main.ts`
-- `tests/unit/events/event-bus.test.ts`
-
----
+- `src/foundation/events/event-bus.ts` — created
+- `src/foundation/events/index.ts` — modified
+- `src/foundation/shared-types/events.ts` — created (7 EventMap keys)
+- `src/foundation/shared-types/square.ts` — created (`Square`, `File`, `Rank`)
+- `src/foundation/shared-types/index.ts` — modified
+- `src/app/main.ts` — modified (creates the one bus)
+- `tests/unit/events/event-bus.test.ts` — created (15 tests)
 
 ## QA Test Cases
 
@@ -90,7 +89,7 @@ Test cases: `production/qa/qa-plan-sprint-001-2026-12-21.md`, section **FI-003 E
 **Required evidence**:
 - `tests/unit/events/event-bus.test.ts` — must exist and pass
 
-**Status**: [ ] Not yet created
+**Status**: [x] Created — tests/unit/events/event-bus.test.ts
 
 ---
 
@@ -98,3 +97,17 @@ Test cases: `production/qa/qa-plan-sprint-001-2026-12-21.md`, section **FI-003 E
 
 - Depends on: `production/epics/foundation-infrastructure/story-001-project-skeleton.md`
 - Unlocks: None within this epic (every emitting module in later epics)
+
+## Completion Notes
+**Completed**: 2026-12-21
+**Criteria**: 4/4 passing (none deferred)
+**Deviations**: `src/foundation/shared-types/square.ts` added (not in the original file list)
+**Test Evidence**: `tests/unit/events/event-bus.test.ts` (15 tests; watched failing with `>`→`>=` on the depth check and with the unsubscribe skip removed)
+**Reviewed by**: self review in /dev-story auto-run (owner asked for no-ask flow 2026-12-21)
+
+## Calls beyond the design
+- `Square` = 64-value template-literal union `` `${File}${Rank}` `` (as chess.js), in `shared-types/square.ts`; no document defined its shape · kept 2026-12-21
+- Outermost emit is depth 1; drop when depth+1 > maxDepth; an emit with no listeners does not touch the depth counter (`event-bus.ts`) · kept 2026-12-21
+- Log messages `event-bus: listener for "<type>" threw|rejected`, `event-bus: emit of "<type>" dropped, depth N exceeds maxDepth M` (`event-bus.ts`) · kept 2026-12-21
+- Named `EventBusDeps` type exported; `DEFAULT_MAX_DEPTH` not exported from the barrel · kept 2026-12-21
+- App logger is `console.error(msg, err)` (`src/app/main.ts`) · kept 2026-12-21

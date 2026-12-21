@@ -39,11 +39,11 @@ stories:
     name: "Event bus + EventMap"
     file: "production/epics/foundation-infrastructure/story-003-event-bus.md"
     priority: must-have
-    status: ready-for-dev
+    status: done
     owner: "engine-programmer"
     estimate_days: 1
     blocker: ""
-    completed: ""
+    completed: "2026-12-21"
   - id: "FI-004"
     name: "Playwright projects"
     file: "production/epics/foundation-infrastructure/story-004-playwright-projects.md"
