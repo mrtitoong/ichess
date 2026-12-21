@@ -1,12 +1,12 @@
 # Story 002: FEN checks, part 2
 
 > **Epic**: Chess Rules
-> **Status**: Ready
+> **Status**: Complete
 > **Layer**: Foundation
 > **Type**: Logic
 > **Estimate**: S
 > **Manifest Version**: 2026-12-18
-> **Last Updated**: [set by /dev-story when implementation begins]
+> **Last Updated**: 2026-12-21
 
 ## Context
 
@@ -58,10 +58,9 @@ Completes FEN validation with the two † checks the library gets wrong in 1.4.0
 
 ## Files
 
-- `src/foundation/rules/fen-checks.ts`
-- `tests/unit/rules/fen-validation.test.ts`
-
----
+- `src/foundation/rules/fen-checks.ts` — modified (`fen-ep-mismatch`, `fen-bad-counters` appended in order)
+- `tests/unit/rules/fen-validation.test.ts` — created (37 tests)
+- `tests/unit/rules/create-game.test.ts` — modified (internal-error test now forces the library throw with a spy)
 
 ## QA Test Cases
 
@@ -75,7 +74,7 @@ Test cases: `production/qa/qa-plan-sprint-001-2026-12-21.md`, section **CR-002 F
 **Required evidence**:
 - `tests/unit/rules/fen-validation.test.ts` — must exist and pass
 
-**Status**: [ ] Not yet created
+**Status**: [x] Created — tests/unit/rules/fen-validation.test.ts
 
 ---
 
@@ -83,3 +82,15 @@ Test cases: `production/qa/qa-plan-sprint-001-2026-12-21.md`, section **CR-002 F
 
 - Depends on: `production/epics/chess-rules/story-001-create-game-fen-checks.md`
 - Unlocks: None
+
+## Completion Notes
+**Completed**: 2026-12-21
+**Criteria**: 3/3 passing (none deferred)
+**Deviations**: `tests/unit/rules/create-game.test.ts` changed: its "library refuses → logged, `fen-bad-placement`" test used a bad counter as a stand-in, which this story now catches as `fen-bad-counters`. No real FEN reaches the library-refused path any more (every refusal in chess.js 1.4.0 `validateFen` is caught first), so the test now spies on `Chess.prototype.load` to throw on the validating load.
+**Test Evidence**: `tests/unit/rules/fen-validation.test.ts` (37 tests; first-failing-check table covers every adjacent pair; watched 17 fail with the ep check disabled and the counter regex loosened); unit project 247 passed; build and smoke exit 0.
+**Reviewed by**: self review in /dev-story auto-run (owner asked for no-ask flow 2026-12-21)
+
+## Calls beyond the design
+- ep check = GDD Edge Case conditions (square empty, pawn of the side that just moved in front, a pawn of the side to move beside it) plus rank 6 (White to move) / 3 (Black); the origin square being empty and pins are not checked · kept 2026-12-21
+- An ep field that is not `-` or `[a-h][36]` → `fen-ep-mismatch` (not `fen-fields`) · kept 2026-12-21
+- Half-move counter checked before move number; leading zeros accepted (`^\d+$`) · kept 2026-12-21

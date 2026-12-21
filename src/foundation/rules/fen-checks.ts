@@ -1,7 +1,6 @@
 // The wrapper's † FEN checks (GDD Edge Cases; ADR-0004 §3): what chess.js
 // 1.4.0 accepts but the GDD refuses. They run before the library sees the
 // input, in the GDD table's order; the first failing check names the code.
-// Story 002 appends `fen-ep-mismatch` and `fen-bad-counters` to FEN_CHECKS.
 import { Chess } from 'chess.js';
 import type { RejectCode, RulesError } from './types';
 
@@ -25,6 +24,9 @@ export interface FenCheck {
 
 const PIECE_CHARS = 'pnbrqkPNBRQK';
 const CASTLING_FIELD = /^(-|K?Q?k?q?)$/;
+const EP_FIELD = /^(-|[a-h][36])$/;
+/** GDD Core Rule 1: counters are ASCII decimal digits only, no sign, point or exponent. */
+const COUNTER_FIELD = /^\d+$/;
 
 /** Castling right letter -> the king and rook it needs on their home squares. */
 /** Rows and columns index `FenFields.board`: row 0 is rank 8, column 0 is file a. */
@@ -104,6 +106,40 @@ function sideNotToMoveInCheck(f: FenFields): boolean {
 }
 
 /**
+ * Why the en passant field does not fit the position, or `undefined` when it
+ * does (GDD Edge Cases, `fen-ep-mismatch`). A square other than `-` must be on
+ * rank 6 with White to move (rank 3 with Black), be empty, have a pawn of the
+ * side that just moved directly in front of it (the square it moved to), and
+ * have a pawn of the side to move beside that pawn.
+ *
+ * @example
+ * // via runFenChecks: '4k3/8/8/3pP3/8/8/8/4K3 w - e6 0 2' -> fen-ep-mismatch, 'no black pawn on e5'
+ * // '4k3/8/8/3pP3/8/8/8/4K3 w - d6 0 2' passes
+ */
+function epMismatch(f: FenFields): string | undefined {
+  if (f.ep === '-') return undefined;
+  if (!EP_FIELD.test(f.ep)) return `en passant field "${f.ep}" is not - or a square on rank 3 or 6`;
+  const whiteToMove = f.side === 'w';
+  const wantRank = whiteToMove ? '6' : '3';
+  if (f.ep[1] !== wantRank) return `en passant square ${f.ep} must be on rank ${wantRank} with ${whiteToMove ? 'White' : 'Black'} to move`;
+  const col = f.ep.charCodeAt(0) - 'a'.charCodeAt(0);
+  // Board row 0 is rank 8: the ep square is row 2 (rank 6) or row 5 (rank 3);
+  // the pawn that moved two squares is on rank 5 (row 3) or rank 4 (row 4).
+  const epRow = whiteToMove ? 2 : 5;
+  const pawnRow = whiteToMove ? 3 : 4;
+  const moved = whiteToMove ? 'p' : 'P';
+  const capturer = whiteToMove ? 'P' : 'p';
+  if (f.board[epRow]![col] !== '') return `en passant square ${f.ep} is not empty`;
+  const pawnSquare = `${f.ep[0]}${whiteToMove ? '5' : '4'}`;
+  if (f.board[pawnRow]![col] !== moved) return `no ${whiteToMove ? 'black' : 'white'} pawn on ${pawnSquare}`;
+  const row = f.board[pawnRow]!;
+  if (row[col - 1] !== capturer && row[col + 1] !== capturer) {
+    return `no ${whiteToMove ? 'white' : 'black'} pawn beside ${pawnSquare}`;
+  }
+  return undefined;
+}
+
+/**
  * The † checks after `fen-fields` and `fen-bad-placement`, in GDD order.
  * Append new checks in their table position; the first failure wins.
  *
@@ -140,6 +176,17 @@ export const FEN_CHECKS: ReadonlyArray<FenCheck> = [
         if (f.board[home.kingAt[0]]![home.kingAt[1]] !== home.king) return `right ${right}: king not on its home square`;
         if (f.board[home.rookAt[0]]![home.rookAt[1]] !== home.rook) return `right ${right}: rook not on its home square`;
       }
+      return undefined;
+    },
+  },
+  { code: 'fen-ep-mismatch', run: epMismatch },
+  {
+    code: 'fen-bad-counters',
+    run: (f) => {
+      // The regex runs before Number(): chess.js 1.4.0 reads `1.5` as 1.
+      if (!COUNTER_FIELD.test(f.halfMove)) return `half-move counter "${f.halfMove}" is not a decimal integer`;
+      if (!COUNTER_FIELD.test(f.fullMove)) return `move number "${f.fullMove}" is not a decimal integer`;
+      if (Number(f.fullMove) < 1) return `move number ${f.fullMove} is below 1`;
       return undefined;
     },
   },

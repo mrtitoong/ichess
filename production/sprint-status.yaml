@@ -93,17 +93,17 @@ stories:
     name: "FEN checks part 2"
     file: "production/epics/chess-rules/story-002-fen-checks-part-2.md"
     priority: nice-to-have
-    status: backlog
+    status: done
     owner: "gameplay-programmer"
     estimate_days: 0.5
     blocker: ""
-    completed: ""
+    completed: "2026-12-21"
   - id: "LS-008"
     name: "IdSource"
     file: "production/epics/local-storage/story-008-id-source.md"
     priority: nice-to-have
-    status: backlog
+    status: done
     owner: "engine-programmer"
     estimate_days: 0.5
     blocker: ""
-    completed: ""
+    completed: "2026-12-21"

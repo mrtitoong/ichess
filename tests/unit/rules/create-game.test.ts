@@ -1,5 +1,6 @@
 // CR-001 Create game + FEN checks (chess-rules story-001, ADR-0004 §1-3).
 // FEN strings are the GDD Acceptance Criteria text, verbatim.
+import { Chess } from 'chess.js';
 import { describe, expect, it, vi } from 'vitest';
 import { createRules, START_FEN } from '../../../src/foundation/rules';
 import type { Rules } from '../../../src/foundation/rules';
@@ -119,14 +120,25 @@ describe('rules: validateFen and library errors', () => {
   });
 
   it('a FEN only the library refuses is logged as internal and returned as fen-bad-placement, never thrown', () => {
-    // Arrange: a half-move counter the wrapper does not check yet (story 002).
+    // Arrange: every real FEN the library refuses is caught by a wrapper check
+    // first (story 002), so make the library's validating load throw on a valid
+    // FEN; the wrapper's own skipValidation loads still run.
     const { rules, log } = makeRules();
+    const realLoad = Chess.prototype.load;
+    const spy = vi.spyOn(Chess.prototype, 'load').mockImplementation(function (this: Chess, fen, options) {
+      if (!options?.skipValidation) throw new Error('library refused');
+      return realLoad.call(this, fen, options);
+    });
 
-    // Act
-    const r = rules.create('4k3/8/8/8/8/8/8/4K3 w - - x 1');
+    try {
+      // Act
+      const r = rules.create('4k3/8/8/8/8/8/8/4K3 w - - 0 1');
 
-    // Assert
-    expect(r).toEqual({ ok: false, error: expect.objectContaining({ code: 'fen-bad-placement' }) });
-    expect(log).toHaveBeenCalledTimes(1);
+      // Assert
+      expect(r).toEqual({ ok: false, error: expect.objectContaining({ code: 'fen-bad-placement' }) });
+      expect(log).toHaveBeenCalledTimes(1);
+    } finally {
+      spy.mockRestore();
+    }
   });
 });
