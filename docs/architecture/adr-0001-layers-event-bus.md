@@ -93,7 +93,7 @@ Third-party packages: only `foundation/rules` imports `chess.js`; only `foundati
 - `src/app/**`, or
 - a `generated/` folder (`src/<layer>/<module>/generated/`), meaning files written by `tools/` scripts (ADR-0006 `lessons.generated.ts`, ADR-0007 key and table files).
 
-Two paths are narrower. `data/curriculum/lessons/**` may be imported only from a `generated/` folder, never from `src/app/**`. `data/mistake-detection/topics.json` is imported by nothing under `src/`: it is read at build time by tests and tools only (ADR-0006, ADR-0008). The layer rules still apply to a `generated/` file. Which of `app` or `foundation/i18n/generated/` imports the non-lesson i18n tables is left to ADR-0007.
+Two paths are narrower. `data/curriculum/lessons/**` may be imported only from a `generated/` folder, never from `src/app/**`. `data/mistake-detection/topics.json` is imported by nothing under `src/`: it is read at build time by tests and tools only (ADR-0006, ADR-0008). The layer rules still apply to a `generated/` file. The non-lesson i18n tables are imported by `foundation/i18n/generated/` (ADR-0007, amended 2026-12-21).
 Everything else between Feature modules (and anything upward) goes through the bus.
 
 ### 3. Enforcement
