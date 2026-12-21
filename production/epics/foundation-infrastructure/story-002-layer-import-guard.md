@@ -1,12 +1,12 @@
 # Story 002: Layer import guard
 
 > **Epic**: Foundation Infrastructure
-> **Status**: Ready
+> **Status**: Complete
 > **Layer**: Foundation
 > **Type**: Logic
 > **Estimate**: M
 > **Manifest Version**: 2026-12-18
-> **Last Updated**: [set by /dev-story when implementation begins]
+> **Last Updated**: 2026-12-21
 
 ## Context
 
@@ -61,10 +61,7 @@ The layer rules of ADR-0001 are only as good as their enforcement. This story wr
 
 ## Files
 
-- `tests/unit/architecture/layers.test.ts`
-- `tests/unit/architecture/fixtures/**`
-
----
+- `tests/unit/architecture/layers.test.ts` — created (checker + 30 test runs; planted cases in memory, no fixtures folder)
 
 ## QA Test Cases
 
@@ -78,7 +75,7 @@ Test cases: `production/qa/qa-plan-sprint-001-2026-12-21.md`, section **FI-002 L
 **Required evidence**:
 - `tests/unit/architecture/layers.test.ts` — must exist and pass
 
-**Status**: [ ] Not yet created
+**Status**: [x] Created — tests/unit/architecture/layers.test.ts
 
 ---
 
@@ -86,3 +83,16 @@ Test cases: `production/qa/qa-plan-sprint-001-2026-12-21.md`, section **FI-002 L
 
 - Depends on: `production/epics/foundation-infrastructure/story-001-project-skeleton.md`
 - Unlocks: None
+
+## Completion Notes
+**Completed**: 2026-12-21
+**Criteria**: 3/3 passing (none deferred)
+**Deviations**: no `fixtures/` folder — planted cases are in-memory `{path, source}` records (a `.ts` fixture tree under `tests/` would be type-checked by `tsconfig.node.json` and break the build); `require()`/`createRequire` are not scanned (ADR-0001 §3 extraction list does not name them)
+**Test Evidence**: `tests/unit/architecture/layers.test.ts` (58 tests in suite pass; guard watched failing by disabling the upward rule and comment stripping)
+**Reviewed by**: self review in /dev-story auto-run (owner asked for no-ask flow 2026-12-21)
+
+## Calls beyond the design
+- 10 rule codes, one rule reported per specifier (direction/edge before deep path) (`layers.test.ts`) · kept 2026-12-21
+- Importing `src/app/**` from a module counts as `upward-import`; files outside app + the 17 modules fail as `unknown-location` · kept 2026-12-21
+- Non-literal `import.meta.glob` / `new URL` arguments fail like a non-literal `import()` · kept 2026-12-21
+- Packages other than chess.js/stockfish allowed everywhere (incl. `node:`); `app` may not import chess.js/stockfish · kept 2026-12-21
