@@ -113,14 +113,28 @@ export interface GameStatus {
 /** Key of a game's wrapper-owned state. Not exported from the module. */
 export const GAME_STATE: unique symbol = Symbol('game-state');
 
-/** A move the wrapper applied, with the flags Board and Audio use (story 003). */
+/** A piece kind, lowercase as in FEN and chess.js: pawn, knight, bishop, rook, queen, king. */
+export type PieceType = 'p' | 'n' | 'b' | 'r' | 'q' | 'k';
+
+/**
+ * A move the wrapper applied, with the flags Board and Audio use (GDD Core
+ * Rule 2). `uci` is the library's canonical `lan`, never the caller's string.
+ *
+ * @example
+ * // after e5d6 en passant in 4k3/8/8/3pP3/8/8/8/4K3 w - d6 0 2:
+ * // { uci: 'e5d6', san: 'exd6', captured: 'p', check: false, castle: false, promotion: undefined }
+ */
 export interface AppliedMove {
   readonly uci: UciMove;
   readonly san: string;
-  readonly captured: boolean;
+  /** The captured piece, or `undefined` when the move captures nothing. */
+  readonly captured: PieceType | undefined;
+  /** Whether the move gives check. */
   readonly check: boolean;
+  /** Whether the move is castling, either side. */
   readonly castle: boolean;
-  readonly promotion: boolean;
+  /** The piece promoted to, or `undefined` when the move is not a promotion. */
+  readonly promotion: PieceType | undefined;
 }
 
 /**
@@ -177,6 +191,26 @@ export interface Rules {
   status(game: Game): GameStatus;
   /** The current position as FEN. */
   fen(game: Game): Fen;
+  /**
+   * Applies a UCI move to `game` and reports it. Checks, in GDD order:
+   * `game-over`, `move-bad-syntax`, then an exact match with a legal move
+   * (`move-promotion-missing` or `move-illegal`). A refusal changes nothing.
+   *
+   * @example
+   * const r = rules.apply(game, 'e2e4'); // { ok: true, value: { uci: 'e2e4', san: 'e4', ... } }
+   * rules.apply(game, 'E2E4'); // { ok: false, error: { code: 'move-bad-syntax', ... } }
+   */
+  apply(game: Game, uci: UciMove): R<AppliedMove>;
+  /**
+   * An independent copy of `game`: rebuilt from its start FEN, draw mode and
+   * move list, sharing no object with the original. Story 004 owns the full
+   * copy criteria.
+   *
+   * @example
+   * const trial = rules.copy(game);
+   * rules.apply(trial, 'a7a8n'); // the original game is unchanged
+   */
+  copy(game: Game): Game;
 }
 
 /** What `createRules` needs from the composition root. */

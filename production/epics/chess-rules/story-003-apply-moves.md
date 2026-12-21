@@ -1,12 +1,12 @@
 # Story 003: Applying moves
 
 > **Epic**: Chess Rules
-> **Status**: Ready
+> **Status**: Complete
 > **Layer**: Foundation
 > **Type**: Logic
 > **Estimate**: M
 > **Manifest Version**: 2026-12-18
-> **Last Updated**: [set by /dev-story when implementation begins]
+> **Last Updated**: 2026-12-21
 
 ## Context
 
@@ -60,11 +60,11 @@ Moves enter as UCI strings and are accepted only on an exact match with a legal 
 
 ## Files
 
-- `src/foundation/rules/rules.ts`
-- `src/foundation/rules/apply.ts`
-- `tests/unit/rules/apply-move.test.ts`
-
----
+- `src/foundation/rules/apply.ts` — created (UCI regex, exact-lan legality, `applyMove`, `repetitionKey`)
+- `src/foundation/rules/rules.ts` — modified (`apply`, `copy`)
+- `src/foundation/rules/types.ts` — modified (`AppliedMove`, `PieceType`, `Rules.apply/copy`)
+- `src/foundation/rules/index.ts` — modified (exports)
+- `tests/unit/rules/apply-move.test.ts` — created (21 tests)
 
 ## QA Test Cases
 
@@ -78,7 +78,7 @@ Test cases: `production/qa/qa-plan-sprint-001-2026-12-21.md`, section **CR-003 A
 **Required evidence**:
 - `tests/unit/rules/apply-move.test.ts` — must exist and pass
 
-**Status**: [ ] Not yet created
+**Status**: [x] Created — tests/unit/rules/apply-move.test.ts
 
 ---
 
@@ -86,3 +86,18 @@ Test cases: `production/qa/qa-plan-sprint-001-2026-12-21.md`, section **CR-003 A
 
 - Depends on: `production/epics/chess-rules/story-001-create-game-fen-checks.md`
 - Unlocks: `production/epics/chess-rules/story-004-queries-copy-undo.md`, `production/epics/chess-rules/story-005-board-game-end.md`, `production/epics/chess-rules/story-010-free-move-create-and-moves.md`
+
+## Completion Notes
+**Completed**: 2026-12-21
+**Criteria**: 4/4 passing (none deferred)
+**Deviations**: `src/foundation/rules/types.ts` and `index.ts` changed (not in the file list). `copy` throws a wrapper `Error` (after logging) if replaying already-accepted moves fails — an internal-only case; story 004 may switch it to `R<Game>`.
+**Test Evidence**: `tests/unit/rules/apply-move.test.ts` (21 tests; "before the library" proved by spies on `Chess.prototype.moves/move`; watched failing with from/to matching instead of exact lan, and with the regex disabled); unit project 203 passed; build and smoke exit 0.
+**Reviewed by**: self review in /dev-story auto-run (owner asked for no-ask flow 2026-12-21)
+
+## Calls beyond the design
+- `AppliedMove.captured` / `promotion` are `PieceType | undefined` (lowercase `p n b r q k`); `check` / `castle` booleans; check from `inCheck()` after the move · kept 2026-12-21
+- Half-move clock computed by the wrapper (reset on pawn move or capture), not read from library FEN · kept 2026-12-21
+- A library throw mid-move is rolled back with `chess.undo()`, logged, returned as `move-illegal` · kept 2026-12-21
+- `game-over` only for state `ended` (`exercise` not refused until the free-move story) · kept 2026-12-21
+- `copy` replays moves on a fresh `Chess` and copies stack, counters, state and result · kept 2026-12-21
+- Tests read wrapper counters through a test-only deep import of `types.ts` (`GAME_STATE`) until query stories 004–007 · kept 2026-12-21

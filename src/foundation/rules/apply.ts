@@ -1,0 +1,79 @@
+// Applying a UCI move (GDD Core Rules 2 and 8; ADR-0004 §2-3; story 003).
+// Checks run in the GDD table order: `game-over`, UCI syntax, then an exact
+// match with the `lan` of a legal move the library generates. chess.js 1.4.0
+// accepts a spurious promotion piece (`e2e4q` -> `e4`) and picks nothing when
+// one is missing, so its `move()` is never the legality test.
+import type { Chess } from 'chess.js';
+import type { UciMove } from '../shared-types';
+import type { AppliedMove, GameData, R, RulesDeps } from './types';
+
+/**
+ * The one accepted UCI spelling (GDD Core Rule 8): lowercase from- and
+ * to-square, optional promotion piece. `0000`, uppercase and `k`/`p`
+ * promotions fail it.
+ */
+export const UCI_MOVE = /^[a-h][1-8][a-h][1-8][qrbn]?$/;
+
+/**
+ * Repetition key of the library's current position (GDD Core Rule 6): FEN
+ * fields 1-4. chess.js 1.4.0 prints the en passant square only when a legal
+ * en passant capture exists (probed 2026-12-21), which is the FIDE 9.2 rule.
+ *
+ * @example
+ * repetitionKey(new Chess()); // 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq -'
+ */
+export function repetitionKey(chess: Chess): string {
+  return chess.fen().split(' ').slice(0, 4).join(' ');
+}
+
+/**
+ * Checks `uci` against the game and, when it is legal, applies it to `data`:
+ * the library position, the move list, the position stack, the half-move
+ * clock and the repetition counter. A refusal leaves `data` untouched. Game
+ * end after the move is not detected here (story 005).
+ *
+ * @example
+ * const r = applyMove(game[GAME_STATE], 'e2e4', deps.log);
+ * if (r.ok) r.value.san; // 'e4'
+ * applyMove(game[GAME_STATE], 'a7a8', deps.log); // { ok: false, error: { code: 'move-promotion-missing', ... } } when a7 promotes
+ */
+export function applyMove(data: GameData, uci: UciMove, log: RulesDeps['log']): R<AppliedMove> {
+  if (data.state === 'ended') return { ok: false, error: { code: 'game-over', detail: `move "${uci}" sent to an ended game` } };
+  if (!UCI_MOVE.test(uci)) return { ok: false, error: { code: 'move-bad-syntax', detail: `"${uci}" is not a UCI move` } };
+
+  const chess = data.chess;
+  let moved = false;
+  try {
+    const legal = chess.moves({ verbose: true });
+    const match = legal.find((m) => m.lan === uci);
+    if (match === undefined) {
+      const promotes = legal.some((m) => m.promotion !== undefined && `${m.from}${m.to}` === uci);
+      return promotes
+        ? { ok: false, error: { code: 'move-promotion-missing', detail: `"${uci}" promotes but names no piece` } }
+        : { ok: false, error: { code: 'move-illegal', detail: `"${uci}" is not legal here` } };
+    }
+
+    chess.move({ from: match.from, to: match.to, ...(match.promotion === undefined ? {} : { promotion: match.promotion }) });
+    moved = true;
+    const applied: AppliedMove = {
+      uci: match.lan,
+      san: match.san,
+      captured: match.captured,
+      check: chess.inCheck(),
+      castle: match.isKingsideCastle() || match.isQueensideCastle(),
+      promotion: match.promotion,
+    };
+    const fen = chess.fen();
+    const key = repetitionKey(chess);
+
+    data.moves.push(applied);
+    data.positions.push(fen);
+    data.repetitions.set(key, (data.repetitions.get(key) ?? 0) + 1);
+    data.halfMoveClock = match.piece === 'p' || match.captured !== undefined ? 0 : data.halfMoveClock + 1;
+    return { ok: true, value: applied };
+  } catch (err) {
+    log(`rules: internal error applying move "${uci}"`, err);
+    if (moved) chess.undo();
+    return { ok: false, error: { code: 'move-illegal', detail: 'library refused the move' } };
+  }
+}

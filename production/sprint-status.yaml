@@ -84,11 +84,11 @@ stories:
     name: "Apply moves"
     file: "production/epics/chess-rules/story-003-apply-moves.md"
     priority: should-have
-    status: backlog
+    status: done
     owner: "gameplay-programmer"
     estimate_days: 1
     blocker: ""
-    completed: ""
+    completed: "2026-12-21"
   - id: "CR-002"
     name: "FEN checks part 2"
     file: "production/epics/chess-rules/story-002-fen-checks-part-2.md"

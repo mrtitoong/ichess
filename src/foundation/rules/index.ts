@@ -2,12 +2,14 @@
 // chess.js (ADR-0001 §2, ADR-0004). Systems exchange FEN and UCI only.
 export { createRules, START_FEN } from './rules';
 export type {
+  AppliedMove,
   CreateOptions,
   DrawMode,
   Game,
   GameResult,
   GameState,
   GameStatus,
+  PieceType,
   R,
   RejectCode,
   ResultReason,

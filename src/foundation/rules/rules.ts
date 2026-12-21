@@ -4,23 +4,15 @@
 // other piece of game state and never lets a library exception escape.
 import { Chess } from 'chess.js';
 import type { Fen, Square, UciMove } from '../shared-types';
+import { applyMove, repetitionKey } from './apply';
 import { runFenChecks } from './fen-checks';
 import { GAME_STATE } from './types';
-import type { CreateOptions, Game, GameData, GameStatus, R, Rules, RulesDeps, RulesError } from './types';
+import type { AppliedMove, CreateOptions, Game, GameData, GameStatus, R, Rules, RulesDeps, RulesError } from './types';
 
 /** The standard starting position. */
 export const START_FEN: Fen = 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1';
 
 const DEFAULT_OPTIONS: CreateOptions = { drawMode: 'auto' };
-
-/**
- * Repetition key of the library's current position (GDD Core Rule 6): FEN
- * fields 1-4. chess.js 1.4.0 prints the en passant square only when a legal
- * en passant capture exists (probed 2026-12-21), which is the FIDE 9.2 rule.
- */
-function repetitionKey(chess: Chess): string {
-  return chess.fen().split(' ').slice(0, 4).join(' ');
-}
 
 /**
  * Builds the rules module. Holds no state of its own; every game's state
@@ -89,5 +81,42 @@ export function createRules(deps: RulesDeps): Rules {
     return game[GAME_STATE].chess.fen();
   }
 
-  return { create, validateFen, legalMoves, status, fen };
+  function apply(game: Game, uci: UciMove): R<AppliedMove> {
+    return applyMove(game[GAME_STATE], uci, deps.log);
+  }
+
+  /**
+   * Replays the move list on a fresh library instance (so the copy's library
+   * history supports undo) and copies the wrapper state. The moves were
+   * accepted once, so a throw here breaks a wrapper invariant: it is logged
+   * and rethrown as a wrapper error, not the library's.
+   */
+  function copy(game: Game): Game {
+    const src = game[GAME_STATE];
+    try {
+      const chess = new Chess(src.startFen);
+      for (const m of src.moves) {
+        const promotion = m.uci.slice(4);
+        chess.move({ from: m.uci.slice(0, 2) as Square, to: m.uci.slice(2, 4) as Square, ...(promotion === '' ? {} : { promotion }) });
+      }
+      const data: GameData = {
+        startFen: src.startFen,
+        drawMode: src.drawMode,
+        chess,
+        moves: src.moves.map((m) => ({ ...m })),
+        positions: [...src.positions],
+        repetitions: new Map(src.repetitions),
+        halfMoveClock: src.halfMoveClock,
+        state: src.state,
+        result: src.result === undefined ? undefined : { ...src.result },
+        resultSource: src.resultSource,
+      };
+      return { [GAME_STATE]: data };
+    } catch (err) {
+      deps.log('rules: internal error copying a game', err);
+      throw new Error('rules: copy could not replay an accepted move list');
+    }
+  }
+
+  return { create, validateFen, legalMoves, status, fen, apply, copy };
 }
