@@ -12,7 +12,7 @@
 
 - **Engine**: Web (Vite 8.3.4, TypeScript 7.0.2)
 - **Language**: TypeScript
-- **Rendering**: Canvas 2D
+- **Rendering**: SVG (ADR-0009)
 - **Physics**: none
 
 ## Input & Platform
@@ -31,7 +31,7 @@
 
 - **Classes**: PascalCase (`GameHook`); types and interfaces too
 - **Variables**: camelCase (`newState()`)
-- **Signals/Events**: `on<Event>` handlers
+- **Signals/Events**: kebab-case `EventMap` keys (`'move-played'`); `on<Event>` camelCase handlers and callback registrations (`onMovePlayed`, `onStateChange(fn)`)
 - **Files**: kebab-case (`rules.ts`)
 - **Scenes/Prefabs**: [TO BE CONFIGURED]
 - **Constants**: SCREAMING_SNAKE (`STEP`)

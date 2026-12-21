@@ -51,7 +51,7 @@ naming:
   classes: PascalCase
   variables: camelCase
   constants: SCREAMING_SNAKE
-  signals: on_event_name
+  signals: "kebab-case event keys ('move-played'); on<Event> camelCase handlers (onMovePlayed)"
   files: kebab-case
   scenes: snake_case
 
