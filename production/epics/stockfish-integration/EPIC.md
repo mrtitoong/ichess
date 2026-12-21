@@ -4,7 +4,7 @@
 > **GDD**: design/gdd/stockfish-integration.md
 > **Architecture Module**: `engine` (#2)
 > **Status**: Ready
-> **Stories**: Not yet created — run `/create-stories stockfish-integration`
+> **Stories**: 11 stories — see the Stories table below
 
 ## Overview
 
@@ -26,6 +26,24 @@ The chess engine layer. It runs Stockfish 19.0.1 lite (WASM, single thread) in o
 | TR-stockfish-001 | Stockfish 19 lite WASM, single-thread, one Web Worker | ADR-0002, ADR-0003 ✅ |
 | TR-stockfish-002 | Worker + wasm packaging under Vite 8; GPL-3.0 licence decision | ADR-0002 ✅ (licence: ADR-0003 §8 Open Decision, release gate) |
 | TR-stockfish-003 | Strength-reduction layer, levels beginner-1..4; one shared FIFO queue with owner supersede | ADR-0003 §2, §5 ✅ |
+
+## Stories
+
+| # | Story | Type | Status | ADR |
+|---|-------|------|--------|-----|
+| 001 | Engine core, load handshake and load timeout | Logic | Ready | ADR-0003, ADR-0008, ADR-0001 |
+| 002 | Request validation before the queue | Logic | Ready | ADR-0003 |
+| 003 | analyse UCI sequence and results | Logic | Ready | ADR-0003 |
+| 004 | Shared FIFO queue and owner supersede | Logic | Ready | ADR-0003 |
+| 005 | Crash and restart | Logic | Ready | ADR-0003 |
+| 006 | Bot loss formula and candidate set | Logic | Ready | ADR-0003 |
+| 007 | play request | Logic | Ready | ADR-0003 |
+| 008 | play fallbacks, illegal moves and F4 | Logic | Ready | ADR-0003 |
+| 009 | NodeTransport and the real engine under Vitest | Integration | Ready | ADR-0003, ADR-0002 |
+| 010 | Browser packaging, WorkerTransport and E2E | Integration | Ready | ADR-0002, ADR-0003 |
+| 011 | Club tablet performance | Integration | Ready | ADR-0003, ADR-0002 |
+
+Outside this epic: Core Rule 2 (no raw UCI from callers) is a code-review item, also enforced by the layer guard; ai-opponent AC 15 and AC 29 belong to the ai-opponent epic. Story 011 needs the authored fixture `tests/fixtures/stockfish/midgame-50.json`. GPL-3.0 remains a release gate (ADR-0003 §8).
 
 ## Definition of Done
 
