@@ -1,12 +1,12 @@
 # Story 006: Draw rules in auto and fide modes
 
 > **Epic**: Chess Rules
-> **Status**: Ready
+> **Status**: Complete
 > **Layer**: Foundation
 > **Type**: Logic
 > **Estimate**: M
 > **Manifest Version**: 2026-12-18
-> **Last Updated**: [set by /dev-story when implementation begins]
+> **Last Updated**: 2026-12-22
 
 ## Context
 
@@ -58,11 +58,12 @@ Repetition and move-count draws are counted by the wrapper. In `auto` threefold 
 
 ## Files
 
-- `src/foundation/rules/draws.ts`
-- `src/foundation/rules/rules.ts`
-- `tests/unit/rules/draws.test.ts`
-
----
+- `src/foundation/rules/draws.ts` (new)
+- `src/foundation/rules/apply.ts` (draw end after board end; repetitionKey moved to draws.ts)
+- `src/foundation/rules/rules.ts` (status drawClaimable, external(), undo-not-allowed after a claim)
+- `src/foundation/rules/types.ts` (ClaimReason, ExternalEvent claim variant, GameResult.by, drawClaimable union)
+- `src/foundation/rules/index.ts` (exports)
+- `tests/unit/rules/draws.test.ts` (new, 19 tests)
 
 ## QA Test Cases
 
@@ -76,7 +77,7 @@ Test cases: `production/qa/qa-plan-sprint-002-2026-12-22.md`, section **CR-006 D
 **Required evidence**:
 - `tests/unit/rules/draws.test.ts` — must exist and pass
 
-**Status**: [ ] Not yet created
+**Status**: [x] Created — tests/unit/rules/draws.test.ts
 
 ---
 
@@ -84,3 +85,15 @@ Test cases: `production/qa/qa-plan-sprint-002-2026-12-22.md`, section **CR-006 D
 
 - Depends on: `production/epics/chess-rules/story-005-board-game-end.md`
 - Unlocks: `production/epics/chess-rules/story-007-draw-edge-cases.md`
+
+## Completion Notes
+**Completed**: 2026-12-22
+**Criteria**: 4/4 passing (AC 13, 14, 15, 16; none deferred)
+**Deviations**: None
+**Test Evidence**: tests/unit/rules/draws.test.ts (19 tests; full suite 300 passing, tsc exit 0, smoke exit 0)
+**Reviewed by**: /code-review (you said you ran it; not verified here) — session review APPROVED WITH SUGGESTIONS after a lead-programmer engine review; suggestions 1, 2, 4 applied; tie-case and claim-at-creation tests left for CR-007
+
+## Calls beyond the design
+- Undo after an accepted claim refuses with `undo-not-allowed` (`src/foundation/rules/rules.ts`) · kept 2026-12-22
+- A claim on a non-playing game gives `event-not-allowed`; a claim with an unknown reason gives `draw-not-claimable`; `drawClaimable` shows `threefold` when both draws hold; `auto` checks threefold before fifty-move (`src/foundation/rules/draws.ts`) · kept 2026-12-22
+- Draw thresholds 3, 5, 100, 150 are named constants, not data-file values (`src/foundation/rules/draws.ts`) · kept 2026-12-22

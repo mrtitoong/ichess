@@ -3,8 +3,10 @@
 export { createRules, START_FEN } from './rules';
 export type {
   AppliedMove,
+  ClaimReason,
   CreateOptions,
   DrawMode,
+  ExternalEvent,
   Game,
   GameResult,
   GameState,

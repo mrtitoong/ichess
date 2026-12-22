@@ -39,11 +39,11 @@ stories:
     name: "Draw rules in auto and fide modes"
     file: "production/epics/chess-rules/story-006-draw-rules.md"
     priority: must-have
-    status: ready-for-dev
+    status: done
     owner: "gameplay-programmer"
     estimate_days: 0.5
     blocker: ""
-    completed: ""
+    completed: "2026-12-22"
   - id: "CR-007"
     name: "Draw edge cases"
     file: "production/epics/chess-rules/story-007-draw-edge-cases.md"

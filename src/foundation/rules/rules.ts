@@ -4,10 +4,11 @@
 // other piece of game state and never lets a library exception escape.
 import { Chess } from 'chess.js';
 import type { Fen, Square, UciMove } from '../shared-types';
-import { applyMove, markBoardEnd, repetitionKey, UCI_MOVE } from './apply';
+import { applyMove, markGameEnd, UCI_MOVE } from './apply';
+import { claimableDraw, claimDraw, repetitionKey } from './draws';
 import { runFenChecks } from './fen-checks';
 import { GAME_STATE } from './types';
-import type { AppliedMove, CreateOptions, Game, GameData, GameStatus, PieceOnSquare, R, Rules, RulesDeps, RulesError } from './types';
+import type { AppliedMove, CreateOptions, ExternalEvent, Game, GameData, GameResult, GameStatus, PieceOnSquare, R, Rules, RulesDeps, RulesError } from './types';
 
 /** The standard starting position. */
 export const START_FEN: Fen = 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1';
@@ -53,7 +54,7 @@ export function createRules(deps: RulesDeps): Rules {
       result: undefined,
       resultSource: undefined,
     };
-    markBoardEnd(data);
+    markGameEnd(data);
     return { ok: true, value: { [GAME_STATE]: data } };
   }
 
@@ -76,7 +77,9 @@ export function createRules(deps: RulesDeps): Rules {
   function status(game: Game): GameStatus {
     const data = game[GAME_STATE];
     const base = { state: data.state, turn: data.chess.turn(), check: data.chess.inCheck() };
-    return data.result === undefined ? base : { ...base, result: data.result };
+    const withResult = data.result === undefined ? base : { ...base, result: data.result };
+    const claimable = claimableDraw(data);
+    return claimable === undefined ? withResult : { ...withResult, drawClaimable: claimable };
   }
 
   function fen(game: Game): Fen {
@@ -134,6 +137,7 @@ export function createRules(deps: RulesDeps): Rules {
   function undo(game: Game): R<true> {
     const data = game[GAME_STATE];
     if (data.moves.length === 0) return { ok: false, error: { code: 'undo-nothing', detail: 'no move to undo' } };
+    if (data.resultSource === 'external') return { ok: false, error: { code: 'undo-not-allowed', detail: 'an external result cannot be undone' } };
     try {
       // A null return means the library history and the wrapper move list
       // disagree (a broken invariant): refuse rather than drift apart.
@@ -196,5 +200,9 @@ export function createRules(deps: RulesDeps): Rules {
     }
   }
 
-  return { create, validateFen, legalMoves, status, fen, apply, copy, pieceAt, undo, toSan, uciFromSan };
+  function external(game: Game, ev: ExternalEvent): R<GameResult> {
+    return claimDraw(game[GAME_STATE], ev);
+  }
+
+  return { create, validateFen, legalMoves, status, fen, apply, copy, pieceAt, undo, toSan, uciFromSan, external };
 }

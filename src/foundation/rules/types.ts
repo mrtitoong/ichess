@@ -82,7 +82,18 @@ export interface GameResult {
   readonly reason: ResultReason;
   /** True when an outside event (resign, timeout, agreement) ended the game; false for a board result. */
   readonly external: boolean;
+  /** The side that sent the external event (here: claimed the draw). Absent for board results. */
+  readonly by?: Side;
 }
+
+/** The two draws a `fide` player may claim (GDD Core Rule 7). */
+export type ClaimReason = 'threefold' | 'fifty-move';
+
+/**
+ * An event sent to a game from outside the board. Only the draw claim exists
+ * so far; resign, timeout and agreement are added by story 008.
+ */
+export type ExternalEvent = { readonly kind: 'claim'; readonly side: Side; readonly reason: ClaimReason };
 
 /**
  * Options for `Rules.create`.
@@ -102,14 +113,14 @@ export interface CreateOptions {
 
 /**
  * What `Rules.status` reports. `result` is present once the game has ended;
- * `drawClaimable` is filled by the draw-claim story (006).
+ * `drawClaimable` names the draw the side to move may claim (`fide` only).
  */
 export interface GameStatus {
   readonly state: GameState;
   readonly turn: Side;
   readonly check: boolean;
   readonly result?: GameResult;
-  readonly drawClaimable?: boolean;
+  readonly drawClaimable?: ClaimReason;
 }
 
 /** Key of a game's wrapper-owned state. Not exported from the module. */
@@ -152,8 +163,9 @@ export interface AppliedMove {
 }
 
 /**
- * Wrapper-owned state of one game (ADR-0004 §2). `resultSource: 'external'`
- * is set by the external-events story (008).
+ * Wrapper-owned state of one game (ADR-0004 §2). `resultSource` is `board`
+ * for an automatic end and `external` for an accepted draw claim (story 008
+ * adds resign, timeout and agreement).
  */
 export interface GameData {
   readonly startFen: Fen;
@@ -236,8 +248,8 @@ export interface Rules {
   /**
    * Takes back the last move: restores the previous position, position stack,
    * repetition counts and half-move clock. With no move to take back it
-   * refuses with `undo-nothing` and changes nothing. Undo after an external
-   * event (`undo-not-allowed`) belongs to story 008.
+   * refuses with `undo-nothing` and changes nothing. After an external result
+   * (a draw claim) it refuses with `undo-not-allowed`.
    *
    * @example
    * rules.apply(game, 'e2e4');
@@ -265,6 +277,17 @@ export interface Rules {
    * rules.uciFromSan(game, 'Ndc3'); // { ok: true, value: 'd1c3' } in 4k3/8/8/8/8/8/8/1N1NK3 w - - 0 1
    */
   uciFromSan(game: Game, san: string): R<UciMove>;
+  /**
+   * Sends an external event. Only the `fide` draw claim exists so far: it is
+   * accepted from the side to move while `drawClaimable` holds and its stated
+   * reason is true, else `draw-not-claimable`; a game that is not `playing`
+   * refuses with `event-not-allowed`. An accepted claim ends the game
+   * (`external: true`, `by` the claimant) and cannot be undone.
+   *
+   * @example
+   * rules.external(game, { kind: 'claim', side: 'w', reason: 'threefold' }); // { ok: true, value: { winner: 'draw', reason: 'threefold', external: true, by: 'w' } }
+   */
+  external(game: Game, ev: ExternalEvent): R<GameResult>;
 }
 
 /** What `createRules` needs from the composition root. */

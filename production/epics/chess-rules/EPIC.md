@@ -33,7 +33,7 @@ The rules layer under every other system. It wraps chess.js 1.4.0 (FIDE rules) a
 | 003 | Applying moves | Logic | Complete | ADR-0004 |
 | 004 | Queries, copy, undo and SAN/UCI | Logic | Complete | ADR-0004 |
 | 005 | Game end on the board | Logic | Complete | ADR-0004 |
-| 006 | Draw rules in auto and fide modes | Logic | Ready | ADR-0004 |
+| 006 | Draw rules in auto and fide modes | Logic | Complete | ADR-0004 |
 | 007 | Draw edge cases | Logic | Ready | ADR-0004 |
 | 008 | External events | Logic | Ready | ADR-0004 |
 | 009 | FEN, PGN and engine export | Logic | Ready | ADR-0004 |

@@ -5,6 +5,7 @@
 // one is missing, so its `move()` is never the legality test.
 import type { Chess, Move } from 'chess.js';
 import type { UciMove } from '../shared-types';
+import { detectDrawEnd, repetitionKey } from './draws';
 import { detectBoardEnd } from './game-end';
 import type { AppliedMove, GameData, R, RulesDeps } from './types';
 
@@ -14,18 +15,6 @@ import type { AppliedMove, GameData, R, RulesDeps } from './types';
  * promotions fail it.
  */
 export const UCI_MOVE = /^[a-h][1-8][a-h][1-8][qrbn]?$/;
-
-/**
- * Repetition key of the library's current position (GDD Core Rule 6): FEN
- * fields 1-4. chess.js 1.4.0 prints the en passant square only when a legal
- * en passant capture exists (probed 2026-12-21), which is the FIDE 9.2 rule.
- *
- * @example
- * repetitionKey(new Chess()); // 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq -'
- */
-export function repetitionKey(chess: Chess): string {
-  return chess.fen().split(' ').slice(0, 4).join(' ');
-}
 
 /**
  * Checks `uci` against the game and, when it is legal, applies it to `data`:
@@ -57,7 +46,7 @@ export function applyMove(data: GameData, uci: UciMove, log: RulesDeps['log']): 
     chess.move({ from: match.from, to: match.to, ...(match.promotion === undefined ? {} : { promotion: match.promotion }) });
     moved = true;
     const applied = recordMove(data, match);
-    markBoardEnd(data);
+    markGameEnd(data);
     return { ok: true, value: applied };
   } catch (err) {
     log(`rules: internal error applying move "${uci}"`, err);
@@ -88,9 +77,9 @@ function recordMove(data: GameData, match: Move): AppliedMove {
   return applied;
 }
 
-/** Sets the game to `ended` when the library's position is a board end. */
-export function markBoardEnd(data: GameData): void {
-  const result = detectBoardEnd(data.chess);
+/** Sets the game to `ended` when the position is a board end: checkmate, stalemate, insufficient material, then the draw mode's automatic draws. */
+export function markGameEnd(data: GameData): void {
+  const result = detectBoardEnd(data.chess) ?? detectDrawEnd(data);
   if (result === undefined) return;
   data.state = 'ended';
   data.result = result;
