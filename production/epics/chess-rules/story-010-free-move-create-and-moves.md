@@ -38,6 +38,7 @@ The curriculum's `free-move` exercises use positions with no opponent king where
 - [ ] AC 24: **GIVEN** `free-move` với `8/8/8/8/8/8/1r6/K7 w - - 0 1`, **WHEN** đi `a1a2`, **THEN** bị từ chối vì Vua đi vào ô bị tấn công. **WHEN** đi `a1b2`, **THEN** được nhận.
 - [ ] AC 32: **GIVEN** `free-move` với `8/8/8/8/8/8/p7/8 b - - 0 1`, **WHEN** hỏi nước hợp lệ, **THEN** đúng 4 nước phong cấp (`a2a1q`, `a2a1r`, `a2a1b`, `a2a1n`) và lượt vẫn thuộc Đen sau mỗi nước. **GIVEN** `free-move` với `8/8/8/8/8/8/8/R3K3 b - - 0 1`, **WHEN** tạo bài, **THEN** bị từ chối `free-opponent-king`.
 - [ ] AC 40 (`exercise` branch, deferred from story 007): **GIVEN** ván `exercise`, **WHEN** tạo bản sao, **THEN** bản sao ở `exercise` với cùng lịch sử. Replace the `it.todo` in `tests/unit/rules/draw-edge-cases.test.ts` with this test.
+- [ ] AC 34 (`free-move` branch, deferred from story 008): **GIVEN** a `free-move` exercise, **WHEN** resign or timeout is sent, **THEN** `event-not-allowed`. Replace the `it.todo` in `tests/unit/rules/external-events.test.ts` with this test.
 
 ---
 

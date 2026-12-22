@@ -1,12 +1,12 @@
 # Story 008: External events
 
 > **Epic**: Chess Rules
-> **Status**: Ready
+> **Status**: Complete
 > **Layer**: Foundation
 > **Type**: Logic
 > **Estimate**: M
 > **Manifest Version**: 2026-12-18
-> **Last Updated**: [set by /dev-story when implementation begins]
+> **Last Updated**: 2026-12-22
 
 ## Context
 
@@ -46,6 +46,7 @@ Results that come from outside the board: resign, timeout (with the reduced insu
 
 - `ExternalEvent`: `resign { side }` (side that resigns), `timeout { side }` (side that ran out), `agreement`, `claim { side, reason }`.
 - **AC 19 `draw-mode-locked`:** ADR-0004 §3 says this code cannot occur because the API offers no way to change the draw mode after `create`. The test asserts that guarantee (no such method on `Rules`, checked at type level), not a runtime rejection. If `/story-readiness` judges this does not satisfy the GDD wording, raise it with the owner before implementing.
+- **AC 18, first clause is unreachable** (found while building, owner decision 2026-12-22: "code rule (b), skip its test"): king + knight vs lone king is already an `insufficient-material` draw at creation, so no `playing` game has it and the timeout is refused with `event-not-allowed`. Rule (b) of the reduced set is coded as the GDD words it; one test pins the refusal. AC 18 itself is left for a later GDD pass.
 - The `free-move` branch of AC 34 needs story 010; if it is not done yet, that branch moves to story 010's tests.
 
 ---
@@ -59,8 +60,13 @@ Results that come from outside the board: resign, timeout (with the reduced insu
 
 ## Files
 
-- `src/foundation/rules/external.ts`
-- `tests/unit/rules/external-events.test.ts`
+- `src/foundation/rules/external.ts` (new)
+- `src/foundation/rules/types.ts` (ExternalEvent, ClaimEvent)
+- `src/foundation/rules/draws.ts` (claimDraw takes ClaimEvent; endExternally shared with external.ts)
+- `src/foundation/rules/rules.ts` (external delegates)
+- `src/foundation/rules/index.ts` (exports ClaimEvent)
+- `tests/unit/rules/external-events.test.ts` (new, 20 tests + 1 todo for the free-move branch of AC 34, story 010)
+- `production/epics/chess-rules/story-010-free-move-create-and-moves.md` (AC 34 hand-off line)
 
 ---
 
@@ -76,7 +82,7 @@ Test cases: `production/qa/qa-plan-sprint-002-2026-12-22.md`, section **CR-008 E
 **Required evidence**:
 - `tests/unit/rules/external-events.test.ts` — must exist and pass
 
-**Status**: [ ] Not yet created
+**Status**: [x] Created, passing 2026-12-22
 
 ---
 
@@ -84,3 +90,16 @@ Test cases: `production/qa/qa-plan-sprint-002-2026-12-22.md`, section **CR-008 E
 
 - Depends on: `production/epics/chess-rules/story-005-board-game-end.md`
 - Unlocks: None
+
+## Completion Notes
+**Completed**: 2026-12-22
+**Criteria**: AC 17 and 19 pass; AC 18 second clause passes, first clause unreachable (owner decision, see Implementation Notes); AC 34 checkmate branch passes, free-move branch deferred to story 010
+**Deviations**: AC 18 first clause unreachable; AC 34 free-move branch moved to story 010; draw-mode lock is checked at run time (exact `Rules` key set), not at type level as Implementation Notes say
+**Test Evidence**: `tests/unit/rules/external-events.test.ts`
+**Reviewed by**: /code-review run in the same session with a separate lead-programmer reviewer (APPROVED WITH SUGGESTIONS, suggestions applied)
+
+## Calls beyond the design
+- Unknown event kind, or resign/timeout with a missing or invalid side, is refused `event-not-allowed` (`external.ts`) · kept 2026-12-22
+- Either side may resign; `by` is the sender; agreement has no `by` (`external.ts`) · kept 2026-12-22
+- External result with no moves played, then undo, gives `undo-nothing` (`rules.ts`) · kept 2026-12-22
+- Draw-mode lock is tested as the exact key set of `Rules`; story 009 must extend it (`external-events.test.ts`) · kept 2026-12-22

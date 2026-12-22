@@ -5,7 +5,8 @@
 import { Chess } from 'chess.js';
 import type { Fen, Square, UciMove } from '../shared-types';
 import { applyMove, markGameEnd, UCI_MOVE } from './apply';
-import { claimableDraw, claimDraw, repetitionKey } from './draws';
+import { claimableDraw, repetitionKey } from './draws';
+import { handleExternal } from './external';
 import { runFenChecks } from './fen-checks';
 import { GAME_STATE } from './types';
 import type { AppliedMove, CreateOptions, ExternalEvent, Game, GameData, GameResult, GameStatus, PieceOnSquare, R, Rules, RulesDeps, RulesError } from './types';
@@ -201,7 +202,7 @@ export function createRules(deps: RulesDeps): Rules {
   }
 
   function external(game: Game, ev: ExternalEvent): R<GameResult> {
-    return claimDraw(game[GAME_STATE], ev);
+    return handleExternal(game[GAME_STATE], ev);
   }
 
   return { create, validateFen, legalMoves, status, fen, apply, copy, pieceAt, undo, toSan, uciFromSan, external };

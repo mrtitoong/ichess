@@ -3,6 +3,7 @@
 export { createRules, START_FEN } from './rules';
 export type {
   AppliedMove,
+  ClaimEvent,
   ClaimReason,
   CreateOptions,
   DrawMode,

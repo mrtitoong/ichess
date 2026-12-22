@@ -82,18 +82,32 @@ export interface GameResult {
   readonly reason: ResultReason;
   /** True when an outside event (resign, timeout, agreement) ended the game; false for a board result. */
   readonly external: boolean;
-  /** The side that sent the external event (here: claimed the draw). Absent for board results. */
+  /** The side that sent the external event (resigned, ran out of time, claimed). Absent for board results and agreement. */
   readonly by?: Side;
 }
 
 /** The two draws a `fide` player may claim (GDD Core Rule 7). */
 export type ClaimReason = 'threefold' | 'fifty-move';
 
+/** A `fide` draw claim: the side to move states which condition holds. */
+export interface ClaimEvent {
+  readonly kind: 'claim';
+  readonly side: Side;
+  readonly reason: ClaimReason;
+}
+
 /**
- * An event sent to a game from outside the board. Only the draw claim exists
- * so far; resign, timeout and agreement are added by story 008.
+ * An event sent to a game from outside the board (GDD Core Rule 7). `side` is
+ * the side that resigns, ran out of time or claims.
+ *
+ * @example
+ * const ev: ExternalEvent = { kind: 'resign', side: 'b' }; // White wins by resign
  */
-export type ExternalEvent = { readonly kind: 'claim'; readonly side: Side; readonly reason: ClaimReason };
+export type ExternalEvent =
+  | { readonly kind: 'resign'; readonly side: Side }
+  | { readonly kind: 'timeout'; readonly side: Side }
+  | { readonly kind: 'agreement' }
+  | ClaimEvent;
 
 /**
  * Options for `Rules.create`.
@@ -164,8 +178,8 @@ export interface AppliedMove {
 
 /**
  * Wrapper-owned state of one game (ADR-0004 §2). `resultSource` is `board`
- * for an automatic end and `external` for an accepted draw claim (story 008
- * adds resign, timeout and agreement).
+ * for an automatic end and `external` for any accepted external event (claim,
+ * resign, timeout, agreement); such a result cannot be undone.
  */
 export interface GameData {
   readonly startFen: Fen;
@@ -249,7 +263,7 @@ export interface Rules {
    * Takes back the last move: restores the previous position, position stack,
    * repetition counts and half-move clock. With no move to take back it
    * refuses with `undo-nothing` and changes nothing. After an external result
-   * (a draw claim) it refuses with `undo-not-allowed`.
+   * (resign, timeout, agreement or claim) it refuses with `undo-not-allowed`.
    *
    * @example
    * rules.apply(game, 'e2e4');
@@ -278,14 +292,17 @@ export interface Rules {
    */
   uciFromSan(game: Game, san: string): R<UciMove>;
   /**
-   * Sends an external event. Only the `fide` draw claim exists so far: it is
-   * accepted from the side to move while `drawClaimable` holds and its stated
-   * reason is true, else `draw-not-claimable`; a game that is not `playing`
-   * refuses with `event-not-allowed`. An accepted claim ends the game
-   * (`external: true`, `by` the claimant) and cannot be undone.
+   * Sends an external event (GDD Core Rule 7). A game that is not `playing`
+   * refuses every event with `event-not-allowed`. `resign`: the other side
+   * wins. `timeout`: the other side wins, unless it cannot mate (a lone king,
+   * or king plus one knight or bishop against a lone king), then a
+   * `timeout-vs-insufficient` draw. `agreement`: a draw. `claim` (`fide`):
+   * accepted from the side to move while its stated reason is true, else
+   * `draw-not-claimable`. An accepted event ends the game (`external: true`,
+   * `by` the sender, absent for agreement) and cannot be undone.
    *
    * @example
-   * rules.external(game, { kind: 'claim', side: 'w', reason: 'threefold' }); // { ok: true, value: { winner: 'draw', reason: 'threefold', external: true, by: 'w' } }
+   * rules.external(game, { kind: 'resign', side: 'b' }); // { ok: true, value: { winner: 'w', reason: 'resign', external: true, by: 'b' } }
    */
   external(game: Game, ev: ExternalEvent): R<GameResult>;
 }

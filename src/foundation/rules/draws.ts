@@ -3,7 +3,7 @@
 // `isThreefoldRepetition` and `isDrawByFiftyMoves` are never read: the
 // wrapper counts positions and half-moves itself.
 import type { Chess } from 'chess.js';
-import type { ClaimReason, ExternalEvent, GameData, GameResult, R } from './types';
+import type { ClaimEvent, ClaimReason, GameData, GameResult, R } from './types';
 
 /** Occurrences of a position that end an `auto` game (threefold) or make a `fide` claim possible. */
 const THREEFOLD = 3;
@@ -78,6 +78,19 @@ function conditionHolds(data: GameData, reason: ClaimReason): boolean {
 }
 
 /**
+ * Records an accepted external result: the game ends and cannot be undone.
+ *
+ * @example
+ * endExternally(data, { winner: 'draw', reason: 'agreement', external: true }); // { ok: true, value: <that result> }
+ */
+export function endExternally(data: GameData, result: GameResult): R<GameResult> {
+  data.state = 'ended';
+  data.result = result;
+  data.resultSource = 'external';
+  return { ok: true, value: result };
+}
+
+/**
  * Handles an external claim. It is accepted only in `fide`, while the game is
  * `playing`, from the side to move, and when the stated condition is true;
  * otherwise `draw-not-claimable` (also for a reason outside `ClaimReason`).
@@ -86,14 +99,10 @@ function conditionHolds(data: GameData, reason: ClaimReason): boolean {
  * @example
  * claimDraw(data, { kind: 'claim', side: 'w', reason: 'threefold' }); // { ok: true, value: { winner: 'draw', reason: 'threefold', external: true, by: 'w' } }
  */
-export function claimDraw(data: GameData, ev: ExternalEvent): R<GameResult> {
+export function claimDraw(data: GameData, ev: ClaimEvent): R<GameResult> {
   if (data.state !== 'playing') return { ok: false, error: { code: 'event-not-allowed', detail: 'claim sent when the game is not playing' } };
   const claimable =
     CLAIM_REASONS.includes(ev.reason) && data.drawMode === 'fide' && ev.side === data.chess.turn() && conditionHolds(data, ev.reason);
   if (!claimable) return { ok: false, error: { code: 'draw-not-claimable', detail: `"${ev.reason}" cannot be claimed here` } };
-  const result: GameResult = { winner: 'draw', reason: ev.reason, external: true, by: ev.side };
-  data.state = 'ended';
-  data.result = result;
-  data.resultSource = 'external';
-  return { ok: true, value: result };
+  return endExternally(data, { winner: 'draw', reason: ev.reason, external: true, by: ev.side });
 }

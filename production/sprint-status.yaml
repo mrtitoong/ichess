@@ -57,11 +57,11 @@ stories:
     name: "External events"
     file: "production/epics/chess-rules/story-008-external-events.md"
     priority: must-have
-    status: ready-for-dev
+    status: done
     owner: "gameplay-programmer"
     estimate_days: 0.5
     blocker: ""
-    completed: ""
+    completed: "2026-12-22"
   - id: "CR-009"
     name: "FEN, PGN and engine export"
     file: "production/epics/chess-rules/story-009-exports.md"
