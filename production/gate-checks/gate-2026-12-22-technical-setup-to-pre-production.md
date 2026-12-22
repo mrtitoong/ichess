@@ -40,3 +40,37 @@ Not run: the verdict is FAIL on an artifact blocker that no director verdict can
 
 ### Verdict: FAIL
 Stage stays at Technical Setup. Re-run `/gate-check pre-production` after `/test-setup`.
+
+---
+
+## Re-check: 2026-12-22 (after /test-setup)
+
+### Required Artifacts: 9/9 present
+- [x] CI test workflow `.github/workflows/tests.yml` — created by `/test-setup`, pushed in 39e7ca7; first run https://github.com/mrtitoong/ichess/actions/runs/50950774080 concluded `success` (checkout, Node 24, `npm ci`, `npm test`, upload)
+- All other required items unchanged from the first run (present)
+
+### Recommended still absent
+- `design/accessibility-requirements.md`, `design/ux/interaction-patterns.md`, any screen UX spec
+
+### Quality Checks
+- [x] ADR sections, 0 Foundation traceability gaps, no deprecated APIs (unchanged)
+- [x] ADR-0006 ↔ ADR-0008 `CYCLE` confirmed a false positive by technical-director: the only real edge is adr-0008 -> adr-0006
+- [~] No `performance` block in `project.yaml` (draw-call and memory budgets unset)
+
+### Director Panel Assessment
+Technical Director: CONCERNS
+  Groundwork in place. CI result (now resolved: green). Performance budgets into `project.yaml` before the first Feature story (Stockfish WASM memory). Accessibility / interaction patterns / UX specs needed before UI epics.
+
+Producer: CONCERNS
+  All required artifacts present; 0 blocked stories. CI unproven (now resolved: green). Performance budgets; earlier accepted risks stand; TD-001..005 open; retro actions apply from sprint 2.
+
+Panel: 2 of 4 (`workflow: standard`). Creative and Art perspectives not consulted. Set `modes.workflow: full` for the complete panel.
+
+### Verdict: CONCERNS
+Chain-of-Verification: 5 questions checked (1 by reading the CI run result from the GitHub API) — verdict unchanged; both directors' CI concern closed by the green run.
+
+### Accepted Risks
+- No accessibility requirements, interaction patterns or UX specs (needed before UI epics) — accepted by the user, 2026-12-22
+- No performance budgets in `project.yaml`; nothing measured on tablet — accepted by the user, 2026-12-22
+- Carried from gates 1–2: no concept prototype, error-theme detector unspiked, optimistic MVP timeline — accepted by the user, 2026-12-22
+- TD-001..TD-005 open — accepted by the user, 2026-12-22

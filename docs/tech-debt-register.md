@@ -1,6 +1,6 @@
 ## Technical Debt Register
-Last updated: 2026-12-21
-Total items: 6 | Estimated total effort: 5S + 1M
+Last updated: 2026-12-22
+Total items: 6 (5 open, 1 resolved) | Open effort: 5S
 
 | ID | Category | Description | Files | Effort | Impact | Priority | Status | Added | Sprint |
 |----|----------|-------------|-------|--------|--------|----------|--------|-------|--------|
@@ -9,4 +9,4 @@ Total items: 6 | Estimated total effort: 5S + 1M
 | TD-003 | Test | `crypto.getRandomValues` over plain `http://` unverified (ADR-0005 Verification Required 8) — from production/epics/local-storage/story-008-id-source.md | src/app/id-source.ts | S | Med | — | Open | 2026-12-21 | Backlog |
 | TD-004 | Performance | `tuning.json` is tree-shaken out of the bundle until a module reads its section; the "+2 KB" guardrail is unmeasured until then — from production/epics/foundation-infrastructure/story-006-tuning-data-and-gate.md | src/app/main.ts, data/tuning/tuning.json | S | Low | — | Open | 2026-12-21 | Backlog |
 | TD-005 | Test | Vitest 5 uses its `minimal` reporter under an AI agent, hiding the tuning gate's unsourced-keys line; consider `--reporter=default` in `test:tuning` — from production/epics/foundation-infrastructure/story-006-tuning-data-and-gate.md | package.json | S | Low | — | Open | 2026-12-21 | Backlog |
-| TD-006 | Test | No CI workflow: the test gate runs only locally, so "no merge if tests fail" is not enforced (`/test-setup` writes one) — from production/qa/qa-signoff-sprint-001-2026-12-21.md | .github/workflows/ | M | Med | — | Open | 2026-12-21 | Backlog |
+| TD-006 | Test | No CI workflow: the test gate runs only locally, so "no merge if tests fail" is not enforced (`/test-setup` writes one) — from production/qa/qa-signoff-sprint-001-2026-12-21.md | .github/workflows/ | M | Med | — | Resolved 2026-12-22 (`/test-setup` → `.github/workflows/tests.yml`, commit 39e7ca7; first CI run green) | 2026-12-21 | Backlog |
