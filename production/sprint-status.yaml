@@ -9,101 +9,299 @@
 #   done           ↔  Complete
 #   blocked        ↔  Blocked
 
-sprint: 1
-goal: "Foundation infrastructure stands up (skeleton, layer guard, event bus, Playwright projects, tuning gate) and the first chess-rules logic slice (create game, apply moves) runs under tests."
+sprint: 2
+goal: "Finish the Foundation layer: chess-rules, local-storage, i18n and stockfish-integration epics complete and running under tests, with Stockfish analysing and playing in Node and in the served build."
 start: "2026-12-22"
 end: "2027-01-04"
-generated: "2026-12-21"
-updated: "2026-12-21"
+generated: "2026-12-22"
+updated: "2026-12-22"
 
 stories:
-  - id: "FI-001"
-    name: "Project skeleton"
-    file: "production/epics/foundation-infrastructure/story-001-project-skeleton.md"
+  - id: "CR-004"
+    name: "Queries, copy, undo and SAN/UCI"
+    file: "production/epics/chess-rules/story-004-queries-copy-undo.md"
     priority: must-have
-    status: done
+    status: ready-for-dev
+    owner: "gameplay-programmer"
+    estimate_days: 0.5
+    blocker: ""
+    completed: ""
+  - id: "CR-005"
+    name: "Game end on the board"
+    file: "production/epics/chess-rules/story-005-board-game-end.md"
+    priority: must-have
+    status: ready-for-dev
+    owner: "gameplay-programmer"
+    estimate_days: 0.5
+    blocker: ""
+    completed: ""
+  - id: "CR-006"
+    name: "Draw rules in auto and fide modes"
+    file: "production/epics/chess-rules/story-006-draw-rules.md"
+    priority: must-have
+    status: ready-for-dev
+    owner: "gameplay-programmer"
+    estimate_days: 0.5
+    blocker: ""
+    completed: ""
+  - id: "CR-007"
+    name: "Draw edge cases"
+    file: "production/epics/chess-rules/story-007-draw-edge-cases.md"
+    priority: must-have
+    status: ready-for-dev
+    owner: "gameplay-programmer"
+    estimate_days: 0.5
+    blocker: ""
+    completed: ""
+  - id: "CR-008"
+    name: "External events"
+    file: "production/epics/chess-rules/story-008-external-events.md"
+    priority: must-have
+    status: ready-for-dev
+    owner: "gameplay-programmer"
+    estimate_days: 0.5
+    blocker: ""
+    completed: ""
+  - id: "CR-009"
+    name: "FEN, PGN and engine export"
+    file: "production/epics/chess-rules/story-009-exports.md"
+    priority: must-have
+    status: ready-for-dev
+    owner: "gameplay-programmer"
+    estimate_days: 0.5
+    blocker: ""
+    completed: ""
+  - id: "CR-010"
+    name: "free-move mode, creation and moves"
+    file: "production/epics/chess-rules/story-010-free-move-create-and-moves.md"
+    priority: must-have
+    status: ready-for-dev
+    owner: "gameplay-programmer"
+    estimate_days: 0.5
+    blocker: ""
+    completed: ""
+  - id: "CR-011"
+    name: "free-move mode, edge cases"
+    file: "production/epics/chess-rules/story-011-free-move-edge-cases.md"
+    priority: must-have
+    status: ready-for-dev
+    owner: "gameplay-programmer"
+    estimate_days: 0.5
+    blocker: ""
+    completed: ""
+  - id: "LS-001"
+    name: "Backend interface, namespaces and basic operations"
+    file: "production/epics/local-storage/story-001-store-basics.md"
+    priority: must-have
+    status: ready-for-dev
+    owner: "engine-programmer"
+    estimate_days: 0.5
+    blocker: ""
+    completed: ""
+  - id: "LS-002"
+    name: "Write failures and degraded status"
+    file: "production/epics/local-storage/story-002-write-failures.md"
+    priority: must-have
+    status: ready-for-dev
+    owner: "engine-programmer"
+    estimate_days: 0.5
+    blocker: ""
+    completed: ""
+  - id: "LS-003"
+    name: "open(), timeout, persistence request and status event"
+    file: "production/epics/local-storage/story-003-open-and-status.md"
+    priority: must-have
+    status: ready-for-dev
+    owner: "engine-programmer"
+    estimate_days: 0.5
+    blocker: ""
+    completed: ""
+  - id: "LS-004"
+    name: "Corrupt records and schema versions"
+    file: "production/epics/local-storage/story-004-corruption-and-versions.md"
+    priority: must-have
+    status: ready-for-dev
+    owner: "engine-programmer"
+    estimate_days: 0.5
+    blocker: ""
+    completed: ""
+  - id: "LS-005"
+    name: "Schema edge cases, raw format and typed backend"
+    file: "production/epics/local-storage/story-005-schema-edges-and-format.md"
+    priority: must-have
+    status: ready-for-dev
+    owner: "engine-programmer"
+    estimate_days: 0.5
+    blocker: ""
+    completed: ""
+  - id: "LS-006"
+    name: "IndexedDB backend and Web Locks tab guard"
+    file: "production/epics/local-storage/story-006-indexeddb-and-tab-guard.md"
+    priority: must-have
+    status: ready-for-dev
     owner: "engine-programmer"
     estimate_days: 1
     blocker: ""
-    completed: "2026-12-21"
-  - id: "FI-002"
-    name: "Layer import guard"
-    file: "production/epics/foundation-infrastructure/story-002-layer-import-guard.md"
+    completed: ""
+  - id: "LS-007"
+    name: "Browser edge cases: tab guard off, quota, corrupt record"
+    file: "production/epics/local-storage/story-007-browser-edge-cases.md"
     priority: must-have
-    status: done
+    status: ready-for-dev
     owner: "engine-programmer"
     estimate_days: 1
     blocker: ""
-    completed: "2026-12-21"
-  - id: "FI-003"
-    name: "Event bus + EventMap"
-    file: "production/epics/foundation-infrastructure/story-003-event-bus.md"
-    priority: must-have
-    status: done
+    completed: ""
+  - id: "I18N-001"
+    name: "createI18n, lookup and parameters"
+    file: "production/epics/i18n/story-001-lookup-and-params.md"
+    priority: should-have
+    status: backlog
+    owner: "engine-programmer"
+    estimate_days: 0.5
+    blocker: ""
+    completed: ""
+  - id: "I18N-002"
+    name: "Plurals, escapes and plain text"
+    file: "production/epics/i18n/story-002-plurals-escapes-text.md"
+    priority: should-have
+    status: backlog
+    owner: "engine-programmer"
+    estimate_days: 0.5
+    blocker: ""
+    completed: ""
+  - id: "I18N-003"
+    name: "Missing keys, fallback and the dev marker"
+    file: "production/epics/i18n/story-003-missing-keys-and-dev-marker.md"
+    priority: should-have
+    status: backlog
+    owner: "engine-programmer"
+    estimate_days: 0.5
+    blocker: ""
+    completed: ""
+  - id: "I18N-004"
+    name: "Generated key types and tables"
+    file: "production/epics/i18n/story-004-generated-key-types.md"
+    priority: should-have
+    status: backlog
     owner: "engine-programmer"
     estimate_days: 1
     blocker: ""
-    completed: "2026-12-21"
-  - id: "FI-004"
-    name: "Playwright projects"
-    file: "production/epics/foundation-infrastructure/story-004-playwright-projects.md"
-    priority: must-have
-    status: done
+    completed: ""
+  - id: "I18N-005"
+    name: "String file checks and the content project"
+    file: "production/epics/i18n/story-005-string-file-checks.md"
+    priority: should-have
+    status: backlog
+    owner: "engine-programmer"
+    estimate_days: 0.5
+    blocker: ""
+    completed: ""
+  - id: "I18N-006"
+    name: "gen script and the dist marker check"
+    file: "production/epics/i18n/story-006-gen-and-dist-check.md"
+    priority: should-have
+    status: backlog
     owner: "devops-engineer"
     estimate_days: 1
     blocker: ""
-    completed: "2026-12-21"
-  - id: "FI-005"
-    name: "Tuning validator"
-    file: "production/epics/foundation-infrastructure/story-005-tuning-validator.md"
-    priority: must-have
-    status: done
-    owner: "engine-programmer"
-    estimate_days: 1
-    blocker: ""
-    completed: "2026-12-21"
-  - id: "FI-006"
-    name: "Tuning data and build gate"
-    file: "production/epics/foundation-infrastructure/story-006-tuning-data-and-gate.md"
-    priority: must-have
-    status: done
-    owner: "engine-programmer"
-    estimate_days: 1
-    blocker: ""
-    completed: "2026-12-21"
-  - id: "CR-001"
-    name: "Create game + FEN checks"
-    file: "production/epics/chess-rules/story-001-create-game-fen-checks.md"
+    completed: ""
+  - id: "SF-001"
+    name: "Engine core, load handshake and load timeout"
+    file: "production/epics/stockfish-integration/story-001-engine-core-load.md"
     priority: should-have
-    status: done
-    owner: "gameplay-programmer"
-    estimate_days: 1
-    blocker: ""
-    completed: "2026-12-21"
-  - id: "CR-003"
-    name: "Apply moves"
-    file: "production/epics/chess-rules/story-003-apply-moves.md"
-    priority: should-have
-    status: done
-    owner: "gameplay-programmer"
-    estimate_days: 1
-    blocker: ""
-    completed: "2026-12-21"
-  - id: "CR-002"
-    name: "FEN checks part 2"
-    file: "production/epics/chess-rules/story-002-fen-checks-part-2.md"
-    priority: nice-to-have
-    status: done
-    owner: "gameplay-programmer"
-    estimate_days: 0.5
-    blocker: ""
-    completed: "2026-12-21"
-  - id: "LS-008"
-    name: "IdSource"
-    file: "production/epics/local-storage/story-008-id-source.md"
-    priority: nice-to-have
-    status: done
+    status: backlog
     owner: "engine-programmer"
     estimate_days: 0.5
     blocker: ""
-    completed: "2026-12-21"
+    completed: ""
+  - id: "SF-002"
+    name: "Request validation before the queue"
+    file: "production/epics/stockfish-integration/story-002-request-validation.md"
+    priority: should-have
+    status: backlog
+    owner: "engine-programmer"
+    estimate_days: 0.5
+    blocker: ""
+    completed: ""
+  - id: "SF-003"
+    name: "analyse UCI sequence and results"
+    file: "production/epics/stockfish-integration/story-003-analyse-sequence.md"
+    priority: should-have
+    status: backlog
+    owner: "engine-programmer"
+    estimate_days: 0.5
+    blocker: ""
+    completed: ""
+  - id: "SF-004"
+    name: "Shared FIFO queue and owner supersede"
+    file: "production/epics/stockfish-integration/story-004-queue-and-owners.md"
+    priority: should-have
+    status: backlog
+    owner: "engine-programmer"
+    estimate_days: 0.5
+    blocker: ""
+    completed: ""
+  - id: "SF-005"
+    name: "Crash and restart"
+    file: "production/epics/stockfish-integration/story-005-crash-restart.md"
+    priority: should-have
+    status: backlog
+    owner: "engine-programmer"
+    estimate_days: 0.5
+    blocker: ""
+    completed: ""
+  - id: "SF-006"
+    name: "Bot loss formula and candidate set"
+    file: "production/epics/stockfish-integration/story-006-bot-candidate-selection.md"
+    priority: should-have
+    status: backlog
+    owner: "ai-programmer"
+    estimate_days: 0.5
+    blocker: ""
+    completed: ""
+  - id: "SF-007"
+    name: "play request"
+    file: "production/epics/stockfish-integration/story-007-play-request.md"
+    priority: should-have
+    status: backlog
+    owner: "ai-programmer"
+    estimate_days: 0.5
+    blocker: ""
+    completed: ""
+  - id: "SF-008"
+    name: "play fallbacks, illegal moves and F4"
+    file: "production/epics/stockfish-integration/story-008-play-fallbacks.md"
+    priority: should-have
+    status: backlog
+    owner: "ai-programmer"
+    estimate_days: 0.5
+    blocker: ""
+    completed: ""
+  - id: "SF-009"
+    name: "NodeTransport and the real engine under Vitest"
+    file: "production/epics/stockfish-integration/story-009-node-transport-real-engine.md"
+    priority: should-have
+    status: backlog
+    owner: "engine-programmer"
+    estimate_days: 1
+    blocker: ""
+    completed: ""
+  - id: "SF-010"
+    name: "Browser packaging, WorkerTransport and E2E"
+    file: "production/epics/stockfish-integration/story-010-browser-packaging-e2e.md"
+    priority: nice-to-have
+    status: backlog
+    owner: "engine-programmer"
+    estimate_days: 1
+    blocker: ""
+    completed: ""
+  - id: "SF-011"
+    name: "Club tablet performance"
+    file: "production/epics/stockfish-integration/story-011-tablet-performance.md"
+    priority: nice-to-have
+    status: backlog
+    owner: "engine-programmer + owner"
+    estimate_days: 1
+    blocker: ""
+    completed: ""
