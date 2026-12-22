@@ -1,12 +1,12 @@
 # Story 007: Draw edge cases
 
 > **Epic**: Chess Rules
-> **Status**: Ready
+> **Status**: Complete
 > **Layer**: Foundation
 > **Type**: Logic
 > **Estimate**: M
 > **Manifest Version**: 2026-12-18
-> **Last Updated**: [set by /dev-story when implementation begins]
+> **Last Updated**: 2026-12-22
 
 ## Context
 
@@ -58,10 +58,8 @@ The draw rules of story 006 under the harder conditions the 2026-12-03 reviews a
 
 ## Files
 
-- `src/foundation/rules/draws.ts`
-- `tests/unit/rules/draw-edge-cases.test.ts`
-
----
+- `tests/unit/rules/draw-edge-cases.test.ts` (new, 15 tests + 1 todo for the exercise branch of AC 40, story 010)
+- No source change: stories 005 and 006 already satisfied every criterion (`draws.ts` untouched)
 
 ## QA Test Cases
 
@@ -75,7 +73,7 @@ Test cases: `production/qa/qa-plan-sprint-002-2026-12-22.md`, section **CR-007 D
 **Required evidence**:
 - `tests/unit/rules/draw-edge-cases.test.ts` — must exist and pass
 
-**Status**: [ ] Not yet created
+**Status**: [x] Created — tests/unit/rules/draw-edge-cases.test.ts
 
 ---
 
@@ -83,3 +81,15 @@ Test cases: `production/qa/qa-plan-sprint-002-2026-12-22.md`, section **CR-007 D
 
 - Depends on: `production/epics/chess-rules/story-006-draw-rules.md`
 - Unlocks: None
+
+## Completion Notes
+**Completed**: 2026-12-22
+**Criteria**: 4/4 passing (AC 40 `exercise` branch moved to story 010 per Implementation Notes; recorded as an AC line there and an `it.todo` here)
+**Deviations**: OUT OF SCOPE: `story-010-free-move-create-and-moves.md` gained the AC 40 hand-off line. No source change.
+**Test Evidence**: `tests/unit/rules/draw-edge-cases.test.ts` (15 tests + 1 todo; full suite 315 passed). Copy-isolation test watched failing against a shared-counter mutation of `copy()`.
+**Reviewed by**: /code-review 2026-12-22 (this session; NOT ASSESSED only for the engine helper not run; suggestions 1-3 applied)
+
+## Calls beyond the design
+- AC 40 `exercise` branch deferred to story 010 (`it.todo` in `tests/unit/rules/draw-edge-cases.test.ts`, AC line in story 010) · kept 2026-12-22
+- A claim at creation followed by undo gives `undo-nothing`, not `undo-not-allowed` (`rules.ts` undo check order; pinned in `draw-edge-cases.test.ts`) · kept 2026-12-22
+- When threefold and fifty-move both hold in `fide`, `status().drawClaimable` is `'threefold'` (`draws.ts` `claimableDraw`); either claim is accepted · kept 2026-12-22
