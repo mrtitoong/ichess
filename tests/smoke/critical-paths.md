@@ -1,27 +1,27 @@
-# Smoke Test: Critical Paths
+# Smoke Test: Critical Paths — iChess
 
-**Purpose**: Run these 10-15 checks in under 15 minutes before any QA hand-off.
-**Run via**: `/smoke-check` (which reads this file)
-**Update**: Add new entries when new core systems are implemented.
+**Purpose**: Build-health gate before QA hand-off; run in under 15 minutes.
+**Run via**: `/smoke-check` (reads this file). Automated half: `npm test` (also in CI, `.github/workflows/tests.yml`).
+**Update**: add an entry when a story makes something player-visible or adds a core system.
+**Last updated**: 2026-12-22 (after Sprint 1: foundation + first chess-rules slice)
 
-## Core Stability (always run)
+## Build (always run)
 
-1. Game launches to main menu without crash
-2. New game / session can be started from the main menu
-3. Main menu responds to all inputs without freezing
+1. `npm run build` and `npm run build:single` exit 0 (both run the tuning gate and `tsc` on app + node configs first)
+2. Tuning gate rejects a bad value: set one `data/tuning/tuning.json` value out of range → `npm run test:tuning` exits 1; restore → exit 0, `git diff` empty
 
-## Core Mechanic (update per sprint)
+## Boot (always run)
 
-<!-- Add the primary mechanic for each sprint here as it is implemented -->
-<!-- Example: "Player can move, jump, and the camera follows correctly" -->
-4. [Primary mechanic — update when first core system is implemented]
+3. `npm run smoke` (`@boot`): `dist-single/index.html` opened from disk loads with no page or console error, `#app[data-booted="true"]`
+4. `dist/` served by `vite preview` and under the `/ichess/` sub-path both boot the same way (Playwright `served` + `served-subpath` projects, in `npm run test:e2e`)
 
-## Data Integrity
+## Core logic (always run)
 
-5. Save game completes without error (once save system is implemented)
-6. Load game restores correct state (once load system is implemented)
+5. `npm run test:unit` passes — layer guard, event bus, rules (create game, FEN checks, apply moves), IdSource, tuning validator
 
-## Performance
+## Not yet applicable (enable when the story lands)
 
-7. No visible frame rate drops on target hardware (60fps target)
-8. No memory growth over 5 minutes of play (once core loop is implemented)
+6. Save / load round-trip — local-storage epic (store basics, LS-001)
+7. Board renders and accepts a move by mouse and touch — board stories; needs a human-observed screenshot in `production/qa/evidence/` (QA sign-off 2026-12-21, condition 3)
+8. Stockfish engine loads in the Worker and answers `analyse` — stockfish-integration epic
+9. Performance on the club tablet — once a performance block exists in `project.yaml`
