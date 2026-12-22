@@ -80,6 +80,8 @@ export type ResultReason =
 export interface GameResult {
   readonly winner: Side | 'draw';
   readonly reason: ResultReason;
+  /** True when an outside event (resign, timeout, agreement) ended the game; false for a board result. */
+  readonly external: boolean;
 }
 
 /**
@@ -99,8 +101,8 @@ export interface CreateOptions {
 }
 
 /**
- * What `Rules.status` reports. `result` and `drawClaimable` are filled by the
- * stories that add game end and draw claims.
+ * What `Rules.status` reports. `result` is present once the game has ended;
+ * `drawClaimable` is filled by the draw-claim story (006).
  */
 export interface GameStatus {
   readonly state: GameState;
@@ -150,8 +152,8 @@ export interface AppliedMove {
 }
 
 /**
- * Wrapper-owned state of one game (ADR-0004 §2). Fields not used yet are
- * filled by later stories (moves, game end, draw claims, external events).
+ * Wrapper-owned state of one game (ADR-0004 §2). `resultSource: 'external'`
+ * is set by the external-events story (008).
  */
 export interface GameData {
   readonly startFen: Fen;

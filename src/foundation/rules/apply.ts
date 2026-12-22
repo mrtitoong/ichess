@@ -3,8 +3,9 @@
 // match with the `lan` of a legal move the library generates. chess.js 1.4.0
 // accepts a spurious promotion piece (`e2e4q` -> `e4`) and picks nothing when
 // one is missing, so its `move()` is never the legality test.
-import type { Chess } from 'chess.js';
+import type { Chess, Move } from 'chess.js';
 import type { UciMove } from '../shared-types';
+import { detectBoardEnd } from './game-end';
 import type { AppliedMove, GameData, R, RulesDeps } from './types';
 
 /**
@@ -29,8 +30,8 @@ export function repetitionKey(chess: Chess): string {
 /**
  * Checks `uci` against the game and, when it is legal, applies it to `data`:
  * the library position, the move list, the position stack, the half-move
- * clock and the repetition counter. A refusal leaves `data` untouched. Game
- * end after the move is not detected here (story 005).
+ * clock and the repetition counter. A refusal leaves `data` untouched. A board
+ * game end (checkmate, stalemate, insufficient material) sets `state` and `result`.
  *
  * @example
  * const r = applyMove(game[GAME_STATE], 'e2e4', deps.log);
@@ -55,25 +56,43 @@ export function applyMove(data: GameData, uci: UciMove, log: RulesDeps['log']): 
 
     chess.move({ from: match.from, to: match.to, ...(match.promotion === undefined ? {} : { promotion: match.promotion }) });
     moved = true;
-    const applied: AppliedMove = {
-      uci: match.lan,
-      san: match.san,
-      captured: match.captured,
-      check: chess.inCheck(),
-      castle: match.isKingsideCastle() || match.isQueensideCastle(),
-      promotion: match.promotion,
-    };
-    const fen = chess.fen();
-    const key = repetitionKey(chess);
-
-    data.moves.push(applied);
-    data.positions.push(fen);
-    data.repetitions.set(key, (data.repetitions.get(key) ?? 0) + 1);
-    data.halfMoveClock = match.piece === 'p' || match.captured !== undefined ? 0 : data.halfMoveClock + 1;
+    const applied = recordMove(data, match);
+    markBoardEnd(data);
     return { ok: true, value: applied };
   } catch (err) {
     log(`rules: internal error applying move "${uci}"`, err);
     if (moved) chess.undo();
     return { ok: false, error: { code: 'move-illegal', detail: 'library refused the move' } };
   }
+}
+
+/**
+ * Records a move the library has just made: the move list, position stack,
+ * repetition counter and half-move clock.
+ */
+function recordMove(data: GameData, match: Move): AppliedMove {
+  const chess = data.chess;
+  const applied: AppliedMove = {
+    uci: match.lan,
+    san: match.san,
+    captured: match.captured,
+    check: chess.inCheck(),
+    castle: match.isKingsideCastle() || match.isQueensideCastle(),
+    promotion: match.promotion,
+  };
+  const key = repetitionKey(chess);
+  data.moves.push(applied);
+  data.positions.push(chess.fen());
+  data.repetitions.set(key, (data.repetitions.get(key) ?? 0) + 1);
+  data.halfMoveClock = match.piece === 'p' || match.captured !== undefined ? 0 : data.halfMoveClock + 1;
+  return applied;
+}
+
+/** Sets the game to `ended` when the library's position is a board end. */
+export function markBoardEnd(data: GameData): void {
+  const result = detectBoardEnd(data.chess);
+  if (result === undefined) return;
+  data.state = 'ended';
+  data.result = result;
+  data.resultSource = 'board';
 }

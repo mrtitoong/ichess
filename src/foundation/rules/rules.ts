@@ -4,7 +4,7 @@
 // other piece of game state and never lets a library exception escape.
 import { Chess } from 'chess.js';
 import type { Fen, Square, UciMove } from '../shared-types';
-import { applyMove, repetitionKey, UCI_MOVE } from './apply';
+import { applyMove, markBoardEnd, repetitionKey, UCI_MOVE } from './apply';
 import { runFenChecks } from './fen-checks';
 import { GAME_STATE } from './types';
 import type { AppliedMove, CreateOptions, Game, GameData, GameStatus, PieceOnSquare, R, Rules, RulesDeps, RulesError } from './types';
@@ -53,6 +53,7 @@ export function createRules(deps: RulesDeps): Rules {
       result: undefined,
       resultSource: undefined,
     };
+    markBoardEnd(data);
     return { ok: true, value: { [GAME_STATE]: data } };
   }
 
@@ -74,7 +75,8 @@ export function createRules(deps: RulesDeps): Rules {
 
   function status(game: Game): GameStatus {
     const data = game[GAME_STATE];
-    return { state: data.state, turn: data.chess.turn(), check: data.chess.inCheck() };
+    const base = { state: data.state, turn: data.chess.turn(), check: data.chess.inCheck() };
+    return data.result === undefined ? base : { ...base, result: data.result };
   }
 
   function fen(game: Game): Fen {
@@ -147,6 +149,12 @@ export function createRules(deps: RulesDeps): Rules {
     if (count > 0) data.repetitions.set(key, count);
     else data.repetitions.delete(key);
     data.halfMoveClock = Number((data.positions[data.positions.length - 1] as Fen).split(' ')[4]);
+    // A board end is a property of the position, so stepping back clears it.
+    if (data.resultSource === 'board') {
+      data.state = 'playing';
+      data.result = undefined;
+      data.resultSource = undefined;
+    }
     return { ok: true, value: true };
   }
 

@@ -30,11 +30,11 @@ stories:
     name: "Game end on the board"
     file: "production/epics/chess-rules/story-005-board-game-end.md"
     priority: must-have
-    status: ready-for-dev
+    status: done
     owner: "gameplay-programmer"
     estimate_days: 0.5
     blocker: ""
-    completed: ""
+    completed: "2026-12-22"
   - id: "CR-006"
     name: "Draw rules in auto and fide modes"
     file: "production/epics/chess-rules/story-006-draw-rules.md"

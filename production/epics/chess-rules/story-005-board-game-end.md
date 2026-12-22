@@ -1,12 +1,12 @@
 # Story 005: Game end on the board
 
 > **Epic**: Chess Rules
-> **Status**: Ready
+> **Status**: Complete
 > **Layer**: Foundation
 > **Type**: Logic
 > **Estimate**: M
 > **Manifest Version**: 2026-12-18
-> **Last Updated**: [set by /dev-story when implementation begins]
+> **Last Updated**: 2026-12-22
 
 ## Context
 
@@ -58,11 +58,11 @@ After each move and at creation the wrapper decides whether the game ended: chec
 
 ## Files
 
-- `src/foundation/rules/game-end.ts`
-- `src/foundation/rules/rules.ts`
-- `tests/unit/rules/game-end.test.ts`
-
----
+- `src/foundation/rules/game-end.ts` (new)
+- `src/foundation/rules/apply.ts` (markBoardEnd after each move)
+- `src/foundation/rules/rules.ts` (create, status, undo)
+- `src/foundation/rules/types.ts` (GameResult.external)
+- `tests/unit/rules/game-end.test.ts` (new, 15 tests)
 
 ## QA Test Cases
 
@@ -76,7 +76,7 @@ Test cases: `production/qa/qa-plan-sprint-002-2026-12-22.md`, section **CR-005 G
 **Required evidence**:
 - `tests/unit/rules/game-end.test.ts` — must exist and pass
 
-**Status**: [ ] Not yet created
+**Status**: [x] Created — tests/unit/rules/game-end.test.ts
 
 ---
 
@@ -84,3 +84,15 @@ Test cases: `production/qa/qa-plan-sprint-002-2026-12-22.md`, section **CR-005 G
 
 - Depends on: `production/epics/chess-rules/story-003-apply-moves.md`
 - Unlocks: `production/epics/chess-rules/story-006-draw-rules.md`, `production/epics/chess-rules/story-008-external-events.md`, `production/epics/chess-rules/story-009-exports.md`
+
+## Completion Notes
+**Completed**: 2026-12-22
+**Criteria**: 4/4 passing (AC 10, 11, 12, 35; none deferred)
+**Deviations**: None
+**Test Evidence**: tests/unit/rules/game-end.test.ts (15 tests; full suite 282 passing, tsc exit 0, smoke exit 0)
+**Reviewed by**: /code-review (you said you ran it; not verified here) — session review: no required changes, suggestions 1-3 applied, engine helper not run
+
+## Calls beyond the design
+- GameResult gets a required `external: boolean` (false for board results); `by?` left to CR-008 (`src/foundation/rules/types.ts`) · kept 2026-12-22
+- Undo clears the ended state only for board results; story 008 must refuse undo before popping an external result (`src/foundation/rules/rules.ts`) · kept 2026-12-22
+- Bishop square colour by file+rank parity for the K+B v K+B case (`src/foundation/rules/game-end.ts`) · kept 2026-12-22
