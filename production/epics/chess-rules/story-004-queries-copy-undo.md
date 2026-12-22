@@ -1,12 +1,12 @@
 # Story 004: Queries, copy, undo and SAN/UCI
 
 > **Epic**: Chess Rules
-> **Status**: Ready
+> **Status**: Complete
 > **Layer**: Foundation
 > **Type**: Logic
 > **Estimate**: M
 > **Manifest Version**: 2026-12-18
-> **Last Updated**: [set by /dev-story when implementation begins]
+> **Last Updated**: 2026-12-22
 
 ## Context
 
@@ -59,9 +59,9 @@ The read side of a game and the two state operations other systems lean on: copy
 ## Files
 
 - `src/foundation/rules/rules.ts`
+- `src/foundation/rules/types.ts`
+- `src/foundation/rules/index.ts`
 - `tests/unit/rules/queries-copy-undo.test.ts`
-
----
 
 ## QA Test Cases
 
@@ -83,3 +83,14 @@ Test cases: `production/qa/qa-plan-sprint-002-2026-12-22.md`, section **CR-004 Q
 
 - Depends on: `production/epics/chess-rules/story-003-apply-moves.md`
 - Unlocks: None
+
+## Completion Notes
+**Completed**: 2026-12-22
+**Criteria**: 3/3 passing (none deferred)
+**Deviations**: None
+**Test Evidence**: tests/unit/rules/queries-copy-undo.test.ts (13 tests; 85/85 rules tests pass)
+**Reviewed by**: /code-review (you said you ran it; not verified here)
+
+## Calls beyond the design
+- `undo` reports `undo-nothing` when chess.js cannot undo, no new reject code (`src/foundation/rules/rules.ts` `undo`) · kept 2026-12-22
+- `uciFromSan` strict exact-SAN match after stripping `+ # ! ?`; `toSan` and `uciFromSan` return `game-over` on an ended game (`rules.ts`) · kept 2026-12-22

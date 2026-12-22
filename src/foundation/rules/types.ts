@@ -117,6 +117,18 @@ export const GAME_STATE: unique symbol = Symbol('game-state');
 export type PieceType = 'p' | 'n' | 'b' | 'r' | 'q' | 'k';
 
 /**
+ * A piece on a square, as `Rules.pieceAt` reports it.
+ *
+ * @example
+ * // d5 in 4k3/8/8/3n4/8/2N2B2/8/4K3 w - - 0 1:
+ * // { color: 'b', type: 'n' }  (a black knight)
+ */
+export interface PieceOnSquare {
+  readonly color: Side;
+  readonly type: PieceType;
+}
+
+/**
  * A move the wrapper applied, with the flags Board and Audio use (GDD Core
  * Rule 2). `uci` is the library's canonical `lan`, never the caller's string.
  *
@@ -211,6 +223,46 @@ export interface Rules {
    * rules.apply(trial, 'a7a8n'); // the original game is unchanged
    */
   copy(game: Game): Game;
+  /**
+   * The piece on `sq`, or `null` for an empty square.
+   *
+   * @example
+   * rules.pieceAt(game, 'd5'); // { color: 'b', type: 'n' } in 4k3/8/8/3n4/8/2N2B2/8/4K3 w - - 0 1
+   * rules.pieceAt(game, 'a4'); // null
+   */
+  pieceAt(game: Game, sq: Square): PieceOnSquare | null;
+  /**
+   * Takes back the last move: restores the previous position, position stack,
+   * repetition counts and half-move clock. With no move to take back it
+   * refuses with `undo-nothing` and changes nothing. Undo after an external
+   * event (`undo-not-allowed`) belongs to story 008.
+   *
+   * @example
+   * rules.apply(game, 'e2e4');
+   * rules.undo(game); // { ok: true, value: true }; rules.fen(game) is the start FEN
+   * rules.undo(game); // { ok: false, error: { code: 'undo-nothing' } }
+   */
+  undo(game: Game): R<true>;
+  /**
+   * The SAN the library prints for a legal UCI move (disambiguation, check
+   * marks included). Refusals: `move-bad-syntax`, `move-promotion-missing`,
+   * `move-illegal`, and `game-over` for an ended game (checked first, as in
+   * `apply`). Never changes the game.
+   *
+   * @example
+   * rules.toSan(game, 'b1c3'); // { ok: true, value: 'Nbc3' } in 4k3/8/8/8/8/8/8/1N1NK3 w - - 0 1
+   */
+  toSan(game: Game, uci: UciMove): R<string>;
+  /**
+   * The UCI of the legal move `san` names. Trailing `+ # ! ?` are ignored;
+   * the rest must match the library's SAN exactly (so an ambiguous `Nc3`
+   * is refused). Refusals: `game-over`, `move-bad-syntax` (empty), `move-illegal`.
+   * An ended game refuses with `game-over`. Never changes the game.
+   *
+   * @example
+   * rules.uciFromSan(game, 'Ndc3'); // { ok: true, value: 'd1c3' } in 4k3/8/8/8/8/8/8/1N1NK3 w - - 0 1
+   */
+  uciFromSan(game: Game, san: string): R<UciMove>;
 }
 
 /** What `createRules` needs from the composition root. */

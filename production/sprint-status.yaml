@@ -21,11 +21,11 @@ stories:
     name: "Queries, copy, undo and SAN/UCI"
     file: "production/epics/chess-rules/story-004-queries-copy-undo.md"
     priority: must-have
-    status: ready-for-dev
+    status: done
     owner: "gameplay-programmer"
     estimate_days: 0.5
     blocker: ""
-    completed: ""
+    completed: "2026-12-22"
   - id: "CR-005"
     name: "Game end on the board"
     file: "production/epics/chess-rules/story-005-board-game-end.md"

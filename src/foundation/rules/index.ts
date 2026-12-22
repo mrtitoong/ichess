@@ -9,6 +9,7 @@ export type {
   GameResult,
   GameState,
   GameStatus,
+  PieceOnSquare,
   PieceType,
   R,
   RejectCode,

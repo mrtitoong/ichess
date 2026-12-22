@@ -4,10 +4,10 @@
 // other piece of game state and never lets a library exception escape.
 import { Chess } from 'chess.js';
 import type { Fen, Square, UciMove } from '../shared-types';
-import { applyMove, repetitionKey } from './apply';
+import { applyMove, repetitionKey, UCI_MOVE } from './apply';
 import { runFenChecks } from './fen-checks';
 import { GAME_STATE } from './types';
-import type { AppliedMove, CreateOptions, Game, GameData, GameStatus, R, Rules, RulesDeps, RulesError } from './types';
+import type { AppliedMove, CreateOptions, Game, GameData, GameStatus, PieceOnSquare, R, Rules, RulesDeps, RulesError } from './types';
 
 /** The standard starting position. */
 export const START_FEN: Fen = 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1';
@@ -118,5 +118,75 @@ export function createRules(deps: RulesDeps): Rules {
     }
   }
 
-  return { create, validateFen, legalMoves, status, fen, apply, copy };
+  function pieceAt(game: Game, sq: Square): PieceOnSquare | null {
+    try {
+      const p = game[GAME_STATE].chess.get(sq);
+      return p === undefined ? null : { color: p.color, type: p.type };
+    } catch (err) {
+      deps.log(`rules: internal error reading square "${sq}"`, err);
+      return null;
+    }
+  }
+
+  /** Pops the last move; restores position stack, repetition count, clock and library position. */
+  function undo(game: Game): R<true> {
+    const data = game[GAME_STATE];
+    if (data.moves.length === 0) return { ok: false, error: { code: 'undo-nothing', detail: 'no move to undo' } };
+    try {
+      // A null return means the library history and the wrapper move list
+      // disagree (a broken invariant): refuse rather than drift apart.
+      if (data.chess.undo() === null) throw new Error('library history is empty');
+    } catch (err) {
+      deps.log('rules: internal error undoing a move', err);
+      return { ok: false, error: { code: 'undo-nothing', detail: 'library could not undo' } };
+    }
+    const undoneFen = data.positions.pop() as Fen;
+    data.moves.pop();
+    const key = undoneFen.split(' ').slice(0, 4).join(' ');
+    const count = (data.repetitions.get(key) ?? 0) - 1;
+    if (count > 0) data.repetitions.set(key, count);
+    else data.repetitions.delete(key);
+    data.halfMoveClock = Number((data.positions[data.positions.length - 1] as Fen).split(' ')[4]);
+    return { ok: true, value: true };
+  }
+
+  /** Finds the legal move whose `lan` is `uci`, or the refusal the apply checks would give. */
+  function findLegal(game: Game, uci: UciMove): R<{ san: string }> {
+    if (game[GAME_STATE].state === 'ended') return { ok: false, error: { code: 'game-over', detail: `"${uci}" asked of an ended game` } };
+    if (!UCI_MOVE.test(uci)) return { ok: false, error: { code: 'move-bad-syntax', detail: `"${uci}" is not a UCI move` } };
+    try {
+      const legal = game[GAME_STATE].chess.moves({ verbose: true });
+      const match = legal.find((m) => m.lan === uci);
+      if (match !== undefined) return { ok: true, value: { san: match.san } };
+      const promotes = legal.some((m) => m.promotion !== undefined && `${m.from}${m.to}` === uci);
+      return { ok: false, error: { code: promotes ? 'move-promotion-missing' : 'move-illegal', detail: `"${uci}" is not a legal move here` } };
+    } catch (err) {
+      deps.log(`rules: internal error converting "${uci}" to SAN`, err);
+      return { ok: false, error: { code: 'move-illegal', detail: 'library refused the move' } };
+    }
+  }
+
+  function toSan(game: Game, uci: UciMove): R<string> {
+    const r = findLegal(game, uci);
+    return r.ok ? { ok: true, value: r.value.san } : r;
+  }
+
+  /** Check and annotation marks never decide which move SAN names. */
+  const stripMarks = (san: string): string => san.replace(/[+#!?]+$/, '');
+
+  function uciFromSan(game: Game, san: string): R<UciMove> {
+    if (game[GAME_STATE].state === 'ended') return { ok: false, error: { code: 'game-over', detail: `"${san}" asked of an ended game` } };
+    const wanted = stripMarks(san.trim());
+    if (wanted === '') return { ok: false, error: { code: 'move-bad-syntax', detail: 'empty SAN' } };
+    try {
+      const match = game[GAME_STATE].chess.moves({ verbose: true }).find((m) => stripMarks(m.san) === wanted);
+      if (match === undefined) return { ok: false, error: { code: 'move-illegal', detail: `"${san}" names no legal move here` } };
+      return { ok: true, value: match.lan };
+    } catch (err) {
+      deps.log(`rules: internal error converting SAN "${san}"`, err);
+      return { ok: false, error: { code: 'move-illegal', detail: 'library refused the SAN' } };
+    }
+  }
+
+  return { create, validateFen, legalMoves, status, fen, apply, copy, pieceAt, undo, toSan, uciFromSan };
 }
