@@ -124,7 +124,7 @@ describe('resign and agreement (AC 19)', () => {
   it('the draw mode cannot change mid-game: Rules has no method that sets it (draw-mode-locked cannot occur, ADR-0004 §3)', () => {
     const { rules } = makeGame();
     expect(Object.keys(rules).sort()).toEqual(
-      ['apply', 'copy', 'create', 'external', 'fen', 'legalMoves', 'pieceAt', 'status', 'toSan', 'uciFromSan', 'undo', 'validateFen'],
+      ['apply', 'copy', 'create', 'engineExport', 'external', 'fen', 'legalMoves', 'pgn', 'pieceAt', 'status', 'toSan', 'uciFromSan', 'undo', 'validateFen'],
     );
   });
 });

@@ -137,6 +137,32 @@ export interface GameStatus {
   readonly drawClaimable?: ClaimReason;
 }
 
+/**
+ * The PGN headers the caller supplies; rules writes `Result` itself.
+ *
+ * @example
+ * const headers: PgnHeaders = { event: 'Club night', date: '2026.12.22', white: 'An', black: 'Binh' };
+ */
+export interface PgnHeaders {
+  readonly event: string;
+  /** PGN date form, `YYYY.MM.DD`; written as given. */
+  readonly date: string;
+  readonly white: string;
+  readonly black: string;
+}
+
+/**
+ * A game as the engine receives it: a base position and the moves since.
+ *
+ * @example
+ * // after e2e4 e7e5 g1f3
+ * // { fen: 'rnbqkbnr/pppp1ppp/8/4p3/4P3/8/PPPP1PPP/RNBQKBNR w KQkq - 0 2', moves: ['g1f3'] }
+ */
+export interface EngineExport {
+  readonly fen: Fen;
+  readonly moves: UciMove[];
+}
+
 /** Key of a game's wrapper-owned state. Not exported from the module. */
 export const GAME_STATE: unique symbol = Symbol('game-state');
 
@@ -305,6 +331,28 @@ export interface Rules {
    * rules.external(game, { kind: 'resign', side: 'b' }); // { ok: true, value: { winner: 'w', reason: 'resign', external: true, by: 'b' } }
    */
   external(game: Game, ev: ExternalEvent): R<GameResult>;
+  /**
+   * The game as PGN with the caller's headers and the game's own result (`*`
+   * while unfinished). A non-standard start adds `SetUp "1"` and `FEN`. An
+   * exercise game is refused with `export-not-standard`; so is a game the
+   * library fails to write, which is also logged (`detail` tells them apart).
+   * Never changes the game.
+   *
+   * @example
+   * const r = rules.pgn(game, { event: 'Club night', date: '2026.12.22', white: 'An', black: 'Binh' });
+   * if (r.ok) r.value; // '[Event "Club night"]\n...\n\n1. f3 e5 2. g4 Qh4# 0-1'
+   */
+  pgn(game: Game, headers: PgnHeaders): R<string>;
+  /**
+   * The position right after the last capture or pawn move (or the start) and
+   * the UCI moves since, for the engine. An exercise game is refused with
+   * `export-not-standard`. Never changes the game.
+   *
+   * @example
+   * // after e2e4 e7e5 g1f3
+   * rules.engineExport(game); // { ok: true, value: { fen: '<position after e7e5>', moves: ['g1f3'] } }
+   */
+  engineExport(game: Game): R<EngineExport>;
 }
 
 /** What `createRules` needs from the composition root. */

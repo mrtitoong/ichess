@@ -4,12 +4,13 @@
 // other piece of game state and never lets a library exception escape.
 import { Chess } from 'chess.js';
 import type { Fen, Square, UciMove } from '../shared-types';
-import { applyMove, markGameEnd, UCI_MOVE } from './apply';
+import { applyMove, markGameEnd, replayMoves, UCI_MOVE } from './apply';
 import { claimableDraw, repetitionKey } from './draws';
+import { exportForEngine, exportPgn } from './exports';
 import { handleExternal } from './external';
 import { runFenChecks } from './fen-checks';
 import { GAME_STATE } from './types';
-import type { AppliedMove, CreateOptions, ExternalEvent, Game, GameData, GameResult, GameStatus, PieceOnSquare, R, Rules, RulesDeps, RulesError } from './types';
+import type { AppliedMove, CreateOptions, EngineExport, ExternalEvent, Game, GameData, GameResult, GameStatus, PgnHeaders, PieceOnSquare, R, Rules, RulesDeps, RulesError } from './types';
 
 /** The standard starting position. */
 export const START_FEN: Fen = 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1';
@@ -100,11 +101,7 @@ export function createRules(deps: RulesDeps): Rules {
   function copy(game: Game): Game {
     const src = game[GAME_STATE];
     try {
-      const chess = new Chess(src.startFen);
-      for (const m of src.moves) {
-        const promotion = m.uci.slice(4);
-        chess.move({ from: m.uci.slice(0, 2) as Square, to: m.uci.slice(2, 4) as Square, ...(promotion === '' ? {} : { promotion }) });
-      }
+      const chess = replayMoves(src.startFen, src.moves);
       const data: GameData = {
         startFen: src.startFen,
         drawMode: src.drawMode,
@@ -205,5 +202,13 @@ export function createRules(deps: RulesDeps): Rules {
     return handleExternal(game[GAME_STATE], ev);
   }
 
-  return { create, validateFen, legalMoves, status, fen, apply, copy, pieceAt, undo, toSan, uciFromSan, external };
+  function pgn(game: Game, headers: PgnHeaders): R<string> {
+    return exportPgn(game[GAME_STATE], headers, deps.log);
+  }
+
+  function engineExport(game: Game): R<EngineExport> {
+    return exportForEngine(game[GAME_STATE]);
+  }
+
+  return { create, validateFen, legalMoves, status, fen, apply, copy, pieceAt, undo, toSan, uciFromSan, external, pgn, engineExport };
 }

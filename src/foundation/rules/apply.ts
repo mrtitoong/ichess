@@ -3,8 +3,8 @@
 // match with the `lan` of a legal move the library generates. chess.js 1.4.0
 // accepts a spurious promotion piece (`e2e4q` -> `e4`) and picks nothing when
 // one is missing, so its `move()` is never the legality test.
-import type { Chess, Move } from 'chess.js';
-import type { UciMove } from '../shared-types';
+import { Chess, type Move } from 'chess.js';
+import type { Fen, Square, UciMove } from '../shared-types';
 import { detectDrawEnd, repetitionKey } from './draws';
 import { detectBoardEnd } from './game-end';
 import type { AppliedMove, GameData, R, RulesDeps } from './types';
@@ -15,6 +15,23 @@ import type { AppliedMove, GameData, R, RulesDeps } from './types';
  * promotions fail it.
  */
 export const UCI_MOVE = /^[a-h][1-8][a-h][1-8][qrbn]?$/;
+
+/**
+ * A fresh library instance at `startFen` with `moves` played on it, so its
+ * history holds the whole game. The moves must already have been accepted;
+ * a library throw is left to the caller.
+ *
+ * @example
+ * replayMoves(data.startFen, data.moves).fen(); // the game's current FEN
+ */
+export function replayMoves(startFen: Fen, moves: readonly AppliedMove[]): Chess {
+  const chess = new Chess(startFen);
+  for (const m of moves) {
+    const promotion = m.uci.slice(4);
+    chess.move({ from: m.uci.slice(0, 2) as Square, to: m.uci.slice(2, 4) as Square, ...(promotion === '' ? {} : { promotion }) });
+  }
+  return chess;
+}
 
 /**
  * Checks `uci` against the game and, when it is legal, applies it to `data`:
