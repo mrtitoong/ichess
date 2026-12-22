@@ -72,7 +72,7 @@ The production `StorageBackend`: IndexedDB database `ichess` v1 with one store `
 
 ## QA Test Cases
 
-*N/A — no qa-lead specs at this tier; implement against the Acceptance Criteria above*
+Test cases: `production/qa/qa-plan-sprint-002-2026-12-22.md`, section **LS-006 IndexedDB backend and Web Locks tab guard** (What to test, Edge cases to cover, and the Manual QA Checklist where listed).
 
 ---
 

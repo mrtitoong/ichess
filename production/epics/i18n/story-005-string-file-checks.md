@@ -70,7 +70,7 @@ Rules `tsc` cannot see: key form, registered and unique prefixes, keys in the ri
 
 ## QA Test Cases
 
-*N/A — no qa-lead specs at this tier; implement against the Acceptance Criteria above*
+Test cases: `production/qa/qa-plan-sprint-002-2026-12-22.md`, section **I18N-005 String file checks and the content project** (What to test, Edge cases to cover, and the Manual QA Checklist where listed).
 
 ---
 

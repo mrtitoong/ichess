@@ -73,7 +73,7 @@ First code in `foundation/engine`: the `EngineCore` built on an injected transpo
 
 ## QA Test Cases
 
-*N/A — no qa-lead specs at this tier; implement against the Acceptance Criteria above*
+Test cases: `production/qa/qa-plan-sprint-002-2026-12-22.md`, section **SF-001 Engine core, load handshake and load timeout** (What to test, Edge cases to cover, and the Manual QA Checklist where listed).
 
 ---
 

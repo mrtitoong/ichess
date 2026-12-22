@@ -72,7 +72,7 @@ First code in `foundation/storage`: the `Storage` API over a small `StorageBacke
 
 ## QA Test Cases
 
-*N/A — no qa-lead specs at this tier; implement against the Acceptance Criteria above*
+Test cases: `production/qa/qa-plan-sprint-002-2026-12-22.md`, section **LS-001 Backend interface, namespaces and basic operations** (What to test, Edge cases to cover, and the Manual QA Checklist where listed).
 
 ---
 

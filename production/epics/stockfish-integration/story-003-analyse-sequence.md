@@ -70,7 +70,7 @@ The per-request UCI sequence and result assembly for `analyse`: a fresh `ucinewg
 
 ## QA Test Cases
 
-*N/A — no qa-lead specs at this tier; implement against the Acceptance Criteria above*
+Test cases: `production/qa/qa-plan-sprint-002-2026-12-22.md`, section **SF-003 analyse UCI sequence and results** (What to test, Edge cases to cover, and the Manual QA Checklist where listed).
 
 ---
 

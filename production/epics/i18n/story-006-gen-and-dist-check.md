@@ -66,7 +66,7 @@ Wires i18n into the build: every script that runs `tsc`, Vite or Vitest first ru
 
 ## QA Test Cases
 
-*N/A — no qa-lead specs at this tier; implement against the Acceptance Criteria above*
+Test cases: `production/qa/qa-plan-sprint-002-2026-12-22.md`, section **I18N-006 gen script and the dist marker check** (What to test, Edge cases to cover, and the Manual QA Checklist where listed).
 
 ---
 

@@ -65,7 +65,7 @@ Requests that cannot produce a move resolve at once, without touching the worker
 
 ## QA Test Cases
 
-*N/A — no qa-lead specs at this tier; implement against the Acceptance Criteria above*
+Test cases: `production/qa/qa-plan-sprint-002-2026-12-22.md`, section **SF-002 Request validation before the queue** (What to test, Edge cases to cover, and the Manual QA Checklist where listed).
 
 ---
 

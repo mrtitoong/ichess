@@ -74,7 +74,7 @@ Ships the engine in the real app: the pinned engine files are copied into `publi
 
 ## QA Test Cases
 
-*N/A — no qa-lead specs at this tier; implement against the Acceptance Criteria above*
+Test cases: `production/qa/qa-plan-sprint-002-2026-12-22.md`, section **SF-010 Browser packaging, WorkerTransport and E2E** (What to test, Edge cases to cover, and the Manual QA Checklist where listed).
 
 ---
 

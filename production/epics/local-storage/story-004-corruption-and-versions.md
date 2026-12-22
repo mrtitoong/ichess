@@ -65,7 +65,7 @@ Records that cannot be parsed are reported but never deleted. Each namespace dec
 
 ## QA Test Cases
 
-*N/A — no qa-lead specs at this tier; implement against the Acceptance Criteria above*
+Test cases: `production/qa/qa-plan-sprint-002-2026-12-22.md`, section **LS-004 Corrupt records and schema versions** (What to test, Edge cases to cover, and the Manual QA Checklist where listed).
 
 ---
 

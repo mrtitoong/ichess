@@ -65,7 +65,7 @@ The draw rules of story 006 under the harder conditions the 2026-12-03 reviews a
 
 ## QA Test Cases
 
-*N/A — no qa-lead specs at this tier; implement against the Acceptance Criteria above*
+Test cases: `production/qa/qa-plan-sprint-002-2026-12-22.md`, section **CR-007 Draw edge cases** (What to test, Edge cases to cover, and the Manual QA Checklist where listed).
 
 ---
 

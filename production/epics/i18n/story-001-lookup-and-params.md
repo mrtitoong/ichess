@@ -68,7 +68,7 @@ First code in `foundation/i18n`: the in-house `createI18n` with key lookup and `
 
 ## QA Test Cases
 
-*N/A — no qa-lead specs at this tier; implement against the Acceptance Criteria above*
+Test cases: `production/qa/qa-plan-sprint-002-2026-12-22.md`, section **I18N-001 createI18n, lookup and parameters** (What to test, Edge cases to cover, and the Manual QA Checklist where listed).
 
 ---
 

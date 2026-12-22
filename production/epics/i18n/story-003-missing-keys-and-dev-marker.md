@@ -68,7 +68,7 @@ A learner must never see a raw key. In production a missing key renders as nothi
 
 ## QA Test Cases
 
-*N/A — no qa-lead specs at this tier; implement against the Acceptance Criteria above*
+Test cases: `production/qa/qa-plan-sprint-002-2026-12-22.md`, section **I18N-003 Missing keys, fallback and the dev marker** (What to test, Edge cases to cover, and the Manual QA Checklist where listed).
 
 ---
 

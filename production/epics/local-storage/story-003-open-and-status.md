@@ -70,7 +70,7 @@
 
 ## QA Test Cases
 
-*N/A — no qa-lead specs at this tier; implement against the Acceptance Criteria above*
+Test cases: `production/qa/qa-plan-sprint-002-2026-12-22.md`, section **LS-003 open(), timeout, persistence request and status event** (What to test, Edge cases to cover, and the Manual QA Checklist where listed).
 
 ---
 

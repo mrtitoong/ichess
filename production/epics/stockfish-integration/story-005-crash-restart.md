@@ -64,7 +64,7 @@ A worker crash after loading should cost at most the running request: the engine
 
 ## QA Test Cases
 
-*N/A — no qa-lead specs at this tier; implement against the Acceptance Criteria above*
+Test cases: `production/qa/qa-plan-sprint-002-2026-12-22.md`, section **SF-005 Crash and restart** (What to test, Edge cases to cover, and the Manual QA Checklist where listed).
 
 ---
 

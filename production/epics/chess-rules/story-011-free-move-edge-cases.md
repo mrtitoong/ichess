@@ -63,7 +63,7 @@ The `free-move` cases that broke during review: a position with no legal move, u
 
 ## QA Test Cases
 
-*N/A — no qa-lead specs at this tier; implement against the Acceptance Criteria above*
+Test cases: `production/qa/qa-plan-sprint-002-2026-12-22.md`, section **CR-011 free-move mode, edge cases** (What to test, Edge cases to cover, and the Manual QA Checklist where listed).
 
 ---
 

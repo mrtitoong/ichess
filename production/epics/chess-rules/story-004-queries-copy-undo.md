@@ -65,7 +65,7 @@ The read side of a game and the two state operations other systems lean on: copy
 
 ## QA Test Cases
 
-*N/A — no qa-lead specs at this tier; implement against the Acceptance Criteria above*
+Test cases: `production/qa/qa-plan-sprint-002-2026-12-22.md`, section **CR-004 Queries, copy, undo and SAN/UCI** (What to test, Edge cases to cover, and the Manual QA Checklist where listed).
 
 ---
 

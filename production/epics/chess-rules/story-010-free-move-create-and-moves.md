@@ -68,7 +68,7 @@ The curriculum's `free-move` exercises use positions with no opponent king where
 
 ## QA Test Cases
 
-*N/A — no qa-lead specs at this tier; implement against the Acceptance Criteria above*
+Test cases: `production/qa/qa-plan-sprint-002-2026-12-22.md`, section **CR-010 free-move mode, creation and moves** (What to test, Edge cases to cover, and the Manual QA Checklist where listed).
 
 ---
 

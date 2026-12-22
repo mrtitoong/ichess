@@ -66,7 +66,7 @@ After each move and at creation the wrapper decides whether the game ended: chec
 
 ## QA Test Cases
 
-*N/A — no qa-lead specs at this tier; implement against the Acceptance Criteria above*
+Test cases: `production/qa/qa-plan-sprint-002-2026-12-22.md`, section **CR-005 Game end on the board** (What to test, Edge cases to cover, and the Manual QA Checklist where listed).
 
 ---
 

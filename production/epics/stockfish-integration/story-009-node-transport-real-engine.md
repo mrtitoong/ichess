@@ -69,7 +69,7 @@ Runs the real `stockfish-19-lite-single.js` in Node under Vitest through a `Node
 
 ## QA Test Cases
 
-*N/A — no qa-lead specs at this tier; implement against the Acceptance Criteria above*
+Test cases: `production/qa/qa-plan-sprint-002-2026-12-22.md`, section **SF-009 NodeTransport and the real engine under Vitest** (What to test, Edge cases to cover, and the Manual QA Checklist where listed).
 
 ---
 
