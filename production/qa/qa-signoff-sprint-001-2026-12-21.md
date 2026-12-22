@@ -27,7 +27,7 @@ None filed; none open in scope.
 **Conditions**:
 1. Commit `production/qa/evidence/story-001-project-skeleton/02-dev-server.png` — done with this report.
 2. Record the advisory notes as tracked tech debt — done: `docs/tech-debt-register.md` TD-001..TD-006 (manifest include list, layer guard `require()` gap, `getRandomValues` over http, tree-shaken tuning JSON, Vitest agent reporter, no CI).
-3. The owner acknowledges that the Integration manual items were agent-executed, not human-walked, and a human launches the build by hand at the first story that renders something player-visible — **open, owner to acknowledge.**
+3. The owner acknowledges that the Integration manual items were agent-executed, not human-walked, and a human launches the build by hand at the first story that renders something player-visible — **acknowledged by owner 2026-12-22.**
 
 ### Next Step
 Resolve condition 3, then run `/gate-check`. Agent-executed manual QA is acceptable only because the app renders nothing yet; UI and Visual/Feel stories need a human-observed screenshot.
