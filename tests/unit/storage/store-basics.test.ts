@@ -18,6 +18,7 @@ async function makeReadyStore() {
   const clock = { time: WRITTEN_AT };
   const storage = createStorage({ backend, log, now: () => clock.time });
   storage.registerSchema('mastery', MASTERY_VERSION, (_from, data) => data);
+  await storage.open();
   return { storage, backend, log, clock };
 }
 

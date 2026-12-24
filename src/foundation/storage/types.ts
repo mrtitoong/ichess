@@ -50,10 +50,29 @@ export interface LoadResult {
  *
  * @example
  * storage.registerSchema('mastery', 1, (_from, data) => data);
+ * await storage.open();
  * const saved = await storage.put('mastery', 'L1', { passed: true });
  * if (!saved.ok) keepInMemory(saved.reason);
  */
 export interface Storage {
+  /**
+   * Opens the store and resolves with its status. Call it before the first
+   * `put` or `remove`. A new store is `opening`; this moves it to `ready`.
+   * Calling it again changes nothing.
+   *
+   * @example
+   * const status = await storage.open();
+   */
+  open(): Promise<StorageStatus>;
+  /**
+   * The state of the store now. `degraded` while the last write of any
+   * (namespace, key) failed, `ready` again once each of them has been written
+   * successfully.
+   *
+   * @example
+   * if (storage.status() === 'degraded') showNotSavedNotice();
+   */
+  status(): StorageStatus;
   /**
    * Returns every record of `ns`. Rejects with `Error('unknown-namespace')`
    * for a namespace outside the fixed list.
@@ -70,12 +89,20 @@ export interface Storage {
    * (`undefined`, a function, a symbol, a BigInt, a cycle).
    * Writes reach the backend in call order, so the last call wins.
    *
+   * A write that does not happen resolves `{ ok: false, reason }`: `not-ready`
+   * before `open()` (the backend is not called, the status does not change),
+   * `quota` when storage is full, `io` for any other backend error. The last
+   * two keep the old record and make the store `degraded`. The store never
+   * retries; keep the data and write it again later.
+   *
    * @example
    * await storage.put('settings', 'audio', { muted: true });
    */
   put(ns: Namespace, key: string, data: unknown): Promise<PutResult>;
   /**
-   * Deletes the record at (`ns`, `key`). A key with no record is `ok`.
+   * Deletes the record at (`ns`, `key`). A key with no record is `ok`. Fails
+   * the same way as `put`, and a successful `remove` counts as a successful
+   * write of the key.
    *
    * @example
    * await storage.remove('mistakelog', oldestGameId);
@@ -106,7 +133,9 @@ export interface StoredRecord {
 
 /**
  * The browser side of the store: IndexedDB in production, an in-memory fake in
- * unit tests. Each write is one record, stored whole or not at all.
+ * unit tests. Each write is one record, stored whole or not at all. Writes
+ * settle in the order they were called, as IndexedDB transactions on one object
+ * store do; a full store rejects with an error named `QuotaExceededError`.
  *
  * @example
  * await backend.put({ id: 'mastery/L1', ns: 'mastery', json });
@@ -125,6 +154,6 @@ export interface StorageDeps {
   readonly backend: StorageBackend;
   /** The clock behind `writtenAt`, in milliseconds since the Unix epoch. */
   readonly now: () => number;
-  /** Receives refused operations. */
+  /** Receives refused operations and failed writes. */
   readonly log: (msg: string, err: unknown) => void;
 }

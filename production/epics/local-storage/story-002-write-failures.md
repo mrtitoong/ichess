@@ -1,12 +1,12 @@
 # Story 002: Write failures and degraded status
 
 > **Epic**: Local Storage
-> **Status**: Ready
+> **Status**: Complete
 > **Layer**: Foundation
 > **Type**: Logic
 > **Estimate**: M
 > **Manifest Version**: 2026-12-18
-> **Last Updated**: [set by /dev-story when implementation begins]
+> **Last Updated**: 2026-12-24
 
 ## Context
 
@@ -59,7 +59,10 @@ A write either lands whole or not at all, a failure is reported once and never r
 ## Files
 
 - `src/foundation/storage/storage.ts`
-- `tests/unit/storage/write-failures.test.ts`
+- `src/foundation/storage/types.ts` (`open()`, `status()`, docs)
+- `tests/unit/storage/write-failures.test.ts` (new)
+- `tests/unit/storage/fake-backend.ts` (scripted failures)
+- `tests/unit/storage/store-basics.test.ts` (calls `open()`)
 
 ---
 
@@ -75,7 +78,7 @@ Test cases: `production/qa/qa-plan-sprint-002-2026-12-22.md`, section **LS-002 W
 **Required evidence**:
 - `tests/unit/storage/write-failures.test.ts` — must exist and pass
 
-**Status**: [ ] Not yet created
+**Status**: [x] Created, passing 2026-12-24
 
 ---
 
@@ -83,3 +86,19 @@ Test cases: `production/qa/qa-plan-sprint-002-2026-12-22.md`, section **LS-002 W
 
 - Depends on: `production/epics/local-storage/story-001-store-basics.md`
 - Unlocks: None
+
+## Completion Notes
+**Completed**: 2026-12-24
+**Criteria**: 4/4 passing (none deferred)
+**Deviations**: Advisory: a minimal `open()` (`opening` -> `ready`) is in this story although Out of Scope gives `open()` to story 003. Owner decision 2026-12-24; it replaces the LS-001 call "a store reads and writes at once until `open()` exists".
+**Test Evidence**: `tests/unit/storage/write-failures.test.ts` (storage tests 26/26 on 2026-12-24)
+**Reviewed by**: /code-review with a separate lead-programmer reviewer, APPROVED (2026-12-24)
+
+## Calls beyond the design
+- Each failed write logs one line with the backend error (`storage.ts`, `write`) · kept 2026-12-24
+- A successful `remove` clears a failed key and a failed `remove` adds one (`storage.ts`, `write`) · kept 2026-12-24
+- The backend must settle writes in call order (`types.ts`, `StorageBackend`) · kept 2026-12-24
+- An unknown namespace is checked before not-ready (`storage.ts`, `refusal`) · kept 2026-12-24
+- Before `open()`, data with no JSON form resolves not-ready instead of rejecting with `TypeError` (`storage.ts`, `put`) · kept 2026-12-24
+- A `put`/`remove` refused before `open()` logs one line (`storage.ts`, `refusal`) · kept 2026-12-24
+- Calling `open()` again changes nothing and returns the current status (`storage.ts`, `open`) · kept 2026-12-24
