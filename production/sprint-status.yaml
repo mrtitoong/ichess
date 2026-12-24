@@ -84,11 +84,11 @@ stories:
     name: "free-move mode, edge cases"
     file: "production/epics/chess-rules/story-011-free-move-edge-cases.md"
     priority: must-have
-    status: ready-for-dev
+    status: done
     owner: "gameplay-programmer"
     estimate_days: 0.5
     blocker: ""
-    completed: ""
+    completed: "2026-12-24"
   - id: "LS-001"
     name: "Backend interface, namespaces and basic operations"
     file: "production/epics/local-storage/story-001-store-basics.md"

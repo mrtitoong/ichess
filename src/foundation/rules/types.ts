@@ -297,8 +297,9 @@ export interface Rules {
    * repetition counts and half-move clock. With no move to take back it
    * refuses with `undo-nothing` and changes nothing. After an external result
    * (resign, timeout, agreement or claim) it refuses with `undo-not-allowed`.
-   * Undo in an exercise game is not supported yet (story 011): after a move it
-   * logs an internal error, refuses with `undo-nothing` and changes nothing.
+   * In an exercise it takes back the learner's last move, from wrapper state,
+   * and the game stays `exercise`. A library failure is logged and refused with
+   * `undo-nothing`, leaving the wrapper state unchanged.
    *
    * @example
    * rules.apply(game, 'e2e4');

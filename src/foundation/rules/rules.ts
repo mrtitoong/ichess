@@ -4,12 +4,12 @@
 // other piece of game state and never lets a library exception escape.
 import { Chess } from 'chess.js';
 import type { Fen, Square, UciMove } from '../shared-types';
-import { applyMove, markGameEnd, replayMoves, UCI_MOVE } from './apply';
+import { applyMove, markGameEnd, popMove, replayMoves, UCI_MOVE } from './apply';
 import { claimableDraw, repetitionKey } from './draws';
 import { exportForEngine, exportPgn } from './exports';
 import { handleExternal } from './external';
 import { runFenChecks, runFreeMoveChecks } from './fen-checks';
-import { loadExercise } from './free-move';
+import { loadExercise, loadPosition } from './free-move';
 import { GAME_STATE } from './types';
 import type { AppliedMove, CreateOptions, EngineExport, ExternalEvent, Game, GameData, GameResult, GameStatus, PgnHeaders, PieceOnSquare, R, Rules, RulesDeps, RulesError } from './types';
 
@@ -140,20 +140,16 @@ export function createRules(deps: RulesDeps): Rules {
     if (data.moves.length === 0) return { ok: false, error: { code: 'undo-nothing', detail: 'no move to undo' } };
     if (data.resultSource === 'external') return { ok: false, error: { code: 'undo-not-allowed', detail: 'an external result cannot be undone' } };
     try {
-      // A null return means the library history and the wrapper move list
-      // disagree (a broken invariant): refuse rather than drift apart.
-      if (data.chess.undo() === null) throw new Error('library history is empty');
+      // An exercise has no library history: reload the position before the move.
+      // In a game, a null return means the library history and the wrapper move
+      // list disagree (a broken invariant): refuse rather than drift apart.
+      if (data.state === 'exercise') loadPosition(data.chess, data.positions[data.positions.length - 2]!);
+      else if (data.chess.undo() === null) throw new Error('library history is empty');
     } catch (err) {
       deps.log('rules: internal error undoing a move', err);
       return { ok: false, error: { code: 'undo-nothing', detail: 'library could not undo' } };
     }
-    const undoneFen = data.positions.pop() as Fen;
-    data.moves.pop();
-    const key = undoneFen.split(' ').slice(0, 4).join(' ');
-    const count = (data.repetitions.get(key) ?? 0) - 1;
-    if (count > 0) data.repetitions.set(key, count);
-    else data.repetitions.delete(key);
-    data.halfMoveClock = Number((data.positions[data.positions.length - 1] as Fen).split(' ')[4]);
+    popMove(data);
     // A board end is a property of the position, so stepping back clears it.
     if (data.resultSource === 'board') {
       data.state = 'playing';

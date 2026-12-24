@@ -1,12 +1,12 @@
 # Story 011: free-move mode, edge cases
 
 > **Epic**: Chess Rules
-> **Status**: Ready
+> **Status**: Complete
 > **Layer**: Foundation
 > **Type**: Logic
 > **Estimate**: M
 > **Manifest Version**: 2026-12-18
-> **Last Updated**: [set by /dev-story when implementation begins]
+> **Last Updated**: 2026-12-24
 
 ## Context
 
@@ -56,8 +56,10 @@ The `free-move` cases that broke during review: a position with no legal move, u
 
 ## Files
 
-- `src/foundation/rules/free-move.ts`
-- `tests/unit/rules/free-move-edge-cases.test.ts`
+- `src/foundation/rules/rules.ts` (undo in an exercise, from wrapper state)
+- `src/foundation/rules/apply.ts` (guarded restore in the catch block, follow-up from story 010)
+- `src/foundation/rules/types.ts` (undo doc comment)
+- `tests/unit/rules/free-move-edge-cases.test.ts` (new)
 
 ---
 
@@ -73,7 +75,7 @@ Test cases: `production/qa/qa-plan-sprint-002-2026-12-22.md`, section **CR-011 f
 **Required evidence**:
 - `tests/unit/rules/free-move-edge-cases.test.ts` — must exist and pass
 
-**Status**: [ ] Not yet created
+**Status**: [x] Created, passing 2026-12-24
 
 ---
 
@@ -81,3 +83,18 @@ Test cases: `production/qa/qa-plan-sprint-002-2026-12-22.md`, section **CR-011 f
 
 - Depends on: `production/epics/chess-rules/story-010-free-move-create-and-moves.md`
 - Unlocks: None
+
+---
+
+## Completion Notes
+**Completed**: 2026-12-24
+**Criteria**: 3/3 passing (AC 25, 26, 39)
+**Deviations**: ADVISORY: when chess.js fails a second time while a failed move is being restored, the library position may not match the wrapper history (`apply.ts`). Reachable only by injected fault; accepted and stated in the test.
+**Test Evidence**: `tests/unit/rules/free-move-edge-cases.test.ts` (unit suite 402/402 passed; `npm run smoke` and `npm run build` passed)
+**Reviewed by**: /code-review run in the same session with a separate lead-programmer reviewer (APPROVED WITH SUGGESTIONS; the rollback fix made afterwards was not re-reviewed)
+
+## Calls beyond the design
+Kept under the owner's standing auto-run instruction (2026-12-21), not asked one by one.
+- A library failure during undo in an exercise refuses `undo-nothing`, as in a standard game (`rules.ts`) · kept 2026-12-24
+- A move refused by a library fault is fully removed from wrapper state (`apply.ts`) · kept 2026-12-24
+- When the restore fails too, only the refusal, the logs and the history are guaranteed (`apply.ts`) · kept 2026-12-24

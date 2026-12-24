@@ -56,6 +56,7 @@ export function applyMove(data: GameData, uci: UciMove, log: RulesDeps['log']): 
 
   const chess = data.chess;
   const exercise = data.state === 'exercise';
+  const plies = data.moves.length;
   let moved = false;
   try {
     const legal = chess.moves({ verbose: true });
@@ -76,18 +77,30 @@ export function applyMove(data: GameData, uci: UciMove, log: RulesDeps['log']): 
     return { ok: true, value: applied };
   } catch (err) {
     log(`rules: internal error applying move "${uci}"`, err);
-    // An exercise has no library history to undo: reload the last position.
-    if (moved) {
-      if (exercise) loadPosition(chess, data.positions[data.positions.length - 1]!);
-      else chess.undo();
-    }
+    if (data.moves.length > plies) popMove(data);
+    if (moved) restoreLibrary(data, uci, log);
     return { ok: false, error: { code: 'move-illegal', detail: 'library refused the move' } };
   }
 }
 
 /**
+ * Takes a failed move back in the library. An exercise has no library history
+ * to undo, so the last position is reloaded. A second library failure is
+ * logged; the library position is then unknown.
+ */
+function restoreLibrary(data: GameData, uci: UciMove, log: RulesDeps['log']): void {
+  try {
+    if (data.state === 'exercise') loadPosition(data.chess, data.positions[data.positions.length - 1]!);
+    else data.chess.undo();
+  } catch (err) {
+    log(`rules: internal error restoring the position after move "${uci}"`, err);
+  }
+}
+
+/**
  * Records a move the library has just made: the move list, position stack,
- * repetition counter and half-move clock.
+ * repetition counter and half-move clock. Every library call comes before the
+ * first change, so a throw records nothing.
  */
 function recordMove(data: GameData, match: Move): AppliedMove {
   const chess = data.chess;
@@ -100,11 +113,30 @@ function recordMove(data: GameData, match: Move): AppliedMove {
     promotion: match.promotion,
   };
   const key = repetitionKey(chess);
+  const fen = chess.fen();
   data.moves.push(applied);
-  data.positions.push(chess.fen());
+  data.positions.push(fen);
   data.repetitions.set(key, (data.repetitions.get(key) ?? 0) + 1);
   data.halfMoveClock = match.piece === 'p' || match.captured !== undefined ? 0 : data.halfMoveClock + 1;
   return applied;
+}
+
+/**
+ * Removes the last recorded move from wrapper state: the move list, position
+ * stack, repetition counter and half-move clock. Needs at least one recorded
+ * move. The library position is the caller's to restore.
+ *
+ * @example
+ * popMove(data); // data.positions ends with the position before the last move
+ */
+export function popMove(data: GameData): void {
+  const undoneFen = data.positions.pop() as Fen;
+  data.moves.pop();
+  const key = undoneFen.split(' ').slice(0, 4).join(' ');
+  const count = (data.repetitions.get(key) ?? 0) - 1;
+  if (count > 0) data.repetitions.set(key, count);
+  else data.repetitions.delete(key);
+  data.halfMoveClock = Number((data.positions[data.positions.length - 1] as Fen).split(' ')[4]);
 }
 
 /** Sets the game to `ended` when the position is a board end: checkmate, stalemate, insufficient material, then the draw mode's automatic draws. An exercise never ends (GDD Core Rule 12). */
