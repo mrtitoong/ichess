@@ -1,6 +1,7 @@
 // The wrapper's † FEN checks (GDD Edge Cases; ADR-0004 §3): what chess.js
-// 1.4.0 accepts but the GDD refuses. They run before the library sees the
-// input, in the GDD table's order; the first failing check names the code.
+// 1.4.0 accepts but the GDD refuses, for standard positions and for
+// `free-move` exercises (GDD Core Rule 10). They run before the library loads
+// the input, in the GDD table's order; the first failing check names the code.
 import { Chess } from 'chess.js';
 import type { RejectCode, RulesError } from './types';
 
@@ -96,13 +97,13 @@ function count(board: FenFields['board'], piece: string): number {
 }
 
 /**
- * Whether the side NOT to move is in check. Asks the library's `inCheck` on a
- * copy with the turn flipped and castling, en passant and counters cleared, so
- * the library only sees a placement the wrapper has already validated.
+ * Whether `side`'s king is attacked; `false` when it has no king. Asks the
+ * library's `inCheck` on a copy with `side` to move and castling, en passant
+ * and counters cleared, so the library only sees a placement the wrapper has
+ * already validated.
  */
-function sideNotToMoveInCheck(f: FenFields): boolean {
-  const other = f.side === 'w' ? 'b' : 'w';
-  return new Chess(`${f.placement} ${other} - - 0 1`, { skipValidation: true }).inCheck();
+function kingAttacked(f: FenFields, side: string): boolean {
+  return new Chess(`${f.placement} ${side} - - 0 1`, { skipValidation: true }).inCheck();
 }
 
 /**
@@ -139,6 +140,27 @@ function epMismatch(f: FenFields): string | undefined {
   return undefined;
 }
 
+/** Shared by both modes: a pawn cannot stand on rank 1 or 8. */
+const PAWN_ON_BACK_RANK: FenCheck = {
+  code: 'fen-pawn-on-back-rank',
+  run: (f) => {
+    const backRanks = [...f.board[0]!, ...f.board[7]!];
+    return backRanks.some((sq) => sq === 'p' || sq === 'P') ? 'pawn on rank 1 or 8' : undefined;
+  },
+};
+
+/** Shared by both modes: both counters are decimal integers, the move number at least 1. */
+const BAD_COUNTERS: FenCheck = {
+  code: 'fen-bad-counters',
+  run: (f) => {
+    // The regex runs before Number(): chess.js 1.4.0 reads `1.5` as 1.
+    if (!COUNTER_FIELD.test(f.halfMove)) return `half-move counter "${f.halfMove}" is not a decimal integer`;
+    if (!COUNTER_FIELD.test(f.fullMove)) return `move number "${f.fullMove}" is not a decimal integer`;
+    if (Number(f.fullMove) < 1) return `move number ${f.fullMove} is below 1`;
+    return undefined;
+  },
+};
+
 /**
  * The † checks after `fen-fields` and `fen-bad-placement`, in GDD order.
  * Append new checks in their table position; the first failure wins.
@@ -155,16 +177,10 @@ export const FEN_CHECKS: ReadonlyArray<FenCheck> = [
       return white === 1 && black === 1 ? undefined : `white kings: ${white}, black kings: ${black}`;
     },
   },
-  {
-    code: 'fen-pawn-on-back-rank',
-    run: (f) => {
-      const backRanks = [...f.board[0]!, ...f.board[7]!];
-      return backRanks.some((sq) => sq === 'p' || sq === 'P') ? 'pawn on rank 1 or 8' : undefined;
-    },
-  },
+  PAWN_ON_BACK_RANK,
   {
     code: 'fen-side-not-to-move-in-check',
-    run: (f) => (sideNotToMoveInCheck(f) ? `${f.side === 'w' ? 'black' : 'white'} is in check but not to move` : undefined),
+    run: (f) => (kingAttacked(f, f.side === 'w' ? 'b' : 'w') ? `${f.side === 'w' ? 'black' : 'white'} is in check but not to move` : undefined),
   },
   {
     code: 'fen-castling-mismatch',
@@ -180,36 +196,74 @@ export const FEN_CHECKS: ReadonlyArray<FenCheck> = [
     },
   },
   { code: 'fen-ep-mismatch', run: epMismatch },
-  {
-    code: 'fen-bad-counters',
-    run: (f) => {
-      // The regex runs before Number(): chess.js 1.4.0 reads `1.5` as 1.
-      if (!COUNTER_FIELD.test(f.halfMove)) return `half-move counter "${f.halfMove}" is not a decimal integer`;
-      if (!COUNTER_FIELD.test(f.fullMove)) return `move number "${f.fullMove}" is not a decimal integer`;
-      if (Number(f.fullMove) < 1) return `move number ${f.fullMove} is below 1`;
-      return undefined;
-    },
-  },
+  BAD_COUNTERS,
 ];
 
 /**
- * Runs every wrapper FEN check in GDD order and returns the first failure,
- * or `undefined` when the FEN passes them all. Library exceptions are left to
- * the caller, which logs and maps them.
+ * The checks of a `free-move` position after `fen-fields` and
+ * `fen-bad-placement`, in GDD order. The side field names the learner; a
+ * position has at most the learner's own king.
  *
  * @example
- * runFenChecks('4k3/8/8/8/8/8/8/4R1K1 w - - 0 1'); // { code: 'fen-side-not-to-move-in-check', ... }
+ * for (const c of FREE_MOVE_CHECKS) { const d = c.run(fields); if (d) return { code: c.code, detail: d }; }
  */
-export function runFenChecks(fen: string): RulesError | undefined {
+export const FREE_MOVE_CHECKS: ReadonlyArray<FenCheck> = [
+  {
+    code: 'fen-king-count',
+    run: (f) => {
+      const kings = count(f.board, 'K') + count(f.board, 'k');
+      return kings > 1 ? `free-move allows one king, got ${kings}` : undefined;
+    },
+  },
+  PAWN_ON_BACK_RANK,
+  BAD_COUNTERS,
+  {
+    code: 'free-opponent-king',
+    run: (f) => (count(f.board, f.side === 'w' ? 'k' : 'K') > 0 ? 'the opponent has a king' : undefined),
+  },
+  {
+    code: 'free-castling-or-ep',
+    run: (f) => (f.castling === '-' && f.ep === '-' ? undefined : `castling "${f.castling}" and en passant "${f.ep}" must both be -`),
+  },
+  {
+    code: 'free-king-attacked',
+    run: (f) => (kingAttacked(f, f.side) ? "the learner's king is attacked" : undefined),
+  },
+];
+
+/** Runs `fen-fields`, `fen-bad-placement`, then `checks`; the first failure wins. */
+function firstFailure(fen: string, checks: ReadonlyArray<FenCheck>): RulesError | undefined {
   const split = splitFen(fen);
   if (!split.ok) return split.error;
   const [placement, side, castling, ep, halfMove, fullMove] = split.fields as [string, string, string, string, string, string];
   const parsed = parsePlacement(placement);
   if (!parsed.ok) return parsed.error;
   const fields: FenFields = { placement, side, castling, ep, halfMove, fullMove, board: parsed.board };
-  for (const check of FEN_CHECKS) {
+  for (const check of checks) {
     const detail = check.run(fields);
     if (detail !== undefined) return { code: check.code, detail };
   }
   return undefined;
+}
+
+/**
+ * Runs every FEN check of a standard position in GDD order and returns the
+ * first failure, or `undefined` when the FEN passes them all. Library
+ * exceptions are left to the caller, which logs and maps them.
+ *
+ * @example
+ * runFenChecks('4k3/8/8/8/8/8/8/4R1K1 w - - 0 1'); // { code: 'fen-side-not-to-move-in-check', ... }
+ */
+export function runFenChecks(fen: string): RulesError | undefined {
+  return firstFailure(fen, FEN_CHECKS);
+}
+
+/**
+ * The same for a `free-move` position (GDD Core Rule 10).
+ *
+ * @example
+ * runFreeMoveChecks('4k3/8/8/8/8/8/8/R7 w - - 0 1'); // { code: 'free-opponent-king', ... }
+ */
+export function runFreeMoveChecks(fen: string): RulesError | undefined {
+  return firstFailure(fen, FREE_MOVE_CHECKS);
 }

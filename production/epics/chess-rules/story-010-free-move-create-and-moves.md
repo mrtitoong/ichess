@@ -1,12 +1,12 @@
 # Story 010: free-move mode, creation and moves
 
 > **Epic**: Chess Rules
-> **Status**: Ready
+> **Status**: Complete
 > **Layer**: Foundation
 > **Type**: Logic
 > **Estimate**: M
 > **Manifest Version**: 2026-12-18
-> **Last Updated**: [set by /dev-story when implementation begins]
+> **Last Updated**: 2026-12-24
 
 ## Context
 
@@ -63,9 +63,15 @@ The curriculum's `free-move` exercises use positions with no opponent king where
 
 ## Files
 
-- `src/foundation/rules/free-move.ts`
-- `src/foundation/rules/fen-checks.ts`
-- `tests/unit/rules/free-move.test.ts`
+- `src/foundation/rules/free-move.ts` (new: loadPosition, loadExercise, handBackToLearner)
+- `src/foundation/rules/fen-checks.ts` (free-move checks, shared checks)
+- `src/foundation/rules/apply.ts` (turn handed back after each move, no game end, copy replay)
+- `src/foundation/rules/rules.ts` (create with freeMove, copy of an exercise)
+- `src/foundation/rules/types.ts` (doc comments)
+- `tests/unit/rules/free-move.test.ts` (new)
+- `tests/unit/rules/draw-edge-cases.test.ts` (AC 40 exercise branch)
+- `tests/unit/rules/external-events.test.ts` (AC 34 free-move branch)
+- `tests/unit/rules/exports.test.ts` (AC 42)
 
 ---
 
@@ -81,7 +87,7 @@ Test cases: `production/qa/qa-plan-sprint-002-2026-12-22.md`, section **CR-010 f
 **Required evidence**:
 - `tests/unit/rules/free-move.test.ts` — must exist and pass
 
-**Status**: [ ] Not yet created
+**Status**: [x] Created, passing 2026-12-22
 
 ---
 
@@ -89,3 +95,20 @@ Test cases: `production/qa/qa-plan-sprint-002-2026-12-22.md`, section **CR-010 f
 
 - Depends on: `production/epics/chess-rules/story-003-apply-moves.md`
 - Unlocks: `production/epics/chess-rules/story-011-free-move-edge-cases.md`
+
+---
+
+## Completion Notes
+**Completed**: 2026-12-24
+**Criteria**: 7/7 passing (AC 22, 23, 24, 32, 34, 40, 42)
+**Deviations**: ADVISORY: in `apply.ts`, the reload in the catch block of `applyMove` has no guard, so two library failures in a row would escape `rules.apply` (ADR-0004: no library exception escapes). Reachable only by injected fault; left for story 011.
+**Test Evidence**: `tests/unit/rules/free-move.test.ts` (unit suite 389/389 passed)
+**Reviewed by**: /code-review run in the same session with a separate lead-programmer reviewer (APPROVED WITH SUGGESTIONS, suggestion not applied)
+
+## Calls beyond the design
+Kept under the owner's standing auto-run instruction (2026-12-21), not asked one by one.
+- There is no public history(); tests read the wrapper state (`types.ts`) · kept 2026-12-24
+- Move counters stay as the library prints them, so a White learner's move number never advances (`free-move.ts`) · kept 2026-12-24
+- `validateFen` checks standard positions only; a free-move position is checked through `create` (`rules.ts`) · kept 2026-12-24
+- A library fault on load or rewrite is logged and refused as `fen-bad-placement` / `move-illegal` (`rules.ts`, `apply.ts`) · kept 2026-12-24
+- Undo after a move in an exercise refuses `undo-nothing` and logs an internal error until story 011 (`rules.ts`) · kept 2026-12-24

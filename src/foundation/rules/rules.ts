@@ -8,7 +8,8 @@ import { applyMove, markGameEnd, replayMoves, UCI_MOVE } from './apply';
 import { claimableDraw, repetitionKey } from './draws';
 import { exportForEngine, exportPgn } from './exports';
 import { handleExternal } from './external';
-import { runFenChecks } from './fen-checks';
+import { runFenChecks, runFreeMoveChecks } from './fen-checks';
+import { loadExercise } from './free-move';
 import { GAME_STATE } from './types';
 import type { AppliedMove, CreateOptions, EngineExport, ExternalEvent, Game, GameData, GameResult, GameStatus, PgnHeaders, PieceOnSquare, R, Rules, RulesDeps, RulesError } from './types';
 
@@ -29,11 +30,11 @@ const DEFAULT_OPTIONS: CreateOptions = { drawMode: 'auto' };
  */
 export function createRules(deps: RulesDeps): Rules {
   /** Runs the wrapper checks, then the library's own load; maps any throw. */
-  function load(fen: Fen): { ok: true; chess: Chess } | { ok: false; error: RulesError } {
+  function load(fen: Fen, freeMove: boolean): { ok: true; chess: Chess } | { ok: false; error: RulesError } {
     try {
-      const refused = runFenChecks(fen);
+      const refused = freeMove ? runFreeMoveChecks(fen) : runFenChecks(fen);
       if (refused) return { ok: false, error: refused };
-      return { ok: true, chess: new Chess(fen) };
+      return { ok: true, chess: freeMove ? loadExercise(fen) : new Chess(fen) };
     } catch (err) {
       deps.log(`rules: internal error loading FEN "${fen}"`, err);
       return { ok: false, error: { code: 'fen-bad-placement', detail: 'library refused the FEN' } };
@@ -41,7 +42,8 @@ export function createRules(deps: RulesDeps): Rules {
   }
 
   function create(fen: Fen = START_FEN, opts: CreateOptions = DEFAULT_OPTIONS): R<Game> {
-    const loaded = load(fen);
+    const freeMove = opts.freeMove === true;
+    const loaded = load(fen, freeMove);
     if (!loaded.ok) return loaded;
     const chess = loaded.chess;
     const data: GameData = {
@@ -52,7 +54,7 @@ export function createRules(deps: RulesDeps): Rules {
       positions: [chess.fen()],
       repetitions: new Map([[repetitionKey(chess), 1]]),
       halfMoveClock: Number(fen.split(' ')[4]),
-      state: 'playing',
+      state: freeMove ? 'exercise' : 'playing',
       result: undefined,
       resultSource: undefined,
     };
@@ -61,7 +63,7 @@ export function createRules(deps: RulesDeps): Rules {
   }
 
   function validateFen(fen: Fen): R<true> {
-    const loaded = load(fen);
+    const loaded = load(fen, false);
     return loaded.ok ? { ok: true, value: true } : loaded;
   }
 
@@ -93,15 +95,16 @@ export function createRules(deps: RulesDeps): Rules {
   }
 
   /**
-   * Replays the move list on a fresh library instance (so the copy's library
-   * history supports undo) and copies the wrapper state. The moves were
+   * Replays the move list on a fresh library instance (so the copy of a
+   * standard game has the library history undo needs; an exercise has none) and
+   * copies the wrapper state. The moves were
    * accepted once, so a throw here breaks a wrapper invariant: it is logged
    * and rethrown as a wrapper error, not the library's.
    */
   function copy(game: Game): Game {
     const src = game[GAME_STATE];
     try {
-      const chess = replayMoves(src.startFen, src.moves);
+      const chess = replayMoves(src.startFen, src.moves, src.state === 'exercise');
       const data: GameData = {
         startFen: src.startFen,
         drawMode: src.drawMode,

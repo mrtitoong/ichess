@@ -210,8 +210,8 @@ describe('engine export (AC 38)', () => {
 });
 
 describe('exercise games (AC 42)', () => {
-  // create() cannot make an exercise yet (story 010), so the state is set by
-  // hand: this covers the guard only, not AC 42's free-move game.
+  // The state is set by hand here: this covers the guard of both exports on its
+  // own. The test below uses a real free-move game.
   it('both exports refuse a game in the exercise state with export-not-standard', () => {
     const { rules, game } = makeGame();
     game[GAME_STATE].state = 'exercise';
@@ -220,5 +220,12 @@ describe('exercise games (AC 42)', () => {
     expect(rules.pgn(game, HEADERS)).toEqual(refused);
   });
 
-  it.todo('a free-move exercise after a1a5 refuses the engine export with export-not-standard (story 010)');
+  it('a free-move exercise after a1a5 refuses the engine export with export-not-standard', () => {
+    const rules = createRules({ log: vi.fn() });
+    const created = rules.create('8/8/8/p7/8/2p5/7p/R7 w - - 0 1', { drawMode: 'auto', freeMove: true });
+    if (!created.ok) throw new Error(`fixture FEN refused: ${created.error.code}`);
+    play(rules, created.value, 'a1a5');
+
+    expect(rules.engineExport(created.value)).toEqual({ ok: false, error: expect.objectContaining({ code: 'export-not-standard' }) });
+  });
 });

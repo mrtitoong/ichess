@@ -119,8 +119,13 @@ export interface CreateOptions {
   /** Draw mode for the whole game. Default `auto` (the GDD's MVP default). */
   readonly drawMode: DrawMode;
   /**
-   * Free-move exercise mode (GDD Core Rules 10-12). Not implemented yet: the
-   * free-move story adds it. Until then the option is ignored.
+   * Free-move exercise mode (GDD Core Rules 10-12), for a position with no
+   * opponent king. The side to move in the FEN is the learner, who moves again
+   * after every move; the game never ends and its state is `exercise`.
+   * Default `false`.
+   *
+   * @example
+   * rules.create('8/8/8/p7/8/2p5/7p/R7 w - - 0 1', { drawMode: 'auto', freeMove: true });
    */
   readonly freeMove?: boolean;
 }
@@ -246,10 +251,11 @@ export interface Game {
 export interface Rules {
   /**
    * Starts a game from the standard position, or from `fen` after every
-   * wrapper FEN check passes. A refused FEN creates no game.
+   * wrapper FEN check passes. With `freeMove` the exercise checks replace the
+   * standard ones. A refused FEN creates no game.
    */
   create(fen?: Fen, opts?: CreateOptions): R<Game>;
-  /** Runs the same FEN checks as `create` without creating a game. */
+  /** Runs the FEN checks of a standard (not `free-move`) `create` without creating a game. */
   validateFen(fen: Fen): R<true>;
   /** Legal moves in UCI, for the whole board or from one square. */
   legalMoves(game: Game, from?: Square): UciMove[];
@@ -261,6 +267,7 @@ export interface Rules {
    * Applies a UCI move to `game` and reports it. Checks, in GDD order:
    * `game-over`, `move-bad-syntax`, then an exact match with a legal move
    * (`move-promotion-missing` or `move-illegal`). A refusal changes nothing.
+   * In an exercise the learner is to move again and no game end is checked.
    *
    * @example
    * const r = rules.apply(game, 'e2e4'); // { ok: true, value: { uci: 'e2e4', san: 'e4', ... } }
@@ -290,6 +297,8 @@ export interface Rules {
    * repetition counts and half-move clock. With no move to take back it
    * refuses with `undo-nothing` and changes nothing. After an external result
    * (resign, timeout, agreement or claim) it refuses with `undo-not-allowed`.
+   * Undo in an exercise game is not supported yet (story 011): after a move it
+   * logs an internal error, refuses with `undo-nothing` and changes nothing.
    *
    * @example
    * rules.apply(game, 'e2e4');

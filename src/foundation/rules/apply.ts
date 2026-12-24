@@ -2,10 +2,12 @@
 // Checks run in the GDD table order: `game-over`, UCI syntax, then an exact
 // match with the `lan` of a legal move the library generates. chess.js 1.4.0
 // accepts a spurious promotion piece (`e2e4q` -> `e4`) and picks nothing when
-// one is missing, so its `move()` is never the legality test.
+// one is missing, so its `move()` is never the legality test. In a `free-move`
+// exercise the turn is handed back to the learner after each move (story 010).
 import { Chess, type Move } from 'chess.js';
 import type { Fen, Square, UciMove } from '../shared-types';
 import { detectDrawEnd, repetitionKey } from './draws';
+import { handBackToLearner, loadExercise, loadPosition } from './free-move';
 import { detectBoardEnd } from './game-end';
 import type { AppliedMove, GameData, R, RulesDeps } from './types';
 
@@ -18,17 +20,20 @@ export const UCI_MOVE = /^[a-h][1-8][a-h][1-8][qrbn]?$/;
 
 /**
  * A fresh library instance at `startFen` with `moves` played on it, so its
- * history holds the whole game. The moves must already have been accepted;
- * a library throw is left to the caller.
+ * history holds the whole game. With `exercise` true the turn is handed back to
+ * the learner after every move, which leaves the library without history. The
+ * moves must already have been accepted; a library throw is left to the caller.
  *
  * @example
  * replayMoves(data.startFen, data.moves).fen(); // the game's current FEN
  */
-export function replayMoves(startFen: Fen, moves: readonly AppliedMove[]): Chess {
-  const chess = new Chess(startFen);
+export function replayMoves(startFen: Fen, moves: readonly AppliedMove[], exercise = false): Chess {
+  const chess = exercise ? loadExercise(startFen) : new Chess(startFen);
+  const learner = chess.turn();
   for (const m of moves) {
     const promotion = m.uci.slice(4);
     chess.move({ from: m.uci.slice(0, 2) as Square, to: m.uci.slice(2, 4) as Square, ...(promotion === '' ? {} : { promotion }) });
+    if (exercise) handBackToLearner(chess, learner);
   }
   return chess;
 }
@@ -38,6 +43,7 @@ export function replayMoves(startFen: Fen, moves: readonly AppliedMove[]): Chess
  * the library position, the move list, the position stack, the half-move
  * clock and the repetition counter. A refusal leaves `data` untouched. A board
  * game end (checkmate, stalemate, insufficient material) sets `state` and `result`.
+ * An exercise game has no game end, and the learner is to move again afterwards.
  *
  * @example
  * const r = applyMove(game[GAME_STATE], 'e2e4', deps.log);
@@ -49,6 +55,7 @@ export function applyMove(data: GameData, uci: UciMove, log: RulesDeps['log']): 
   if (!UCI_MOVE.test(uci)) return { ok: false, error: { code: 'move-bad-syntax', detail: `"${uci}" is not a UCI move` } };
 
   const chess = data.chess;
+  const exercise = data.state === 'exercise';
   let moved = false;
   try {
     const legal = chess.moves({ verbose: true });
@@ -60,14 +67,20 @@ export function applyMove(data: GameData, uci: UciMove, log: RulesDeps['log']): 
         : { ok: false, error: { code: 'move-illegal', detail: `"${uci}" is not legal here` } };
     }
 
+    const mover = chess.turn();
     chess.move({ from: match.from, to: match.to, ...(match.promotion === undefined ? {} : { promotion: match.promotion }) });
     moved = true;
+    if (exercise) handBackToLearner(chess, mover);
     const applied = recordMove(data, match);
     markGameEnd(data);
     return { ok: true, value: applied };
   } catch (err) {
     log(`rules: internal error applying move "${uci}"`, err);
-    if (moved) chess.undo();
+    // An exercise has no library history to undo: reload the last position.
+    if (moved) {
+      if (exercise) loadPosition(chess, data.positions[data.positions.length - 1]!);
+      else chess.undo();
+    }
     return { ok: false, error: { code: 'move-illegal', detail: 'library refused the move' } };
   }
 }
@@ -94,8 +107,9 @@ function recordMove(data: GameData, match: Move): AppliedMove {
   return applied;
 }
 
-/** Sets the game to `ended` when the position is a board end: checkmate, stalemate, insufficient material, then the draw mode's automatic draws. */
+/** Sets the game to `ended` when the position is a board end: checkmate, stalemate, insufficient material, then the draw mode's automatic draws. An exercise never ends (GDD Core Rule 12). */
 export function markGameEnd(data: GameData): void {
+  if (data.state === 'exercise') return;
   const result = detectBoardEnd(data.chess) ?? detectDrawEnd(data);
   if (result === undefined) return;
   data.state = 'ended';

@@ -175,7 +175,14 @@ describe('events sent to a game that is not playing (AC 34)', () => {
     expect(rules.status(game).state).toBe('playing');
   });
 
-  // The free-move half of AC 34 needs free-move mode (story 010). Per this
-  // story's Implementation Notes the test is written there.
-  it.todo('a free-move exercise refuses resign and timeout with event-not-allowed (story 010)');
+  it.each([resign('w'), timeout('w')])('a free-move exercise refuses an event with event-not-allowed: %o', (event) => {
+    const rules = createRules({ log: vi.fn() });
+    const created = rules.create('8/8/8/p7/8/2p5/7p/R7 w - - 0 1', { drawMode: 'auto', freeMove: true });
+    if (!created.ok) throw new Error(`fixture FEN refused: ${created.error.code}`);
+
+    const r = rules.external(created.value, event);
+
+    expect(r).toEqual({ ok: false, error: expect.objectContaining({ code: 'event-not-allowed' }) });
+    expect(rules.status(created.value)).toEqual({ state: 'exercise', turn: 'w', check: false });
+  });
 });

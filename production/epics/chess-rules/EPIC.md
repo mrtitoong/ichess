@@ -37,7 +37,7 @@ The rules layer under every other system. It wraps chess.js 1.4.0 (FIDE rules) a
 | 007 | Draw edge cases | Logic | Complete | ADR-0004 |
 | 008 | External events | Logic | Complete | ADR-0004 |
 | 009 | FEN, PGN and engine export | Logic | Complete | ADR-0004 |
-| 010 | free-move mode, creation and moves | Logic | Ready | ADR-0004 |
+| 010 | free-move mode, creation and moves | Logic | Complete | ADR-0004 |
 | 011 | free-move mode, edge cases | Logic | Ready | ADR-0004 |
 
 GDD ACs outside this epic: AC 25 [Build] and AC 28 [Build] (curriculum content checks, ADR-0006); AC 27 (ai-opponent applying an illegal engine move, ai-opponent epic).

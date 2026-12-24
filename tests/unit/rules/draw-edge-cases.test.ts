@@ -3,6 +3,8 @@
 import { describe, expect, it, vi } from 'vitest';
 import { createRules } from '../../../src/foundation/rules';
 import type { DrawMode, Game, Rules } from '../../../src/foundation/rules';
+// Test-only deep import: the wrapper state behind the opaque handle.
+import { GAME_STATE } from '../../../src/foundation/rules/types';
 
 const SHUFFLE = 'g1f3 g8f6 f3g1 f6g8';
 const ROOK_FEN_100 = '4k3/8/8/8/8/8/8/R3K3 w - - 100 80';
@@ -160,7 +162,22 @@ describe('copy carries the repetition counters (AC 40)', () => {
     expect(rules.undo(copy)).toEqual({ ok: false, error: expect.objectContaining({ code: 'undo-not-allowed' }) });
   });
 
-  // The `exercise` half of AC 40 needs free-move mode (story 010). Per this
-  // story's Implementation Notes the test is written there.
-  it.todo('a copy of an exercise game stays exercise with the same history (story 010)');
+  it('a copy of an exercise game stays exercise with the same history', () => {
+    const rules = createRules({ log: vi.fn() });
+    const created = rules.create('8/8/8/p7/8/2p5/7p/R7 w - - 0 1', { drawMode: 'auto', freeMove: true });
+    if (!created.ok) throw new Error(`fixture FEN refused: ${created.error.code}`);
+    const game = created.value;
+    play(rules, game, 'a1a5 a5h5');
+
+    const copy = rules.copy(game);
+
+    expect(rules.status(copy)).toEqual({ state: 'exercise', turn: 'w', check: false });
+    expect(copy[GAME_STATE].moves).toEqual(game[GAME_STATE].moves);
+    expect(copy[GAME_STATE].positions).toEqual(game[GAME_STATE].positions);
+    expect(rules.fen(copy)).toBe(rules.fen(game));
+
+    play(rules, copy, 'h5h2');
+    expect(copy[GAME_STATE].moves.map((m) => m.uci)).toEqual(['a1a5', 'a5h5', 'h5h2']);
+    expect(game[GAME_STATE].moves.map((m) => m.uci)).toEqual(['a1a5', 'a5h5']);
+  });
 });
