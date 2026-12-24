@@ -1,12 +1,12 @@
 # Story 001: Backend interface, namespaces and basic operations
 
 > **Epic**: Local Storage
-> **Status**: Ready
+> **Status**: Complete
 > **Layer**: Foundation
 > **Type**: Logic
 > **Estimate**: M
 > **Manifest Version**: 2026-12-18
-> **Last Updated**: [set by /dev-story when implementation begins]
+> **Last Updated**: 2026-12-24
 
 ## Context
 
@@ -61,12 +61,14 @@ First code in `foundation/storage`: the `Storage` API over a small `StorageBacke
 
 ## Files
 
-- `src/foundation/storage/index.ts`
-- `src/foundation/storage/storage.ts`
-- `src/foundation/storage/constants.ts`
-- `src/foundation/storage/types.ts`
-- `tests/unit/storage/fake-backend.ts`
-- `tests/unit/storage/store-basics.test.ts`
+- `src/foundation/storage/index.ts` (public exports)
+- `src/foundation/storage/storage.ts` (new)
+- `src/foundation/storage/constants.ts` (new)
+- `src/foundation/storage/types.ts` (new)
+- `tests/unit/storage/fake-backend.ts` (new)
+- `tests/unit/storage/store-basics.test.ts` (new)
+- `docs/architecture/adr-0005-local-storage.md` (amended 2026-12-24, owner decision)
+- `docs/architecture/architecture.md` (`loadAll` type)
 
 ---
 
@@ -82,7 +84,7 @@ Test cases: `production/qa/qa-plan-sprint-002-2026-12-22.md`, section **LS-001 B
 **Required evidence**:
 - `tests/unit/storage/store-basics.test.ts` — must exist and pass
 
-**Status**: [ ] Not yet created
+**Status**: [x] Created, passing 2026-12-24
 
 ---
 
@@ -90,3 +92,20 @@ Test cases: `production/qa/qa-plan-sprint-002-2026-12-22.md`, section **LS-001 B
 
 - Depends on: `production/epics/foundation-infrastructure/story-001-project-skeleton.md`, `production/epics/foundation-infrastructure/story-006-tuning-data-and-gate.md`
 - Unlocks: every other story in this epic
+
+## Completion Notes
+**Completed**: 2026-12-24
+**Criteria**: 4/4 passing (none deferred)
+**Deviations**: Advisory: the no-JSON-form check and the ADR-0005 amendment came after `/code-review` and were not re-reviewed; the header's `ADR Version` for ADR-0005 (2026-12-11) predates the 2026-12-24 amendment.
+**Test Evidence**: `tests/unit/storage/store-basics.test.ts` (13/13 on 2026-12-24)
+**Reviewed by**: /code-review (you said you ran it; not verified here)
+
+## Calls beyond the design
+- `loadAll` on an unknown namespace rejects with `Error('unknown-namespace')` (`storage.ts`) · kept 2026-12-24
+- `remove` of a missing key is `ok` (`types.ts`) · kept 2026-12-24
+- One log line per refused call, so AC 2 put + loadAll gives two (`storage.ts`) · kept 2026-12-24
+- An undeclared namespace writes `v` 1 (`storage.ts`) · kept 2026-12-24
+- `writtenAt` is epoch milliseconds (`types.ts`) · kept 2026-12-24
+- `upgrade` is called once per step and must throw for a step it lacks (`types.ts`) · kept 2026-12-24
+- A store reads and writes at once until `open()` exists (`storage.ts`) · kept 2026-12-24
+- `open`/`status`/`tabGuard` and the lock/persist backend methods are left to later stories (`types.ts`) · kept 2026-12-24

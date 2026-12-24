@@ -1,0 +1,130 @@
+// Types of the local store (ADR-0005 Key Interfaces; TR-local-storage-001).
+
+/** A fixed store namespace. A new one is registered in its system's GDD first. */
+export type Namespace = 'mastery' | 'mistakelog' | 'meta' | 'settings';
+
+/** State of the store in this tab (local-storage States and Transitions). */
+export type StorageStatus = 'opening' | 'ready' | 'degraded' | 'unavailable' | 'other-tab';
+
+/** Why a `put` or `remove` was refused or failed. */
+export type PutFailure = 'not-ready' | 'other-tab' | 'read-only' | 'unknown-namespace' | 'quota' | 'io';
+
+/** Outcome of `put` and `remove`. */
+export type PutResult = { ok: true } | { ok: false; reason: PutFailure };
+
+/**
+ * What the store keeps around the caller's data. It is the value of each entry
+ * in `LoadResult.records`.
+ *
+ * @example
+ * const record = (await storage.loadAll('mastery')).records.get('L1');
+ * record?.data; // what was passed to put; the caller owns its shape
+ */
+export interface StoredEnvelope {
+  /** Schema version of the namespace when the record was written. */
+  readonly v: number;
+  /** Device clock at the write, as returned by the injected `now`. Used by no logic. */
+  readonly writtenAt: number;
+  /** The caller's value. The store never looks inside it. */
+  readonly data: unknown;
+}
+
+/**
+ * Result of `loadAll`.
+ *
+ * @example
+ * const { records, corruptKeys, state } = await storage.loadAll('mistakelog');
+ */
+export interface LoadResult {
+  /** Readable records by key. */
+  records: Map<string, StoredEnvelope>;
+  /** Keys of records that could not be read. */
+  corruptKeys: string[];
+  /** `newer-version` when the namespace was written by a later build. */
+  state: 'ok' | 'newer-version';
+}
+
+/**
+ * The local store used by the game systems. Records are written whole, one per
+ * (namespace, key). Main thread only; not thread-safe.
+ *
+ * @example
+ * storage.registerSchema('mastery', 1, (_from, data) => data);
+ * const saved = await storage.put('mastery', 'L1', { passed: true });
+ * if (!saved.ok) keepInMemory(saved.reason);
+ */
+export interface Storage {
+  /**
+   * Returns every record of `ns`. Rejects with `Error('unknown-namespace')`
+   * for a namespace outside the fixed list.
+   *
+   * @example
+   * const { records } = await storage.loadAll('mastery');
+   */
+  loadAll(ns: Namespace): Promise<LoadResult>;
+  /**
+   * Replaces the whole record at (`ns`, `key`). `data` must be plain JSON data:
+   * `JSON.stringify` silently changes most other values (a Map becomes `{}`, a
+   * Date a string) and the store does not check for that. Rejects with a
+   * `TypeError`, writing nothing, when `data` has no JSON form at all
+   * (`undefined`, a function, a symbol, a BigInt, a cycle).
+   * Writes reach the backend in call order, so the last call wins.
+   *
+   * @example
+   * await storage.put('settings', 'audio', { muted: true });
+   */
+  put(ns: Namespace, key: string, data: unknown): Promise<PutResult>;
+  /**
+   * Deletes the record at (`ns`, `key`). A key with no record is `ok`.
+   *
+   * @example
+   * await storage.remove('mistakelog', oldestGameId);
+   */
+  remove(ns: Namespace, key: string): Promise<PutResult>;
+  /**
+   * Declares the current schema version of `ns` and its upgrade step. Call it
+   * before the first `put` to `ns`; an undeclared namespace writes version 1.
+   * `upgrade(from, data)` does one step, version `from` to `from + 1`, and is
+   * called once per step. It must be idempotent and must throw for a `from` it
+   * has no step for, so the record counts as corrupt instead of passing through
+   * unchanged. It is not run yet (story 004).
+   *
+   * @example
+   * storage.registerSchema('mastery', 1, (_from, data) => data);
+   */
+  registerSchema(ns: Namespace, version: number, upgrade: (from: number, data: unknown) => unknown): void;
+}
+
+/** One record as the backend holds it. */
+export interface StoredRecord {
+  /** Primary key, `${ns}/${key}`. */
+  readonly id: string;
+  readonly ns: Namespace;
+  /** `JSON.stringify` of a `StoredEnvelope`. */
+  readonly json: string;
+}
+
+/**
+ * The browser side of the store: IndexedDB in production, an in-memory fake in
+ * unit tests. Each write is one record, stored whole or not at all.
+ *
+ * @example
+ * await backend.put({ id: 'mastery/L1', ns: 'mastery', json });
+ */
+export interface StorageBackend {
+  /** Every record whose `ns` field is `ns`. */
+  getAllByNs(ns: Namespace): Promise<StoredRecord[]>;
+  /** Inserts or replaces the record with this `id`. */
+  put(record: StoredRecord): Promise<void>;
+  /** Deletes the record with this `id`, if there is one. */
+  delete(id: string): Promise<void>;
+}
+
+/** What `createStorage` needs from the app. */
+export interface StorageDeps {
+  readonly backend: StorageBackend;
+  /** The clock behind `writtenAt`, in milliseconds since the Unix epoch. */
+  readonly now: () => number;
+  /** Receives refused operations. */
+  readonly log: (msg: string, err: unknown) => void;
+}

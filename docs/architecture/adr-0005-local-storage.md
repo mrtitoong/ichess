@@ -59,7 +59,7 @@ The MVP proves its value by measuring 5 games before and 5 after a lesson across
 
 ### 1. Mechanism: IndexedDB, one object store
 - Database name `ichess` (origin-scoped), database version `1`, one object store `records`, key path `id` = `` `${ns}/${key}` ``, one index `by-ns` on field `ns`. Namespaces are the fixed list in `architecture.md` (`mastery`, `mistakelog`, `meta`, `settings`) and contain no `/`.
-- Stored value: `{ id, ns, json }` where `json` is `JSON.stringify({ v, writtenAt, data })`. Storing a string makes the GDD's "cannot be parsed" corruption case real, rejects non-JSON values (Map, Date, functions) at `put` time, and is exactly the format Alpha sync will read (GDD rule 12).
+- Stored value: `{ id, ns, json }` where `json` is `JSON.stringify({ v, writtenAt, data })`. Storing a string makes the GDD's "cannot be parsed" corruption case real, and is exactly the format Alpha sync will read (GDD rule 12). **Amended 2026-12-24** (story LS-001; replaces the false claim that non-JSON values are rejected): `JSON.stringify` silently changes most non-JSON values (a Map becomes `{}`, a Date a string), so passing plain JSON data is the caller's contract (GDD rule 2) and the store does not check it. `put` rejects with a `TypeError` and writes nothing when `data` has no JSON form at all (`undefined`, a function, a symbol, a BigInt, a cycle); this is a caller bug, not a `PutFailure`.
 - `loadAll(ns)` reads the `by-ns` index, parses each `json`, drops unreadable ones into `corruptKeys`, and applies the schema rules (equal: return; older: run `upgrade` and write back; newer: namespace read-only).
 - The database version is never raised in the MVP. Schema evolution lives in the envelope `v` of each namespace, not in IndexedDB versions. An `onversionchange` handler closes the connection so a future upgrade in another tab is not blocked **[S: summary only]**.
 
@@ -109,9 +109,11 @@ Consistent with `architecture.md` §storage; additions in **bold**.
 type Namespace = 'mastery' | 'mistakelog' | 'meta' | 'settings';
 type StorageStatus = 'opening' | 'ready' | 'degraded' | 'unavailable' | 'other-tab';
 type PutFailure = 'not-ready' | 'other-tab' | 'read-only' | 'unknown-namespace' | 'quota' | 'io';
+// Amended 2026-12-24: AC 1 needs `v` and `writtenAt` beside `data`. loadAll rejects with Error('unknown-namespace') for a namespace outside the list.
+interface StoredEnvelope { v: number; writtenAt: number; data: unknown }
 interface Storage {
   open(): Promise<StorageStatus>;
-  loadAll(ns: Namespace): Promise<{ records: Map<string, unknown>; corruptKeys: string[]; state: 'ok' | 'newer-version' }>;
+  loadAll(ns: Namespace): Promise<{ records: Map<string, StoredEnvelope>; corruptKeys: string[]; state: 'ok' | 'newer-version' }>;
   put(ns: Namespace, key: string, data: unknown): Promise<{ ok: true } | { ok: false; reason: PutFailure }>;
   remove(ns: Namespace, key: string): Promise<{ ok: true } | { ok: false; reason: PutFailure }>;
   status(): StorageStatus;

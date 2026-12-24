@@ -309,7 +309,7 @@ type StorageStatus = 'opening' | 'ready' | 'degraded' | 'unavailable' | 'other-t
 type PutFailure = 'not-ready' | 'other-tab' | 'read-only' | 'unknown-namespace' | 'quota' | 'io';
 interface Storage {
   open(): Promise<StorageStatus>;
-  loadAll(ns: Namespace): Promise<{ records: Map<string, unknown>; corruptKeys: string[]; state: 'ok' | 'newer-version' }>;
+  loadAll(ns: Namespace): Promise<{ records: Map<string, { v: number; writtenAt: number; data: unknown }>; corruptKeys: string[]; state: 'ok' | 'newer-version' }>;
   put(ns: Namespace, key: string, data: unknown): Promise<{ ok: true } | { ok: false; reason: PutFailure }>;
   remove(ns: Namespace, key: string): Promise<{ ok: true } | { ok: false; reason: PutFailure }>;
   status(): StorageStatus;

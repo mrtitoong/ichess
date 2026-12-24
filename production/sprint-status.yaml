@@ -93,11 +93,11 @@ stories:
     name: "Backend interface, namespaces and basic operations"
     file: "production/epics/local-storage/story-001-store-basics.md"
     priority: must-have
-    status: ready-for-dev
+    status: done
     owner: "engine-programmer"
     estimate_days: 0.5
     blocker: ""
-    completed: ""
+    completed: "2026-12-24"
   - id: "LS-002"
     name: "Write failures and degraded status"
     file: "production/epics/local-storage/story-002-write-failures.md"
