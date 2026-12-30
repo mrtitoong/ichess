@@ -1,6 +1,9 @@
 // The store over a StorageBackend (ADR-0005 §1, §7; local-storage Core Rules
 // 1-4). `data` is wrapped in the envelope and never inspected.
-import { NAMESPACES } from './constants';
+import { NAMESPACES, PERSISTENCE_KEY } from './constants';
+import { askPersistence, openBackend } from './open';
+import { createStatusTracker } from './status';
+import type { StatusTracker } from './status';
 import type { LoadResult, Namespace, PutResult, Storage, StorageDeps, StorageStatus, StoredEnvelope } from './types';
 
 /** Version written to a namespace that declared no schema. */
@@ -25,44 +28,58 @@ function isUnknown(deps: StorageDeps, ns: Namespace, operation: string): boolean
 }
 
 /** Why a write must not reach the backend, or `undefined` when it may. */
-function refusal(deps: StorageDeps, opened: boolean, ns: Namespace, operation: string): PutResult | undefined {
+function refusal(deps: StorageDeps, status: StorageStatus, ns: Namespace, operation: string): PutResult | undefined {
   if (isUnknown(deps, ns, operation)) return { ok: false, reason: 'unknown-namespace' };
-  if (opened) return undefined;
-  deps.log(`storage: ${operation} refused, the store is not open yet`, undefined);
-  return { ok: false, reason: 'not-ready' };
+  if (status !== 'opening' && status !== 'unavailable') return undefined;
+  deps.log(`storage: ${operation} refused, the store is ${status}`, undefined);
+  return { ok: false, reason: status === 'opening' ? 'not-ready' : 'io' };
 }
 
 /**
- * Makes the one backend call of a write, without retrying, and keeps
- * `failedIds` equal to the records whose last write failed. That relies on the
- * backend settling writes in call order (see `StorageBackend`).
+ * Makes the one backend call of a write, without retrying, and tells `tracker`
+ * how it ended. The status is right only if the backend settles writes in call
+ * order (see `StorageBackend`).
  */
 async function write(
   deps: StorageDeps,
-  failedIds: Set<string>,
+  tracker: StatusTracker,
   id: string,
   send: () => Promise<void>,
 ): Promise<PutResult> {
   try {
     await send();
   } catch (err) {
-    failedIds.add(id);
     deps.log(`storage: write of "${id}" failed`, err);
+    tracker.writeEnded(id, false);
     const quota = (err as { name?: unknown } | null)?.name === 'QuotaExceededError';
     return { ok: false, reason: quota ? 'quota' : 'io' };
   }
-  failedIds.delete(id);
+  tracker.writeEnded(id, true);
   return { ok: true };
 }
 
-/** `Storage.loadAll`: every record of `ns`, by key. */
-async function loadRecords(deps: StorageDeps, ns: Namespace): Promise<LoadResult> {
+/** `Storage.loadAll`: every record of `ns`, by key; none while `unavailable`. */
+async function loadRecords(deps: StorageDeps, status: StorageStatus, ns: Namespace): Promise<LoadResult> {
   if (isUnknown(deps, ns, 'loadAll')) throw new Error('unknown-namespace');
   const records = new Map<string, StoredEnvelope>();
+  if (status === 'unavailable') return { records, corruptKeys: [], state: 'ok' };
   for (const record of await deps.backend.getAllByNs(ns)) {
     records.set(record.id.slice(ns.length + 1), JSON.parse(record.json) as StoredEnvelope);
   }
   return { records, corruptKeys: [], state: 'ok' };
+}
+
+/** The one opening of `store`: settles its status, then asks for persistence. */
+async function start(deps: StorageDeps, tracker: StatusTracker, store: Storage): Promise<void> {
+  const opened = await openBackend(deps);
+  tracker.openEnded(opened);
+  if (!opened) return;
+  const id = `meta/${PERSISTENCE_KEY}`;
+  const save = async (data: unknown): Promise<void> => {
+    const json = serialize(UNDECLARED_VERSION, deps.now(), data);
+    await deps.backend.put({ id, ns: 'meta', json }); // past `tracker`: not the learner's progress
+  };
+  void askPersistence(deps, { loadAll: store.loadAll, save }); // not awaited: a prompt may stay unanswered
 }
 
 /**
@@ -70,43 +87,52 @@ async function loadRecords(deps: StorageDeps, ns: Namespace): Promise<LoadResult
  *
  * @example
  * // src/app/main.ts
- * const storage = createStorage({ backend, now: () => Date.now(), log: (msg, err) => console.error(msg, err) });
+ * const storage = createStorage({
+ *   backend,
+ *   bus,
+ *   tuning: tuning.storage,
+ *   now: () => Date.now(),
+ *   startTimer: (fn, ms) => {
+ *     const timer = setTimeout(fn, ms);
+ *     return () => clearTimeout(timer);
+ *   },
+ *   log: (msg, err) => console.error(msg, err),
+ * });
  * await storage.open();
  */
 export function createStorage(deps: StorageDeps): Storage {
   const versions = new Map<Namespace, number>();
-  const failedIds = new Set<string>();
-  let opened = false;
+  const tracker = createStatusTracker(deps.bus);
+  let opening: Promise<void> | undefined;
 
-  const status = (): StorageStatus => (!opened ? 'opening' : failedIds.size > 0 ? 'degraded' : 'ready');
-
-  return {
+  const storage: Storage = {
     async open() {
-      opened = true;
-      return status();
+      await (opening ??= start(deps, tracker, storage));
+      return tracker.current();
     },
 
-    status,
+    status: tracker.current,
 
-    loadAll: (ns) => loadRecords(deps, ns),
+    loadAll: (ns) => loadRecords(deps, tracker.current(), ns),
 
     async put(ns, key, data) {
-      const refused = refusal(deps, opened, ns, 'put');
+      const refused = refusal(deps, tracker.current(), ns, 'put');
       if (refused) return refused;
       const json = serialize(versions.get(ns) ?? UNDECLARED_VERSION, deps.now(), data);
       const id = `${ns}/${key}`;
-      return write(deps, failedIds, id, () => deps.backend.put({ id, ns, json }));
+      return write(deps, tracker, id, () => deps.backend.put({ id, ns, json }));
     },
 
     async remove(ns, key) {
-      const refused = refusal(deps, opened, ns, 'remove');
+      const refused = refusal(deps, tracker.current(), ns, 'remove');
       if (refused) return refused;
       const id = `${ns}/${key}`;
-      return write(deps, failedIds, id, () => deps.backend.delete(id));
+      return write(deps, tracker, id, () => deps.backend.delete(id));
     },
 
     registerSchema(ns, version) {
       versions.set(ns, version);
     },
   };
+  return storage;
 }

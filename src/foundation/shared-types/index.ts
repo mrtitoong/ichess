@@ -3,6 +3,7 @@
 export type { EventMap } from './events';
 export type { Fen, UciMove } from './notation';
 export type { File, Rank, Square } from './square';
+export type { StorageStatus } from './storage-status';
 export type {
   AiOpponentTuning,
   BoardTuning,

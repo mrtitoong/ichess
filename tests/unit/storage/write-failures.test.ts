@@ -1,10 +1,9 @@
 // LS-002 Write failures and degraded status
 // (local-storage AC 5, 6, 7, 9; TR-local-storage-001).
-import { describe, expect, it, vi } from 'vitest';
+import { describe, expect, it } from 'vitest';
 import { createStorage } from '../../../src/foundation/storage';
 import { createFakeBackend } from './fake-backend';
-
-const WRITTEN_AT = 1_000;
+import { makeDeps } from './make-deps';
 
 const quotaError = () => new DOMException('full', 'QuotaExceededError');
 const ioError = () => new Error('disk');
@@ -12,8 +11,8 @@ const ioError = () => new Error('disk');
 /** A store that has not been opened, on an empty fake backend. */
 function makeOpeningStore() {
   const backend = createFakeBackend();
-  const log = vi.fn();
-  const storage = createStorage({ backend, log, now: () => WRITTEN_AT });
+  const { deps, log } = makeDeps(backend);
+  const storage = createStorage(deps);
   return { storage, backend, log };
 }
 

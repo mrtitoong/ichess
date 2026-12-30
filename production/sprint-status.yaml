@@ -14,7 +14,7 @@ goal: "Finish the Foundation layer: chess-rules, local-storage, i18n and stockfi
 start: "2026-12-22"
 end: "2027-01-04"
 generated: "2026-12-22"
-updated: "2026-12-24"
+updated: "2026-12-30"
 
 stories:
   - id: "CR-004"
@@ -111,11 +111,11 @@ stories:
     name: "open(), timeout, persistence request and status event"
     file: "production/epics/local-storage/story-003-open-and-status.md"
     priority: must-have
-    status: ready-for-dev
+    status: done
     owner: "engine-programmer"
     estimate_days: 0.5
     blocker: ""
-    completed: ""
+    completed: "2026-12-30"
   - id: "LS-004"
     name: "Corrupt records and schema versions"
     file: "production/epics/local-storage/story-004-corruption-and-versions.md"

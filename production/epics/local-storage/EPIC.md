@@ -31,7 +31,7 @@ Keeps the app's data in the learner's browser so progress and game history survi
 |---|-------|------|--------|-----|
 | 001 | Backend interface, namespaces and basic operations | Logic | Complete | ADR-0005, ADR-0001 |
 | 002 | Write failures and degraded status | Logic | Complete | ADR-0005 |
-| 003 | open(), timeout, persistence request and status event | Logic | Ready | ADR-0005, ADR-0008, ADR-0001 |
+| 003 | open(), timeout, persistence request and status event | Logic | Complete | ADR-0005, ADR-0008, ADR-0001 |
 | 004 | Corrupt records and schema versions | Logic | Ready | ADR-0005 |
 | 005 | Schema edge cases, raw format and typed backend | Logic | Ready | ADR-0005 |
 | 006 | IndexedDB backend and Web Locks tab guard | Integration | Ready | ADR-0005, ADR-0002 |

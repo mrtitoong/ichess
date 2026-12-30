@@ -20,5 +20,8 @@ export const NAMESPACE_INDEX_NAME = 'by-ns';
 /** Web Locks name that marks the primary tab. */
 export const PRIMARY_LOCK_NAME = 'ichess-primary-tab';
 
+/** Key in `meta` of the answer to the persistent-storage request. */
+export const PERSISTENCE_KEY = 'persistence';
+
 /** Durability hint of every write transaction. */
 export const WRITE_DURABILITY = 'strict';

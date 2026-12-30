@@ -1,12 +1,12 @@
 # Story 003: open(), timeout, persistence request and status event
 
 > **Epic**: Local Storage
-> **Status**: Ready
+> **Status**: Complete
 > **Layer**: Foundation
 > **Type**: Logic
 > **Estimate**: M
 > **Manifest Version**: 2026-12-18
-> **Last Updated**: [set by /dev-story when implementation begins]
+> **Last Updated**: 2026-12-30
 
 ## Context
 
@@ -63,8 +63,18 @@
 ## Files
 
 - `src/foundation/storage/storage.ts`
+- `src/foundation/storage/open.ts`
+- `src/foundation/storage/status.ts`
+- `src/foundation/storage/types.ts`
+- `src/foundation/storage/constants.ts`
 - `src/foundation/shared-types/events.ts`
+- `src/foundation/shared-types/storage-status.ts`
+- `src/foundation/shared-types/index.ts`
 - `tests/unit/storage/open-and-status.test.ts`
+- `tests/unit/storage/make-deps.ts`
+- `tests/unit/storage/fake-backend.ts`
+- `tests/unit/storage/store-basics.test.ts`
+- `tests/unit/storage/write-failures.test.ts`
 
 ---
 
@@ -80,7 +90,7 @@ Test cases: `production/qa/qa-plan-sprint-002-2026-12-22.md`, section **LS-003 o
 **Required evidence**:
 - `tests/unit/storage/open-and-status.test.ts` — must exist and pass
 
-**Status**: [ ] Not yet created
+**Status**: [x] Created, passing 2026-12-30
 
 ---
 
@@ -88,3 +98,16 @@ Test cases: `production/qa/qa-plan-sprint-002-2026-12-22.md`, section **LS-003 o
 
 - Depends on: `production/epics/local-storage/story-001-store-basics.md`, `production/epics/foundation-infrastructure/story-003-event-bus.md`
 - Unlocks: `production/epics/local-storage/story-006-indexeddb-and-tab-guard.md`
+
+## Completion Notes
+**Completed**: 2026-12-30
+**Criteria**: 3/3 passing (none deferred; the Home side of AC 28 belongs to the home-navigation epic)
+**Deviations**: Advisory: `StorageBackend` gains `open()`, which ADR-0005 §7 does not list. Advisory: `design/gdd/local-storage.md` Core Rule 4 gained an exception (owner decision 2026-12-30): a failed write of `meta/persistence` does not make the store `degraded` and is asked again next launch, so ADR-0005 §4 "not asked again" holds only once the answer is recorded.
+**Test Evidence**: `tests/unit/storage/open-and-status.test.ts` (unit suite 446/446 on 2026-12-30; type check and `npm run smoke` pass)
+**Reviewed by**: /code-review in the build session with a separate lead-programmer reviewer, no blocking finding (2026-12-30); the `meta/persistence` change was made after that review
+
+## Calls beyond the design
+- `open()` does not wait for the persistence answer (`storage.ts`, `start`) · kept 2026-12-30
+- A `put`/`remove` while `unavailable` fails with reason `io` (`storage.ts`, `refusal`) · kept 2026-12-30
+- A browser without the persist API is recorded as refused (`types.ts`, `requestPersist`) · kept 2026-12-30
+- A failed write of `meta/persistence` is only logged (`open.ts`, `askPersistence`) · decided by owner 2026-12-30

@@ -3,6 +3,7 @@
 // payloads need a type owned by a later epic are added by the first story
 // that emits them, here in this interface.
 import type { Square } from './square';
+import type { StorageStatus } from './storage-status';
 
 /**
  * Maps each event name to its payload. `EventBus.emit` and `EventBus.on` are
@@ -28,4 +29,6 @@ export interface EventMap {
   readonly 'lesson-link-opened': { readonly gameId: string };
   /** The player opened a game's replay. */
   readonly 'replay-opened': { readonly gameId: string };
+  /** The local store changed state; `status` is the new one. */
+  readonly 'storage-status': { readonly status: StorageStatus };
 }

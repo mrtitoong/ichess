@@ -1,9 +1,10 @@
 // LS-001 Backend interface, namespaces and basic operations
 // (local-storage AC 1-4; TR-local-storage-001).
-import { describe, expect, it, vi } from 'vitest';
+import { describe, expect, it } from 'vitest';
 import { createStorage } from '../../../src/foundation/storage';
 import type { Namespace } from '../../../src/foundation/storage';
 import { createFakeBackend } from './fake-backend';
+import { makeDeps } from './make-deps';
 
 const WRITTEN_AT = 1_000;
 const MASTERY_VERSION = 3;
@@ -14,9 +15,9 @@ const REFUSED = { ok: false, reason: 'unknown-namespace' };
 /** A ready store on an empty fake backend, with a controllable clock. */
 async function makeReadyStore() {
   const backend = createFakeBackend();
-  const log = vi.fn();
   const clock = { time: WRITTEN_AT };
-  const storage = createStorage({ backend, log, now: () => clock.time });
+  const { deps, log } = makeDeps(backend, () => clock.time);
+  const storage = createStorage(deps);
   storage.registerSchema('mastery', MASTERY_VERSION, (_from, data) => data);
   await storage.open();
   return { storage, backend, log, clock };

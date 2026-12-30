@@ -3,7 +3,7 @@
 > **Status**: Approved (review 2026-12-08)
 > **Creative Director Review (CD-GDD-ALIGN)**: skipped — Lean mode
 > **Author**: mrtitoong + Claude
-> **Last Updated**: 2026-12-10
+> **Last Updated**: 2026-12-30
 > **Last Verified**: 2026-12-08
 > **Implements Pillar**: Hạ tầng — phục vụ Pillar 3 (Lộ trình là xương sống: tiến độ không mất) và chỉ số kiểm chứng MVP
 
@@ -60,6 +60,9 @@ SOURCEABLE** trong `docs/engine-reference/web/`).*
    liệu trong bộ nhớ và ghi lại ở lần thay đổi sau là việc của hệ gọi (Kiểm tra thành thạo,
    Nhật ký lỗi đã định). Cùng một khóa, lần ghi sau ghi đè lần trước theo thứ tự gọi. Hệ nhớ các khóa có lần ghi gần
    nhất thất bại; khóa ra khỏi danh sách khi một lần ghi khóa đó thành công (cross-review 2026-12-10, P4-10).
+   **Ngoại lệ** (2026-12-30, LS-003): bản ghi kết quả xin lưu lâu dài trong `meta` (quy tắc 9)
+   không phải tiến độ học; ghi nó thất bại thì chỉ ghi log, không chuyển `degraded`, lần mở
+   sau xin lại.
 5. **Dữ liệu hỏng.** Bản ghi không đọc được (không phân tích được, thiếu `v` hoặc `data`) bị
    loại khỏi kết quả `loadAll` và nằm trong danh sách khóa hỏng. Hệ **không xóa** nó (giữ để
    điều tra). Kiểm tra trường bên trong `data` là việc của hệ gọi.

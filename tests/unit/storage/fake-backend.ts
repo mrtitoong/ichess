@@ -12,6 +12,16 @@ export interface FakeBackend extends StorageBackend {
    * leaving `records` as they were, `null` lets it through.
    */
   script(...outcomes: (Error | null)[]): void;
+  /** Answers `acquirePrimaryLock`. Default: granted at once. */
+  onLock: () => Promise<void>;
+  /** Answers `open`. Default: opens at once. */
+  onOpen: () => Promise<void>;
+  /** Answers `requestPersist`. Default: never, so `meta` stays out of other tests. */
+  onPersist: () => Promise<boolean>;
+  /** The `waitMs` of every `acquirePrimaryLock` call. */
+  readonly lockWaits: number[];
+  /** How many times persistent storage was asked for. */
+  persistAsks: number;
 }
 
 /** Creates an empty fake; each test makes its own. */
@@ -27,11 +37,25 @@ export function createFakeBackend(): FakeBackend {
     if (failure) throw failure;
   }
 
-  return {
+  const fake: FakeBackend = {
     records,
     writes,
     script(...outcomes) {
       scripted.push(...outcomes);
+    },
+    onLock: async () => {},
+    onOpen: async () => {},
+    onPersist: () => new Promise(() => {}),
+    lockWaits: [],
+    persistAsks: 0,
+    acquirePrimaryLock(waitMs) {
+      fake.lockWaits.push(waitMs);
+      return fake.onLock();
+    },
+    open: () => fake.onOpen(),
+    requestPersist() {
+      fake.persistAsks++;
+      return fake.onPersist();
     },
     async getAllByNs(ns) {
       return [...records.values()].filter((record) => record.ns === ns);
@@ -45,4 +69,5 @@ export function createFakeBackend(): FakeBackend {
       records.delete(id);
     },
   };
+  return fake;
 }

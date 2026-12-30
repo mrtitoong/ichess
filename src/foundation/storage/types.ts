@@ -1,10 +1,11 @@
 // Types of the local store (ADR-0005 Key Interfaces; TR-local-storage-001).
+import type { EventBus } from '../events';
+import type { StorageStatus, StorageTuning } from '../shared-types';
+
+export type { StorageStatus };
 
 /** A fixed store namespace. A new one is registered in its system's GDD first. */
 export type Namespace = 'mastery' | 'mistakelog' | 'meta' | 'settings';
-
-/** State of the store in this tab (local-storage States and Transitions). */
-export type StorageStatus = 'opening' | 'ready' | 'degraded' | 'unavailable' | 'other-tab';
 
 /** Why a `put` or `remove` was refused or failed. */
 export type PutFailure = 'not-ready' | 'other-tab' | 'read-only' | 'unknown-namespace' | 'quota' | 'io';
@@ -56,9 +57,15 @@ export interface LoadResult {
  */
 export interface Storage {
   /**
-   * Opens the store and resolves with its status. Call it before the first
-   * `put` or `remove`. A new store is `opening`; this moves it to `ready`.
-   * Calling it again changes nothing.
+   * Opens the store and resolves with its status. Await it before calling
+   * anything else but `registerSchema`. Never rejects: a store that cannot be
+   * opened, or not within `open_timeout_ms`, is `unavailable` until the page
+   * reloads.
+   * Calling it again opens nothing and resolves with the status then.
+   *
+   * After the first successful open on a device it also asks the browser, in
+   * the background, to keep the data, and records the answer in `meta`. If
+   * that record cannot be written the status does not change.
    *
    * @example
    * const status = await storage.open();
@@ -67,14 +74,14 @@ export interface Storage {
   /**
    * The state of the store now. `degraded` while the last write of any
    * (namespace, key) failed, `ready` again once each of them has been written
-   * successfully.
+   * successfully. Every change is announced as `storage-status` on the bus.
    *
    * @example
    * if (storage.status() === 'degraded') showNotSavedNotice();
    */
   status(): StorageStatus;
   /**
-   * Returns every record of `ns`. Rejects with `Error('unknown-namespace')`
+   * Returns every record of `ns`, none while `unavailable`. Rejects with `Error('unknown-namespace')`
    * for a namespace outside the fixed list.
    *
    * @example
@@ -90,10 +97,11 @@ export interface Storage {
    * Writes reach the backend in call order, so the last call wins.
    *
    * A write that does not happen resolves `{ ok: false, reason }`: `not-ready`
-   * before `open()` (the backend is not called, the status does not change),
-   * `quota` when storage is full, `io` for any other backend error. The last
-   * two keep the old record and make the store `degraded`. The store never
-   * retries; keep the data and write it again later.
+   * until `open()` has resolved (the backend is not called, the status does not
+   * change), `io` while `unavailable` (likewise), `quota` when storage is full,
+   * `io` for any other backend error. The last two keep the old record and make
+   * the store `degraded`. The store never retries; keep the data and write it
+   * again later.
    *
    * @example
    * await storage.put('settings', 'audio', { muted: true });
@@ -141,6 +149,15 @@ export interface StoredRecord {
  * await backend.put({ id: 'mastery/L1', ns: 'mastery', json });
  */
 export interface StorageBackend {
+  /**
+   * Waits up to `waitMs` to make this the primary tab, for the life of the page.
+   * How it reports that another tab is primary is added by story 006.
+   */
+  acquirePrimaryLock(waitMs: number): Promise<void>;
+  /** Opens the database. Called once, before any read or write. */
+  open(): Promise<void>;
+  /** Asks the browser to keep the data; `false` when refused or not supported. */
+  requestPersist(): Promise<boolean>;
   /** Every record whose `ns` field is `ns`. */
   getAllByNs(ns: Namespace): Promise<StoredRecord[]>;
   /** Inserts or replaces the record with this `id`. */
@@ -154,6 +171,12 @@ export interface StorageDeps {
   readonly backend: StorageBackend;
   /** The clock behind `writtenAt`, in milliseconds since the Unix epoch. */
   readonly now: () => number;
-  /** Receives refused operations and failed writes. */
+  /** Where `storage-status` is announced. */
+  readonly bus: Pick<EventBus, 'emit'>;
+  /** Section `storage` of the tuning file. */
+  readonly tuning: StorageTuning;
+  /** Calls `fn` once after `ms` milliseconds; the returned function cancels it. */
+  readonly startTimer: (fn: () => void, ms: number) => () => void;
+  /** Receives refused operations, failed writes and a failed open. */
   readonly log: (msg: string, err: unknown) => void;
 }
