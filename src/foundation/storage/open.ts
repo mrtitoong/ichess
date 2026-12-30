@@ -44,8 +44,9 @@ export async function openBackend(deps: StorageDeps): Promise<boolean> {
  */
 export async function askPersistence(deps: StorageDeps, record: PersistenceRecord): Promise<void> {
   try {
-    const { records } = await record.loadAll('meta');
-    if (records.has(PERSISTENCE_KEY)) return;
+    const { records, state } = await record.loadAll('meta');
+    // A newer `meta` hides its records and must not be written over.
+    if (state === 'newer-version' || records.has(PERSISTENCE_KEY)) return;
     const persisted = await deps.backend.requestPersist();
     await record.save({ persistAsked: true, persisted });
   } catch (err) {

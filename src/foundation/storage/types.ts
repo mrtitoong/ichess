@@ -37,9 +37,9 @@ export interface StoredEnvelope {
  * const { records, corruptKeys, state } = await storage.loadAll('mistakelog');
  */
 export interface LoadResult {
-  /** Readable records by key. */
+  /** Readable records by key, at the current schema version. Empty when `newer-version`. */
   records: Map<string, StoredEnvelope>;
-  /** Keys of records that could not be read. */
+  /** Keys of records that could not be read or upgraded. They stay in the store. */
   corruptKeys: string[];
   /** `newer-version` when the namespace was written by a later build. */
   state: 'ok' | 'newer-version';
@@ -81,11 +81,20 @@ export interface Storage {
    */
   status(): StorageStatus;
   /**
-   * Returns every record of `ns`, none while `unavailable`. Rejects with `Error('unknown-namespace')`
-   * for a namespace outside the fixed list.
+   * Returns every readable record of `ns`, none while `unavailable`. Rejects with
+   * `Error('unknown-namespace')` for a namespace outside the fixed list.
+   *
+   * A record that is not an envelope (see `corruptKeys`) is never deleted here.
+   * An older record is upgraded, returned and written back before this
+   * resolves; no write-back is made for a key that `put` or `remove` was called
+   * on after this call, and the result may still hold that key's earlier value. If any record is newer than the declared version,
+   * `state` is `newer-version`, no record is returned or written, and `ns` is
+   * read-only until the page reloads. Only this call finds that out, so call it
+   * and await it before the first `put` or `remove` to `ns`.
    *
    * @example
-   * const { records } = await storage.loadAll('mastery');
+   * const { records, state } = await storage.loadAll('mastery');
+   * if (state === 'newer-version') showNotSavedNotice();
    */
   loadAll(ns: Namespace): Promise<LoadResult>;
   /**
@@ -96,12 +105,13 @@ export interface Storage {
    * (`undefined`, a function, a symbol, a BigInt, a cycle).
    * Writes reach the backend in call order, so the last call wins.
    *
-   * A write that does not happen resolves `{ ok: false, reason }`: `not-ready`
-   * until `open()` has resolved (the backend is not called, the status does not
-   * change), `io` while `unavailable` (likewise), `quota` when storage is full,
-   * `io` for any other backend error. The last two keep the old record and make
-   * the store `degraded`. The store never retries; keep the data and write it
-   * again later.
+   * A write that does not happen resolves `{ ok: false, reason }`: `read-only`
+   * when `loadAll` found `ns` newer than this build (the status does not
+   * change), `not-ready` until `open()` has resolved (the backend is not called,
+   * the status does not change), `io` while `unavailable` (likewise), `quota`
+   * when storage is full, `io` for any other backend error. The last two keep
+   * the old record and make the store `degraded`. The store never retries; keep
+   * the data and write it again later.
    *
    * @example
    * await storage.put('settings', 'audio', { muted: true });
@@ -118,14 +128,19 @@ export interface Storage {
   remove(ns: Namespace, key: string): Promise<PutResult>;
   /**
    * Declares the current schema version of `ns` and its upgrade step. Call it
-   * before the first `put` to `ns`; an undeclared namespace writes version 1.
+   * before the first `loadAll` or `put` of `ns`; an undeclared namespace has
+   * version 1. Throws a `TypeError` for a version that is not a whole number
+   * from 1.
    * `upgrade(from, data)` does one step, version `from` to `from + 1`, and is
-   * called once per step. It must be idempotent and must throw for a `from` it
+   * called once per step. It must be synchronous and idempotent and must throw for a `from` it
    * has no step for, so the record counts as corrupt instead of passing through
-   * unchanged. It is not run yet (story 004).
+   * unchanged. `loadAll` runs it.
    *
    * @example
-   * storage.registerSchema('mastery', 1, (_from, data) => data);
+   * storage.registerSchema('mastery', 2, (from, data) => {
+   *   if (from !== 1) throw new Error(`no step from ${from}`);
+   *   return { ...(data as Mastery), b: 0 };
+   * });
    */
   registerSchema(ns: Namespace, version: number, upgrade: (from: number, data: unknown) => unknown): void;
 }

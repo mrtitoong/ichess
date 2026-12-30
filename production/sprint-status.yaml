@@ -120,11 +120,11 @@ stories:
     name: "Corrupt records and schema versions"
     file: "production/epics/local-storage/story-004-corruption-and-versions.md"
     priority: must-have
-    status: ready-for-dev
+    status: done
     owner: "engine-programmer"
     estimate_days: 0.5
     blocker: ""
-    completed: ""
+    completed: "2026-12-30"
   - id: "LS-005"
     name: "Schema edge cases, raw format and typed backend"
     file: "production/epics/local-storage/story-005-schema-edges-and-format.md"

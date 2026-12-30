@@ -1,12 +1,12 @@
 # Story 004: Corrupt records and schema versions
 
 > **Epic**: Local Storage
-> **Status**: Ready
+> **Status**: Complete
 > **Layer**: Foundation
 > **Type**: Logic
 > **Estimate**: M
 > **Manifest Version**: 2026-12-18
-> **Last Updated**: [set by /dev-story when implementation begins]
+> **Last Updated**: 2026-12-30
 
 ## Context
 
@@ -59,9 +59,9 @@ Records that cannot be parsed are reported but never deleted. Each namespace dec
 
 - `src/foundation/storage/schema.ts`
 - `src/foundation/storage/storage.ts`
+- `src/foundation/storage/open.ts`
+- `src/foundation/storage/types.ts`
 - `tests/unit/storage/corruption-and-versions.test.ts`
-
----
 
 ## QA Test Cases
 
@@ -75,7 +75,7 @@ Test cases: `production/qa/qa-plan-sprint-002-2026-12-22.md`, section **LS-004 C
 **Required evidence**:
 - `tests/unit/storage/corruption-and-versions.test.ts` — must exist and pass
 
-**Status**: [ ] Not yet created
+**Status**: [x] Created, passing 2026-12-30
 
 ---
 
@@ -83,3 +83,23 @@ Test cases: `production/qa/qa-plan-sprint-002-2026-12-22.md`, section **LS-004 C
 
 - Depends on: `production/epics/local-storage/story-001-store-basics.md`
 - Unlocks: `production/epics/local-storage/story-005-schema-edges-and-format.md`
+
+## Completion Notes
+**Completed**: 2026-12-30
+**Criteria**: 4/4 passing (none deferred)
+**Deviations**: Advisory: `loadAll` before `open()` still writes upgrades back, and the same path would write from a second tab (LS-006 must stop it). `open.ts` and `types.ts` were added to `## Files` during implementation.
+**Test Evidence**: `tests/unit/storage/corruption-and-versions.test.ts`
+**Reviewed by**: /code-review (run in session 2026-12-30: approved with suggestions, applied; the fixes were not re-reviewed)
+**Run result**: N/A, no app code calls the store yet, so nothing on screen changes
+
+## Calls beyond the design
+- Callers must await `loadAll` before the first write to a namespace; the store does not enforce it (`types.ts`) · kept 2026-12-30
+- `v` must be a whole number of at least 1, else the record is corrupt (`schema.ts`) · kept 2026-12-30
+- A missing `writtenAt` is still readable; a higher `v` with no `data` is corrupt, not newer (`schema.ts`) · kept 2026-12-30
+- A namespace with no declared schema counts as version 1 (`schema.ts`) · kept 2026-12-30
+- An async upgrade step, or a result with no JSON form, makes the record corrupt (`schema.ts`, `storage.ts`) · kept 2026-12-30
+- `registerSchema` throws a `TypeError` for an invalid version (`storage.ts`) · kept 2026-12-30
+- Read-only lasts until reload, and corrupt keys are still listed for a newer namespace (`storage.ts`) · kept 2026-12-30
+- Write-back stamps the current `writtenAt`; `loadAll` waits for it and returns the record as stored (`storage.ts`) · kept 2026-12-30
+- A key saved or removed during a read is not written back, though that read still returns its old value (`storage.ts`) · kept 2026-12-30
+- The persistence record uses the declared version of `meta`; no request when `meta` is newer (`storage.ts`, `open.ts`) · kept 2026-12-30

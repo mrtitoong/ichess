@@ -1,23 +1,24 @@
 // The store over a StorageBackend (ADR-0005 §1, §7; local-storage Core Rules
-// 1-4). `data` is wrapped in the envelope and never inspected.
+// 1-6). `data` is wrapped in the envelope and never inspected.
 import { NAMESPACES, PERSISTENCE_KEY } from './constants';
 import { askPersistence, openBackend } from './open';
+import { UNDECLARED_SCHEMA, isVersion, readEnvelope, serialize, upgradeData } from './schema';
+import type { Schema } from './schema';
 import { createStatusTracker } from './status';
 import type { StatusTracker } from './status';
-import type { LoadResult, Namespace, PutResult, Storage, StorageDeps, StorageStatus, StoredEnvelope } from './types';
+import type { LoadResult, Namespace, PutResult, Storage, StorageDeps, StoredEnvelope } from './types';
 
-/** Version written to a namespace that declared no schema. */
-const UNDECLARED_VERSION = 1;
-
-/**
- * The stored text of a record. Throws a `TypeError` when `data` has no JSON form
- * (`undefined`, a function, a symbol, a BigInt, a cycle): that is a bug in the
- * caller, and writing it would replace a good record with a corrupt one.
- */
-function serialize(v: number, writtenAt: number, data: unknown): string {
-  if (JSON.stringify(data) === undefined) throw new TypeError('storage: data has no JSON form');
-  const envelope: StoredEnvelope = { v, writtenAt, data };
-  return JSON.stringify(envelope);
+/** What one store keeps between calls. */
+interface StoreState {
+  readonly deps: StorageDeps;
+  readonly tracker: StatusTracker;
+  readonly schemas: Map<Namespace, Schema>;
+  /** Namespaces found to hold a newer version; they stay so until reload. */
+  readonly readOnly: Set<Namespace>;
+  /** For each id `put` or `remove` has sent, the number of its last such write. */
+  readonly lastWrite: Map<string, number>;
+  /** How many writes `put` and `remove` have sent. */
+  writes: number;
 }
 
 /** Logs and reports whether `ns` is outside the fixed list. */
@@ -28,11 +29,16 @@ function isUnknown(deps: StorageDeps, ns: Namespace, operation: string): boolean
 }
 
 /** Why a write must not reach the backend, or `undefined` when it may. */
-function refusal(deps: StorageDeps, status: StorageStatus, ns: Namespace, operation: string): PutResult | undefined {
+function refusal({ deps, tracker, readOnly }: StoreState, ns: Namespace, operation: string): PutResult | undefined {
   if (isUnknown(deps, ns, operation)) return { ok: false, reason: 'unknown-namespace' };
-  if (status !== 'opening' && status !== 'unavailable') return undefined;
-  deps.log(`storage: ${operation} refused, the store is ${status}`, undefined);
-  return { ok: false, reason: status === 'opening' ? 'not-ready' : 'io' };
+  const status = tracker.current();
+  if (status === 'opening' || status === 'unavailable') {
+    deps.log(`storage: ${operation} refused, the store is ${status}`, undefined);
+    return { ok: false, reason: status === 'opening' ? 'not-ready' : 'io' };
+  }
+  if (!readOnly.has(ns)) return undefined;
+  deps.log(`storage: ${operation} refused, namespace "${ns}" is read-only`, undefined);
+  return { ok: false, reason: 'read-only' };
 }
 
 /**
@@ -58,25 +64,95 @@ async function write(
   return { ok: true };
 }
 
-/** `Storage.loadAll`: every record of `ns`, by key; none while `unavailable`. */
-async function loadRecords(deps: StorageDeps, status: StorageStatus, ns: Namespace): Promise<LoadResult> {
+/** The schema of `ns`, declared or not. */
+function schemaOf({ schemas }: StoreState, ns: Namespace): Schema {
+  return schemas.get(ns) ?? UNDECLARED_SCHEMA;
+}
+
+/** A record that could be read, before any upgrade. */
+interface ReadableRecord {
+  readonly id: string;
+  readonly key: string;
+  readonly envelope: StoredEnvelope;
+}
+
+/** Every record of `ns`, sorted into readable ones and the keys of corrupt ones. */
+async function readRecords(
+  deps: StorageDeps,
+  ns: Namespace,
+): Promise<{ readable: ReadableRecord[]; corruptKeys: string[] }> {
+  const readable: ReadableRecord[] = [];
+  const corruptKeys: string[] = [];
+  for (const { id, json } of await deps.backend.getAllByNs(ns)) {
+    const key = id.slice(ns.length + 1);
+    const envelope = readEnvelope(json);
+    if (envelope) readable.push({ id, key, envelope });
+    else corruptKeys.push(key);
+  }
+  return { readable, corruptKeys };
+}
+
+/** The text of a record brought to `schema`, or `undefined` (logged) when a step fails. */
+function upgradeRecord(deps: StorageDeps, schema: Schema, { id, envelope }: ReadableRecord): string | undefined {
+  try {
+    return serialize(schema.version, deps.now(), upgradeData(schema, envelope.v, envelope.data));
+  } catch (err) {
+    deps.log(`storage: upgrade of "${id}" failed`, err);
+    return undefined;
+  }
+}
+
+/**
+ * `Storage.loadAll`: the readable records of `ns` by key, upgraded to its
+ * schema version and written back; none while `unavailable` or when any record
+ * is newer than the schema.
+ */
+async function loadRecords(state: StoreState, ns: Namespace): Promise<LoadResult> {
+  const { deps, tracker } = state;
   if (isUnknown(deps, ns, 'loadAll')) throw new Error('unknown-namespace');
   const records = new Map<string, StoredEnvelope>();
-  if (status === 'unavailable') return { records, corruptKeys: [], state: 'ok' };
-  for (const record of await deps.backend.getAllByNs(ns)) {
-    records.set(record.id.slice(ns.length + 1), JSON.parse(record.json) as StoredEnvelope);
+  if (tracker.current() === 'unavailable') return { records, corruptKeys: [], state: 'ok' };
+
+  const schema = schemaOf(state, ns);
+  const writesBeforeRead = state.writes;
+  const { readable, corruptKeys } = await readRecords(deps, ns);
+
+  // Before any upgrade: one newer record means nothing in `ns` may be written.
+  if (readable.some(({ envelope }) => envelope.v > schema.version)) {
+    state.readOnly.add(ns);
+    return { records, corruptKeys, state: 'newer-version' };
   }
-  return { records, corruptKeys: [], state: 'ok' };
+
+  const writeBacks: Promise<PutResult>[] = [];
+  for (const record of readable) {
+    const { id, key, envelope } = record;
+    if (envelope.v === schema.version) {
+      records.set(key, envelope);
+      continue;
+    }
+    const json = upgradeRecord(deps, schema, record);
+    if (json === undefined) {
+      corruptKeys.push(key);
+      continue;
+    }
+    records.set(key, JSON.parse(json) as StoredEnvelope);
+    // A `put` or `remove` sent since the read is newer than what was read.
+    if ((state.lastWrite.get(id) ?? 0) > writesBeforeRead) continue;
+    writeBacks.push(write(deps, tracker, id, () => deps.backend.put({ id, ns, json })));
+  }
+  await Promise.all(writeBacks);
+  return { records, corruptKeys, state: 'ok' };
 }
 
 /** The one opening of `store`: settles its status, then asks for persistence. */
-async function start(deps: StorageDeps, tracker: StatusTracker, store: Storage): Promise<void> {
+async function start(state: StoreState, store: Storage): Promise<void> {
+  const { deps, tracker } = state;
   const opened = await openBackend(deps);
   tracker.openEnded(opened);
   if (!opened) return;
   const id = `meta/${PERSISTENCE_KEY}`;
   const save = async (data: unknown): Promise<void> => {
-    const json = serialize(UNDECLARED_VERSION, deps.now(), data);
+    const json = serialize(schemaOf(state, 'meta').version, deps.now(), data);
     await deps.backend.put({ id, ns: 'meta', json }); // past `tracker`: not the learner's progress
   };
   void askPersistence(deps, { loadAll: store.loadAll, save }); // not awaited: a prompt may stay unanswered
@@ -101,37 +177,47 @@ async function start(deps: StorageDeps, tracker: StatusTracker, store: Storage):
  * await storage.open();
  */
 export function createStorage(deps: StorageDeps): Storage {
-  const versions = new Map<Namespace, number>();
   const tracker = createStatusTracker(deps.bus);
+  const state: StoreState = {
+    deps,
+    tracker,
+    schemas: new Map(),
+    readOnly: new Set(),
+    lastWrite: new Map(),
+    writes: 0,
+  };
   let opening: Promise<void> | undefined;
 
   const storage: Storage = {
     async open() {
-      await (opening ??= start(deps, tracker, storage));
+      await (opening ??= start(state, storage));
       return tracker.current();
     },
 
     status: tracker.current,
 
-    loadAll: (ns) => loadRecords(deps, tracker.current(), ns),
+    loadAll: (ns) => loadRecords(state, ns),
 
     async put(ns, key, data) {
-      const refused = refusal(deps, tracker.current(), ns, 'put');
+      const refused = refusal(state, ns, 'put');
       if (refused) return refused;
-      const json = serialize(versions.get(ns) ?? UNDECLARED_VERSION, deps.now(), data);
+      const json = serialize(schemaOf(state, ns).version, deps.now(), data);
       const id = `${ns}/${key}`;
+      state.lastWrite.set(id, ++state.writes);
       return write(deps, tracker, id, () => deps.backend.put({ id, ns, json }));
     },
 
     async remove(ns, key) {
-      const refused = refusal(deps, tracker.current(), ns, 'remove');
+      const refused = refusal(state, ns, 'remove');
       if (refused) return refused;
       const id = `${ns}/${key}`;
+      state.lastWrite.set(id, ++state.writes);
       return write(deps, tracker, id, () => deps.backend.delete(id));
     },
 
-    registerSchema(ns, version) {
-      versions.set(ns, version);
+    registerSchema(ns, version, upgrade) {
+      if (!isVersion(version)) throw new TypeError(`storage: ${version} is not a schema version`);
+      state.schemas.set(ns, { version, upgrade });
     },
   };
   return storage;
